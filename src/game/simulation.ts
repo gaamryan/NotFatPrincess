@@ -480,8 +480,16 @@ export function stepSimulation(
 
       // Tap vs Hold Charge Attack!
       if (activeInput.attackHeld && u.attackCooldown <= 0 && !u.blocking) {
+        const prevRatio = u.chargeRatio;
         u.charging = true;
         u.chargeRatio = Math.min(1, u.chargeRatio + dt / CLASS_SPECS[u.unitClass].chargeTime);
+        if (u.chargeRatio > 0.12 && u.unitClass !== 'priest') {
+          audio.chargeHum(u.chargeRatio);
+          if (prevRatio < 1 && u.chargeRatio >= 1) {
+            audio.chargeReady();
+            particles.starburst(u.x, u.y + 1.8, u.z, 0xffe066, 1.45);
+          }
+        }
       }
       if (activeInput.attackJustReleased && u.charging) {
         performAttack(ctx, u, u.chargeRatio, false);

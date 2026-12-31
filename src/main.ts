@@ -844,9 +844,20 @@ function syncVisuals(dt: number): void {
       rig.bodyPivot.scale.set(1, 1, 1);
     }
 
-    // Charge ring glow
-    (rig.chargeGlow.material as THREE.MeshBasicMaterial).opacity = u.charging ? 0.25 + u.chargeRatio * 0.72 : 0;
-    rig.chargeGlow.scale.setScalar(0.85 + u.chargeRatio * 0.45);
+    // Charge ring glow & dramatic power-up aura!
+    const chargeMat = rig.chargeGlow.material as THREE.MeshBasicMaterial;
+    if (u.charging && u.chargeRatio > 0.04) {
+      const pulseC = 1 + Math.sin(t * 28 + u.id) * 0.16;
+      chargeMat.opacity = 0.38 + u.chargeRatio * 0.62;
+      chargeMat.color.setHex(u.chargeRatio >= 0.92 ? 0xffffff : u.chargeRatio > 0.55 ? 0xff9f1c : 0xffe066);
+      rig.chargeGlow.scale.setScalar((0.9 + u.chargeRatio * 1.1) * pulseC);
+      // Shiver slightly with raw power as charge builds!
+      rig.bodyPivot.position.x = Math.sin(t * 58 + u.id) * 0.055 * u.chargeRatio;
+    } else {
+      chargeMat.opacity = 0;
+      rig.chargeGlow.scale.setScalar(0.85);
+      rig.bodyPivot.position.x = 0;
+    }
 
     // Hit / Heal / Ice tint flashes
     for (const mat of rig.flashMaterials) {
@@ -857,7 +868,9 @@ function syncVisuals(dt: number): void {
       else mat.color.setHex(base);
     }
 
-    // Priest heal / drain MASSIVE glowing crackling 3D electric beam!
+    // Distinct Animated Priest Beams:
+    // - HEAL: smooth glowing cyan+gold energy tube with 3 traveling golden halo beads (Priest → Ally)
+    // - DRAIN: crackling jagged 3D lightning bolt + 3 dark violet siphon orbs pulled BACKWARDS (Enemy → Priest)!
     if (u.beamTimer > 0 && u.beamTargetId !== null) {
       const tgt = state.units.find((x) => x.id === u.beamTargetId);
       if (tgt && tgt.alive) {
@@ -866,21 +879,36 @@ function syncVisuals(dt: number): void {
           beamGrp = new THREE.Group();
           const outer = new THREE.Mesh(
             new THREE.CylinderGeometry(0.38, 0.38, 1, 10, 1, true),
-            new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.58, depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.52, depthWrite: false })
           );
           const core = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.18, 1, 8, 1, true),
-            new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.96, depthWrite: false })
+            new THREE.CylinderGeometry(0.16, 0.16, 1, 8, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95, depthWrite: false })
           );
           const endOrb = new THREE.Mesh(
             new THREE.SphereGeometry(0.55, 10, 10),
-            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false })
           );
           const startOrb = new THREE.Mesh(
             new THREE.SphereGeometry(0.36, 8, 8),
             new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })
           );
-          beamGrp.add(outer, core, endOrb, startOrb);
+          // 3 traveling directional energy beads/rings (indices 4, 5, 6)
+          const beads = [0, 1, 2].map(() =>
+            new THREE.Mesh(
+              new THREE.TorusGeometry(0.34, 0.08, 6, 12),
+              new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95, depthWrite: false })
+            )
+          );
+          // Crackling lightning zigzag line (index 7) for DRAIN mode
+          const boltGeo = new THREE.BufferGeometry().setFromPoints(
+            Array.from({ length: 9 }, () => new THREE.Vector3())
+          );
+          const bolt = new THREE.Line(
+            boltGeo,
+            new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98 })
+          );
+          beamGrp.add(outer, core, endOrb, startOrb, ...beads, bolt);
           beamMeshes.set(u.id, beamGrp);
           entitiesGroup.add(beamGrp);
         }
@@ -891,22 +919,58 @@ function syncVisuals(dt: number): void {
         const len = Math.max(0.1, diff.length());
         beamGrp.position.copy(start).addScaledVector(diff, 0.5);
         beamGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
-        const pulse = 1 + Math.sin(state.elapsed * 38 + u.id) * 0.32;
+
+        const isDrain = u.beamKind === 'drain';
+        const pulse = isDrain
+          ? 0.9 + Math.abs(Math.sin(state.elapsed * 48 + u.id)) * 0.45
+          : 1.0 + Math.sin(state.elapsed * 18 + u.id) * 0.22;
         const outer = beamGrp.children[0] as THREE.Mesh;
         const core = beamGrp.children[1] as THREE.Mesh;
         const endOrb = beamGrp.children[2] as THREE.Mesh;
         const startOrb = beamGrp.children[3] as THREE.Mesh;
-        outer.scale.set(pulse, len, pulse);
-        core.scale.set(pulse * 0.88, len, pulse * 0.88);
+        outer.scale.set(isDrain ? pulse * 0.72 : pulse, len, isDrain ? pulse * 0.72 : pulse);
+        core.scale.set(isDrain ? pulse * 0.55 : pulse * 0.92, len, isDrain ? pulse * 0.55 : pulse * 0.92);
         endOrb.position.set(0, len * 0.5, 0);
-        endOrb.scale.setScalar(0.85 + Math.sin(state.elapsed * 42) * 0.25);
+        endOrb.scale.setScalar(0.85 + Math.sin(state.elapsed * (isDrain ? 46 : 16)) * 0.26);
         startOrb.position.set(0, -len * 0.5, 0);
-        startOrb.scale.setScalar(0.9 + Math.cos(state.elapsed * 36) * 0.2);
-        const isDrain = u.beamKind === 'drain';
+        startOrb.scale.setScalar(0.88 + Math.cos(state.elapsed * 22) * 0.2);
+
         (outer.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff1e56 : 0x00f5d4);
-        (core.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xd07bff : 0xffe066);
+        (core.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xb5179e : 0xffe066);
         (endOrb.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff1e56 : 0x80ffdb);
         (startOrb.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xd07bff : 0xffe066);
+
+        // Animate 3 traveling rings/beads:
+        // HEAL flows UP (+Y: Priest → Ally); DRAIN siphons DOWN (-Y: Enemy → Priest)!
+        for (let b = 0; b < 3; b++) {
+          const bead = beamGrp.children[4 + b] as THREE.Mesh;
+          const phase = ((state.elapsed * (isDrain ? 2.8 : 1.7) + b / 3) % 1);
+          const dirT = isDrain ? 1 - phase : phase;
+          bead.position.set(0, (dirT - 0.5) * len, 0);
+          bead.rotation.x = Math.PI / 2;
+          const s = isDrain ? 0.75 + (1 - phase) * 0.55 : 0.8 + Math.sin(phase * Math.PI) * 0.5;
+          bead.scale.setScalar(s);
+          (bead.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xd07bff : 0xffe066);
+        }
+
+        // Crackling jagged lightning bolt visible ONLY on Drain beams!
+        const bolt = beamGrp.children[7] as THREE.Line;
+        bolt.visible = isDrain;
+        if (isDrain) {
+          const pos = bolt.geometry.attributes.position as THREE.BufferAttribute;
+          for (let k = 0; k < 9; k++) {
+            const frac = k / 8;
+            const edge = k === 0 || k === 8 ? 0 : 1;
+            const jit = 0.58 * edge;
+            pos.setXYZ(
+              k,
+              (Math.sin(state.elapsed * 65 + k * 7.3 + u.id) * jit),
+              (frac - 0.5) * len,
+              (Math.cos(state.elapsed * 71 + k * 5.1 + u.id) * jit)
+            );
+          }
+          pos.needsUpdate = true;
+        }
       } else {
         const grp = beamMeshes.get(u.id);
         if (grp) grp.visible = false;

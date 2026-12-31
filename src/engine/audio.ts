@@ -541,6 +541,18 @@ export class AudioEngine {
     this.playTone(320, 880, 0.16, 'triangle', 0.14, 'dash_t');
   }
 
+  public chargeHum(ratio: number): void {
+    if (!this.canPlay('charge_hum', 110)) return;
+    const base = 210 + ratio * 520;
+    this.playTone(base, base * 1.18, 0.11, ratio > 0.75 ? 'sawtooth' : 'triangle', 0.11 + ratio * 0.11);
+  }
+
+  public chargeReady(): void {
+    if (!this.canPlay('charge_ready', 450)) return;
+    this.playTone(880, 1320, 0.14, 'triangle', 0.24);
+    setTimeout(() => this.playTone(1320, 1760, 0.18, 'sine', 0.2), 60);
+  }
+
   public sanctuaryChime(): void {
     [523.3, 659.3, 784.0, 987.8, 1046.5].forEach((f, i) => {
       setTimeout(() => this.playTone(f, f * 1.02, 0.26, 'sine', 0.14), i * 55);

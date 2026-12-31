@@ -86,7 +86,8 @@ export interface GrayboxMapDef {
 }
 
 function buildScaledGraybox(def: GrayboxMapDef): GrayboxMapDef {
-  const s = def.linearScale;
+  // Expand every custom Graybox map by an extra 1.4x linear (~2x more playable area -> ~8x-19x Meadow River!)
+  const s = +(def.linearScale * 1.4).toFixed(2);
   if (s === 1) return def;
   const scaleCastle = (c: GrayboxCastleSpec): GrayboxCastleSpec => ({
     ...c,
@@ -104,6 +105,7 @@ function buildScaledGraybox(def: GrayboxMapDef): GrayboxMapDef {
   });
   return {
     ...def,
+    linearScale: s,
     castles: { blue: scaleCastle(def.castles.blue), red: scaleCastle(def.castles.red) },
     zones: def.zones.map((z) => ({ ...z, x: z.x * s, z: z.z * s, halfW: z.halfW * s, halfD: z.halfD * s })),
     movingPlatforms: def.movingPlatforms.map((m) => ({
