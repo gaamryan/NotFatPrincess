@@ -122,6 +122,31 @@ export class HudUI {
           <div class="title-sub">Feed the enemy princess cake • Rescue your own • Hold the throne for 30s!</div>
         </div>
         <div class="title-actions">
+          <div class="title-previews">
+            <div class="toon-card preview-card">
+              <h4>
+                <span>${MAP_THEMES[this.activeMap].emoji} ${MAP_THEMES[this.activeMap].name}</span>
+                <span class="mini-pill active">${this.activeMap === 'meadow' ? '1×' : '4× Arena'}</span>
+              </h4>
+              <canvas id="title-minimap" width="220" height="76"></canvas>
+              <div style="font-weight:800;color:#6c4d52">${this.activeMap === 'meadow' ? '4 Flags • 4 Mounts • 26 Nodes' : '8 Flags • 10 Mounts • 34 Nodes • Jump Pads'}</div>
+            </div>
+            ${(() => {
+              const p1 = this.localPlayers[0];
+              const cls = p1 ? p1.chosenClass : 'warrior';
+              const sp = CLASS_SPECS[cls];
+              const ab = CLASS_ABILITY_INFO[cls];
+              return `<div class="toon-card preview-card">
+                <h4>
+                  <span>${sp.icon} ${sp.name}</span>
+                  <span class="mini-pill">${sp.maxHp} HP</span>
+                </h4>
+                <div style="font-weight:800;color:#4a3525"><b>Lv.2:</b> ${sp.upgradeName}</div>
+                <div style="font-weight:800;color:#194d9e"><b>[F] ${ab.icon} ${ab.name}</b> (${ab.cooldown}s)</div>
+                <div style="font-size:11px;color:#6c4d52">${sp.description}</div>
+              </div>`;
+            })()}
+          </div>
           <div class="party-strip" id="title-party">
             ${this.localPlayers
               .map(
@@ -185,6 +210,39 @@ export class HudUI {
         this.cb.onCycleSlotClass(slot);
       });
     });
+
+    // Paint live Map Preview minimap on Title Screen!
+    const tmm = this.root.querySelector('#title-minimap') as HTMLCanvasElement | null;
+    if (tmm) {
+      const ctx = tmm.getContext('2d');
+      if (ctx) {
+        const th = MAP_THEMES[this.activeMap];
+        const W = 220;
+        const H = 76;
+        ctx.fillStyle = th.groundBase;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = th.waterBase;
+        ctx.fillRect(W * 0.44, 0, W * 0.12, H);
+        ctx.fillStyle = '#b87943';
+        ctx.fillRect(W * 0.42, H * 0.43, W * 0.16, H * 0.14);
+        ctx.fillStyle = 'rgba(47,136,255,0.45)';
+        ctx.fillRect(4, H * 0.2, 34, H * 0.6);
+        ctx.fillStyle = 'rgba(239,62,74,0.45)';
+        ctx.fillRect(W - 38, H * 0.2, 34, H * 0.6);
+        const flags = this.activeMap === 'meadow'
+          ? [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7]]
+          : [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7], [0.28, 0.14], [0.28, 0.86], [0.72, 0.14], [0.72, 0.86]];
+        for (const [fx, fy] of flags) {
+          ctx.beginPath();
+          ctx.arc(fx * W, fy * H, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffd166';
+          ctx.fill();
+          ctx.strokeStyle = '#261a1e';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+    }
   }
 
   private renderPlayingShell(): void {

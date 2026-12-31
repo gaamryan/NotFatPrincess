@@ -136,68 +136,63 @@ function drawFace(emotion: FaceEmotion, skinHex = '#ffd7b5'): THREE.CanvasTextur
     }
   }
 
-  // Mouths by emotion!
-  const mouthY = 172;
-  ctx.lineWidth = 8.5;
+  // Mouths by emotion — EXTRA BOLD & EXPRESSIVE!
+  const mouthY = 178;
+  ctx.lineWidth = 12;
   if (emotion === 'neutral') {
     ctx.beginPath();
-    ctx.arc(cx, mouthY - 6, 16, 0.2, Math.PI - 0.2);
+    ctx.arc(cx, mouthY - 10, 24, 0.18, Math.PI - 0.18);
     ctx.stroke();
   } else if (emotion === 'happy') {
     ctx.fillStyle = '#e63946';
     ctx.beginPath();
-    ctx.arc(cx, mouthY - 4, 22, 0, Math.PI);
+    ctx.arc(cx, mouthY - 8, 34, 0, Math.PI);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (emotion === 'angry') {
-    // Open battle-cry grin
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.roundRect(cx - 26, mouthY - 10, 52, 22, 8);
+    ctx.roundRect(cx - 38, mouthY - 16, 76, 32, 10);
     ctx.fill();
     ctx.stroke();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(cx - 24, mouthY + 1);
-    ctx.lineTo(cx + 24, mouthY + 1);
+    ctx.moveTo(cx - 35, mouthY);
+    ctx.lineTo(cx + 35, mouthY);
     ctx.stroke();
   } else if (emotion === 'hurt') {
-    // Wobbly ouch mouth
     ctx.beginPath();
-    ctx.moveTo(cx - 22, mouthY + 6);
-    ctx.quadraticCurveTo(cx - 10, mouthY - 8, cx, mouthY + 6);
-    ctx.quadraticCurveTo(cx + 10, mouthY - 8, cx + 22, mouthY + 6);
+    ctx.moveTo(cx - 32, mouthY + 8);
+    ctx.quadraticCurveTo(cx - 14, mouthY - 14, cx, mouthY + 8);
+    ctx.quadraticCurveTo(cx + 14, mouthY - 14, cx + 32, mouthY + 8);
     ctx.stroke();
   } else if (emotion === 'scared') {
-    // Little shocked 'O' mouth
     ctx.fillStyle = '#9d1b28';
     ctx.beginPath();
-    ctx.ellipse(cx, mouthY + 4, 15, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, mouthY + 4, 22, 30, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (emotion === 'eating') {
-    // Happy chomping mouth with cute pink tongue
-    ctx.fillStyle = '#ff6b8b';
+    ctx.fillStyle = '#ff5983';
     ctx.beginPath();
-    ctx.arc(cx, mouthY, 24, 0, Math.PI * 2);
+    ctx.arc(cx, mouthY, 34, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (emotion === 'ko') {
-    // Dizzy tongue sticking out
     ctx.beginPath();
-    ctx.moveTo(cx - 20, mouthY);
-    ctx.lineTo(cx + 20, mouthY);
+    ctx.moveTo(cx - 30, mouthY);
+    ctx.lineTo(cx + 30, mouthY);
     ctx.stroke();
     ctx.fillStyle = '#ff8fab';
     ctx.beginPath();
-    ctx.arc(cx + 8, mouthY + 10, 10, 0, Math.PI);
+    ctx.arc(cx + 10, mouthY + 14, 15, 0, Math.PI);
     ctx.fill();
     ctx.stroke();
   } else if (emotion === 'smug') {
     ctx.beginPath();
-    ctx.moveTo(cx - 18, mouthY + 2);
-    ctx.quadraticCurveTo(cx + 2, mouthY + 14, cx + 22, mouthY - 6);
+    ctx.moveTo(cx - 26, mouthY + 2);
+    ctx.quadraticCurveTo(cx + 2, mouthY + 22, cx + 32, mouthY - 10);
     ctx.stroke();
   }
 

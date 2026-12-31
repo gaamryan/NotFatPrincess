@@ -982,7 +982,9 @@ function syncVisuals(dt: number): void {
       entitiesGroup.add(mesh);
     }
     const bob = m.riderId !== null ? Math.abs(Math.sin(m.bobPhase)) * 0.2 : Math.sin(t * 2.5 + m.id) * 0.05;
+    const grow = 1 + (m.weightTier ?? 0) * 0.18;
     mesh.position.set(m.x, bob, m.z);
+    mesh.scale.set(grow, 1 + (m.weightTier ?? 0) * 0.08, grow);
     mesh.rotation.y = m.facing;
   }
   for (const [id, mesh] of mountMeshes) {

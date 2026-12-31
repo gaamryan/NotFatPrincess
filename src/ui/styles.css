@@ -197,7 +197,39 @@ body,
   transform: translateY(-2px);
 }
 
-/* Local Co-Op Party Lobby */
+/* Title preview side cards */
+.title-previews {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.preview-card {
+  width: 245px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.preview-card h4 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#title-minimap {
+  width: 100%;
+  height: 76px;
+  border-radius: 9px;
+  border: 2px solid var(--ink);
+}
 .party-strip {
   display: flex;
   gap: 8px;

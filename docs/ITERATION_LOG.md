@@ -137,3 +137,11 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - **Up to 14 active Power-Ups & Relic Orbs** spawning almost twice as fast (`6.0s` vs `11.5s`).
   - **12 Cake Spawners** (up from 8) and **8 extra Wood/Ore resource nodes** (34 total!).
   - **Fast-Travel Jump Pads** along the river flanks that launch players across lanes with `"WHEEEE! 🦘"`!
+
+## Iteration 14 — Map Preview Overlay, Class Showcase Card, Expressive Chibi Mounts & Cake-Fed Mount Capacity
+- **Title Screen Map Preview Card (`src/ui/hud.ts`, `src/ui/styles.css`)**: Shows a live painted biome minimap, size badge (`1×` vs `4× Arena`), flag/mount/node counts, and castle/bridge layout whenever switching maps.
+- **Class Showcase Card (`src/ui/hud.ts`)**: Displays the selected class's HP, Lv. 2 upgrade name, `[F]` signature ability + cooldown, and role summary right next to the map preview.
+- **High-Fidelity Expressive Chibi Mounts (`src/engine/mounts.ts`, `src/game/simulation.ts`, `src/main.ts`)**:
+  - Upgraded *Royal Pony, War Boar, Battle Llama,* and *Hover Bike* with big sparkly eyes, rosy cheeks, sculpted ears, flowing mane, curved ivory tusks, plush saddle blankets, hooves, pink llama scarf, and twin neon hoverbike thrusters.
+  - **Cake-Feeding Mounts**: Feed cake slices to mounts with `[E]` to visually grow them bigger and raise their rider capacity (up to **`4` riders**)!
+- **Bigger, Bolder Player Mouths & Eyes (`src/engine/faces.ts`)**: Enlarged mouth arcs, battle-cry grins, dizzy tongues, and thicker ink strokes across all 8 expressions.

@@ -76,8 +76,21 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
     return;
   }
 
-  // 2. If carrying cake -> feed nearby enemy princess!
+  // 2. If carrying cake -> feed nearby enemy princess OR feed a rideable mount to grow it bigger!
   if (u.carryingCakeId !== null) {
+    for (const m of state.mounts) {
+      if (Math.hypot(m.x - u.x, m.z - u.z) < 2.9 && (m.weightTier ?? 0) < 3) {
+        const sIdx = state.cakeSlices.findIndex((c) => c.id === u.carryingCakeId);
+        if (sIdx >= 0) state.cakeSlices.splice(sIdx, 1);
+        u.carryingCakeId = null;
+        m.weightTier = (m.weightTier ?? 0) + 1;
+        m.capacity = Math.min(4, (m.capacity ?? (m.kind === 'pony' ? 1 : 2)) + 1);
+        particles.burst(m.x, 1.5, m.z, 0xff8fab, 10, { speed: 5, up: 6 });
+        audio.cakeNom();
+        spawnSpeechBubble(state, u.id, `CHOMP! HOLDS ${m.capacity}! 🍰`, '#ffd166', 2.1);
+        return;
+      }
+    }
     const ep = state.princesses[enemyTeam];
     if (Math.hypot(ep.x - u.x, ep.z - u.z) < 3.4) {
       const sliceIdx = state.cakeSlices.findIndex((c) => c.id === u.carryingCakeId);

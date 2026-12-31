@@ -313,6 +313,8 @@ export interface MountEntity {
   facing: number;
   riderId: number | null;
   bobPhase: number;
+  weightTier?: number;
+  capacity?: number;
 }
 
 export interface BossEntity {
