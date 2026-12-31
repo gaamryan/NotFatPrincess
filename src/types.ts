@@ -187,6 +187,8 @@ export interface Unit {
   name: string;
   team: Team;
   isPlayer: boolean;
+  localPlayerSlot: number | null;
+  pendingRespawnClass: HatClass | null;
   unitClass: UnitClass;
   hasUpgrade: boolean;
   useSecondary: boolean;

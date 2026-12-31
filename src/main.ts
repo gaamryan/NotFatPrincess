@@ -7,6 +7,14 @@ import { GamepadManager } from './engine/gamepad';
 import { exportObjectToGLB } from './engine/gltfModels';
 import { MAP_THEMES, MapId } from './maps';
 import {
+  LocalPlayerConfig,
+  PLAYER_SLOT_COLORS,
+  createInitialLocalPlayers,
+  cycleClass,
+} from './game/multiplayer';
+import { HAT_CLASSES } from './config';
+import { HatClass } from './types';
+import {
   PrincessRig,
   UnitRig,
   createCakeMesh,
@@ -173,6 +181,48 @@ scene.add(aimCursor);
 // UI controllers
 const overhead = new OverheadUI(overheadEl);
 let showHelp = false;
+const localPlayers: LocalPlayerConfig[] = createInitialLocalPlayers();
+
+function assignSlotToUnit(cfg: LocalPlayerConfig): void {
+  if (!cfg.active) {
+    if (cfg.unitId !== null) {
+      const old = state.units.find((u) => u.id === cfg.unitId);
+      if (old) {
+        old.localPlayerSlot = null;
+        old.isPlayer = false;
+      }
+      cfg.unitId = null;
+    }
+    return;
+  }
+  const existing = cfg.unitId !== null ? state.units.find((u) => u.id === cfg.unitId && u.team === cfg.team) : null;
+  const target = existing ?? state.units.find((u) => u.team === cfg.team && u.localPlayerSlot === null);
+  if (!target) return;
+  target.localPlayerSlot = cfg.slot;
+  target.isPlayer = cfg.slot === 1;
+  target.unitClass = cfg.chosenClass;
+  target.hasUpgrade = state.teams[cfg.team].hatLevels[cfg.chosenClass] >= 2;
+  cfg.unitId = target.id;
+  if (cfg.slot === 1) state.playerId = target.id;
+  const rig = unitRigs.get(target.id);
+  if (rig) {
+    (rig.playerRing.material as THREE.MeshBasicMaterial).color.setHex(PLAYER_SLOT_COLORS[cfg.slot].hex);
+    (rig.playerRing.material as THREE.MeshBasicMaterial).opacity = 0.92;
+  }
+}
+
+function syncAllLocalSlots(): void {
+  // Reset any stale unit ownership first
+  for (const u of state.units) {
+    u.localPlayerSlot = null;
+    u.isPlayer = false;
+  }
+  for (const cfg of localPlayers) {
+    cfg.unitId = null;
+    if (cfg.active) assignSlotToUnit(cfg);
+  }
+  if (typeof hud !== 'undefined') hud.setLocalPlayers(localPlayers);
+}
 
 function resetMatch(startImmediately: boolean): void {
   // Clean old dynamic meshes
@@ -203,6 +253,7 @@ function resetMatch(startImmediately: boolean): void {
     MAP_THEMES[selectedMapId]
   );
   syncUnitRigEntities();
+  syncAllLocalSlots();
 
   if (startImmediately) {
     state.phase = 'playing';
@@ -238,7 +289,44 @@ const hud = new HudUI(hudEl, {
   onExportCakeGLB: () => {
     exportObjectToGLB(createCakeMesh(), 'royal-cake-slice.glb');
   },
+  onToggleSlot: (slot) => {
+    const cfg = localPlayers.find((p) => p.slot === slot);
+    if (!cfg || slot === 1) return;
+    cfg.active = !cfg.active;
+    assignSlotToUnit(cfg);
+    hud.setLocalPlayers(localPlayers);
+  },
+  onCycleSlotTeam: (slot) => {
+    const cfg = localPlayers.find((p) => p.slot === slot);
+    if (!cfg) return;
+    cfg.team = cfg.team === 'blue' ? 'red' : 'blue';
+    if (cfg.active && state.phase === 'playing') {
+      const old = cfg.unitId !== null ? state.units.find((u) => u.id === cfg.unitId) : null;
+      if (old) {
+        old.localPlayerSlot = null;
+        old.isPlayer = false;
+      }
+      cfg.unitId = null;
+      assignSlotToUnit(cfg);
+    }
+    hud.setLocalPlayers(localPlayers);
+  },
+  onCycleSlotClass: (slot) => {
+    const cfg = localPlayers.find((p) => p.slot === slot);
+    if (!cfg) return;
+    cfg.chosenClass = cycleClass(cfg.chosenClass, 1);
+    hud.setLocalPlayers(localPlayers);
+  },
+  onSelectRespawnClass: (hatClass: HatClass) => {
+    const p1 = state.units.find((u) => u.id === state.playerId);
+    if (p1) {
+      p1.pendingRespawnClass = hatClass;
+      localPlayers[0].chosenClass = hatClass;
+      audio.hatPop();
+    }
+  },
 });
+syncAllLocalSlots();
 
 // Input state
 const keys = new Set<string>();
@@ -255,6 +343,12 @@ let mouseRightJustPressed = false;
 let interactJustPressed = false;
 let dodgeJustPressed = false;
 let abilityJustPressed = false;
+let p2AttackJustPressed = false;
+let p2AttackJustReleased = false;
+let p2AttackDown = false;
+let p2InteractJustPressed = false;
+let p2DodgeJustPressed = false;
+let p2AbilityJustPressed = false;
 
 window.addEventListener('keydown', (e) => {
   const code = e.code;
@@ -262,6 +356,25 @@ window.addEventListener('keydown', (e) => {
   if (state.phase === 'playing') {
     if (code === 'KeyE') interactJustPressed = true;
     if (code === 'KeyF') abilityJustPressed = true;
+    // Quick-swap class on death with 1–5 keys!
+    if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code)) {
+      const idx = Number(code.replace('Digit', '')) - 1;
+      const hc = HAT_CLASSES[idx];
+      const p1 = state.units.find((u) => u.id === state.playerId);
+      if (p1 && hc) {
+        p1.pendingRespawnClass = hc;
+        localPlayers[0].chosenClass = hc;
+        audio.hatPop();
+      }
+    }
+    // P2 Keyboard Controls (Arrows + Enter / Comma / RightShift / Period)
+    if (code === 'Enter' || code === 'Period') {
+      if (!p2AttackDown) p2AttackJustPressed = true;
+      p2AttackDown = true;
+    }
+    if (code === 'Comma') p2InteractJustPressed = true;
+    if (code === 'Slash') p2DodgeJustPressed = true;
+    if (code === 'ShiftRight') p2AbilityJustPressed = true;
     if (code === 'Space') {
       e.preventDefault();
       dodgeJustPressed = true;
@@ -285,6 +398,10 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code);
+  if (e.code === 'Enter' || e.code === 'Period') {
+    if (p2AttackDown) p2AttackJustReleased = true;
+    p2AttackDown = false;
+  }
 });
 
 canvas.addEventListener('mousemove', (e) => {
@@ -740,24 +857,46 @@ function updateCamera(dt: number): void {
   const player = state.units.find((u) => u.id === state.playerId);
   if (!player) return;
 
+  // Smart multi-player camera: tracks centroid & zooms out gracefully when 2-4 local players spread out!
+  const activeUnits = state.units.filter((u) => u.localPlayerSlot !== null && u.alive);
+  const focusList = activeUnits.length > 0 ? activeUnits : [player];
+  let cx = 0;
+  let cz = 0;
+  let minX = focusList[0].x;
+  let maxX = focusList[0].x;
+  let minZ = focusList[0].z;
+  let maxZ = focusList[0].z;
+  for (const fu of focusList) {
+    cx += fu.x;
+    cz += fu.z;
+    minX = Math.min(minX, fu.x);
+    maxX = Math.max(maxX, fu.x);
+    minZ = Math.min(minZ, fu.z);
+    maxZ = Math.max(maxZ, fu.z);
+  }
+  cx /= focusList.length;
+  cz /= focusList.length;
+  const spread = Math.hypot(maxX - minX, maxZ - minZ);
+  const zoomExtra = Math.min(28, spread * 0.45);
+
   // Compute aim world point from mouse raycast
   raycaster.setFromCamera(pointerNDC, camera);
   raycaster.ray.intersectPlane(groundPlane, aimWorld);
   aimCursor.visible = state.phase === 'playing' && player.alive;
   aimCursor.position.set(aimWorld.x, 0.08, aimWorld.z);
 
-  const leadX = Math.max(-5, Math.min(5, (aimWorld.x - player.x) * 0.16));
-  const leadZ = Math.max(-3.5, Math.min(3.5, (aimWorld.z - player.z) * 0.16));
+  const leadX = activeUnits.length > 1 ? 0 : Math.max(-5, Math.min(5, (aimWorld.x - player.x) * 0.16));
+  const leadZ = activeUnits.length > 1 ? 0 : Math.max(-3.5, Math.min(3.5, (aimWorld.z - player.z) * 0.16));
   const shakeX = (Math.random() - 0.5) * state.screenShake * 1.4;
   const shakeZ = (Math.random() - 0.5) * state.screenShake * 1.4;
 
   const targetPos = new THREE.Vector3(
-    player.x + leadX + shakeX,
-    37,
-    player.z + leadZ + 37 + shakeZ
+    cx + leadX + shakeX,
+    37 + zoomExtra,
+    cz + leadZ + 37 + zoomExtra * 0.72 + shakeZ
   );
   camera.position.lerp(targetPos, Math.min(1, dt * 7.5));
-  camera.lookAt(player.x + leadX * 0.85, 0.6, player.z + leadZ * 0.85);
+  camera.lookAt(cx + leadX * 0.85, 0.6, cz + leadZ * 0.85);
 }
 
 // Main Animation Loop
@@ -786,10 +925,43 @@ function animate(now: number): void {
 
   let moveX = gp.moveX;
   let moveZ = gp.moveZ;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) moveZ -= 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) moveZ += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) moveX += 1;
+  if (keys.has('KeyW')) moveZ -= 1;
+  if (keys.has('KeyS')) moveZ += 1;
+  if (keys.has('KeyA')) moveX -= 1;
+  if (keys.has('KeyD')) moveX += 1;
+
+  // Build P2 keyboard input (Arrow Keys) if P2 is dropped in!
+  const extraInputs: Record<number, PlayerInput> = {};
+  const p2Unit = state.units.find((u) => u.localPlayerSlot === 2);
+  if (p2Unit) {
+    let p2x = 0;
+    let p2z = 0;
+    if (keys.has('ArrowUp')) p2z -= 1;
+    if (keys.has('ArrowDown')) p2z += 1;
+    if (keys.has('ArrowLeft')) p2x -= 1;
+    if (keys.has('ArrowRight')) p2x += 1;
+    const p2AimX = Math.abs(p2x) + Math.abs(p2z) > 0.1 ? p2Unit.x + p2x * 8 : p2Unit.x + Math.sin(p2Unit.facing) * 8;
+    const p2AimZ = Math.abs(p2x) + Math.abs(p2z) > 0.1 ? p2Unit.z + p2z * 8 : p2Unit.z + Math.cos(p2Unit.facing) * 8;
+    extraInputs[2] = {
+      moveX: p2x,
+      moveZ: p2z,
+      aimWorldX: p2AimX,
+      aimWorldZ: p2AimZ,
+      attackHeld: p2AttackDown,
+      attackJustPressed: p2AttackJustPressed,
+      attackJustReleased: p2AttackJustReleased,
+      secondaryHeld: keys.has('KeyM'),
+      secondaryJustPressed: false,
+      interactJustPressed: p2InteractJustPressed,
+      dodgeJustPressed: p2DodgeJustPressed,
+      abilityJustPressed: p2AbilityJustPressed,
+    };
+  }
+  p2AttackJustPressed = false;
+  p2AttackJustReleased = false;
+  p2InteractJustPressed = false;
+  p2DodgeJustPressed = false;
+  p2AbilityJustPressed = false;
 
   // Twin-stick right stick aim overrides mouse cursor when actively pushed
   const playerObj = state.units.find((u) => u.id === state.playerId);
@@ -826,7 +998,7 @@ function animate(now: number): void {
     audio,
     onRumble: (intensity, durationMs) => gamepad.rumble(intensity, durationMs),
   };
-  stepSimulation(ctx, dt, playerInput);
+  stepSimulation(ctx, dt, playerInput, extraInputs);
   particles.update(dt);
   syncVisuals(dt);
   updateCamera(dt);

@@ -1,13 +1,15 @@
 import {
   CLASS_SPECS,
+  HAT_CLASSES,
   THRONE_WIN_SECONDS,
   WEIGHT_TIERS,
   WORLD_HALF_D,
   WORLD_HALF_W,
 } from '../config';
-import { MatchState, Team } from '../types';
+import { HatClass, MatchState, Team } from '../types';
 import { CLASS_ABILITY_INFO } from '../game/dialogue';
 import { MAP_ORDER, MAP_THEMES, MapId } from '../maps';
+import { LocalPlayerConfig } from '../game/multiplayer';
 
 export interface HudCallbacks {
   onStart: () => void;
@@ -17,6 +19,10 @@ export interface HudCallbacks {
   onTogglePause: () => void;
   onSelectMap: (mapId: MapId) => void;
   onExportCakeGLB: () => void;
+  onToggleSlot: (slot: 1 | 2 | 3 | 4) => void;
+  onCycleSlotTeam: (slot: 1 | 2 | 3 | 4) => void;
+  onCycleSlotClass: (slot: 1 | 2 | 3 | 4) => void;
+  onSelectRespawnClass: (hatClass: HatClass) => void;
 }
 
 export class HudUI {
@@ -33,6 +39,8 @@ export class HudUI {
   private lastRespawnHtml = '';
   private lastLowHp = false;
   private activeMap: MapId = 'meadow';
+  private localPlayers: LocalPlayerConfig[] = [];
+  private lastPartyHtml = '';
 
   constructor(root: HTMLElement, cb: HudCallbacks) {
     this.root = root;
@@ -45,6 +53,11 @@ export class HudUI {
 
   public setActiveMap(mapId: MapId): void {
     this.activeMap = mapId;
+    if (this.lastPhase === 'title') this.renderTitle();
+  }
+
+  public setLocalPlayers(players: LocalPlayerConfig[]): void {
+    this.localPlayers = players;
     if (this.lastPhase === 'title') this.renderTitle();
   }
 
@@ -96,6 +109,25 @@ export class HudUI {
           <div class="title-sub">Feed the enemy princess cake • Rescue your own • Hold the throne for 30s!</div>
         </div>
         <div class="title-actions">
+          <div class="party-strip" id="title-party">
+            ${this.localPlayers
+              .map(
+                (p) => `
+              <div class="party-slot ${p.active ? '' : 'inactive'}">
+                <div class="slot-dot" style="background:${p.color}">${p.label}</div>
+                ${
+                  p.active
+                    ? `
+                  <button class="mini-btn ${p.team}" data-team-slot="${p.slot}">${p.team.toUpperCase()}</button>
+                  <button class="mini-btn" data-class-slot="${p.slot}">${CLASS_SPECS[p.chosenClass].icon} ${CLASS_SPECS[p.chosenClass].name}</button>
+                  ${p.slot > 1 ? `<button class="mini-btn" data-toggle-slot="${p.slot}" title="Drop out">✕</button>` : ''}
+                `
+                    : `<button class="mini-btn gold" data-toggle-slot="${p.slot}">+ Join ${p.label}</button>`
+                }
+              </div>`
+              )
+              .join('')}
+          </div>
           <div class="map-picker">
             ${MAP_ORDER.map((id) => {
               const m = MAP_THEMES[id];
@@ -120,6 +152,24 @@ export class HudUI {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).dataset.map as MapId;
         this.cb.onSelectMap(id);
+      });
+    });
+    this.root.querySelectorAll('[data-toggle-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = Number((btn as HTMLElement).dataset.toggleSlot) as 1 | 2 | 3 | 4;
+        this.cb.onToggleSlot(slot);
+      });
+    });
+    this.root.querySelectorAll('[data-team-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = Number((btn as HTMLElement).dataset.teamSlot) as 1 | 2 | 3 | 4;
+        this.cb.onCycleSlotTeam(slot);
+      });
+    });
+    this.root.querySelectorAll('[data-class-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = Number((btn as HTMLElement).dataset.classSlot) as 1 | 2 | 3 | 4;
+        this.cb.onCycleSlotClass(slot);
       });
     });
   }
@@ -174,6 +224,7 @@ export class HudUI {
       <div id="low-hp-slot"></div>
       <div class="kill-feed" id="kill-feed"></div>
       <div id="respawn-slot"></div>
+      <div class="ingame-party" id="ingame-party"></div>
 
       <div class="toon-card player-card" id="player-card">
         <div class="class-badge" id="p-badge">
@@ -351,12 +402,49 @@ export class HudUI {
 
       const resp = this.root.querySelector('#respawn-slot');
       if (resp) {
+        const chosen = player.pendingRespawnClass ?? player.unitClass;
         const nextResp = !player.alive
-          ? `<div class="respawn-pill">Respawning in ${player.respawnTimer.toFixed(1)}s...</div>`
+          ? `<div class="respawn-pill">
+              <div>Respawning in ${player.respawnTimer.toFixed(1)}s • Quick-Swap Class [1–5]:</div>
+              <div class="respawn-swap-row">
+                ${HAT_CLASSES.map((hc, i) => {
+                  const s = CLASS_SPECS[hc];
+                  return `<button class="swap-btn ${chosen === hc ? 'active' : ''}" data-swap="${hc}">${i + 1}:${s.icon} ${s.shortName}</button>`;
+                }).join('')}
+              </div>
+            </div>`
           : '';
         if (nextResp !== this.lastRespawnHtml) {
           this.lastRespawnHtml = nextResp;
           resp.innerHTML = nextResp;
+          resp.querySelectorAll('[data-swap]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.cb.onSelectRespawnClass((btn as HTMLElement).dataset.swap as HatClass);
+            });
+          });
+        }
+      }
+
+      // Compact drop-in / drop-out bar at bottom center!
+      const ip = this.root.querySelector('#ingame-party');
+      if (ip) {
+        const nextParty = this.localPlayers
+          .filter((p) => p.slot > 1)
+          .map(
+            (p) =>
+              p.active
+                ? `<button class="mini-btn ${p.team}" data-ig-toggle="${p.slot}" title="Drop Out ${p.label}">${p.label} ${p.team.toUpperCase()} ✕</button>`
+                : `<button class="mini-btn" data-ig-toggle="${p.slot}" title="Drop In ${p.label}">+ ${p.label}</button>`
+          )
+          .join('');
+        if (nextParty !== this.lastPartyHtml) {
+          this.lastPartyHtml = nextParty;
+          ip.innerHTML = nextParty;
+          ip.querySelectorAll('[data-ig-toggle]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.cb.onToggleSlot(Number((btn as HTMLElement).dataset.igToggle) as 1 | 2 | 3 | 4);
+            });
+          });
         }
       }
 

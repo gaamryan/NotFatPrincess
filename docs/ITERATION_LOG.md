@@ -87,3 +87,13 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Bigger Hero Chibi Proportions (`src/engine/meshes.ts`)**: Scaled heads up ~1.3× with cute peeking ears, proportionally larger class hats, flowing team-colored capes, princess braided side curls & trailing velvet cape.
 - **Ambient 3D Biome Particles (`src/main.ts`)**: 55 drifting biome-matched particles across every arena (fireflies, falling snowflakes, sakura petals, rising magma embers, fairy sparkles).
 - **Live Mood HUD & Polish (`src/ui/hud.ts`, `src/game/combat.ts`, `src/engine/world.ts`)**: Live emotion emoji on the Player Card, golden glow border when Lv. 2 upgraded, capped speech bubbles (`4`) for clean bridge brawls, pushed perimeter hills cleanly outside castle walls, and balanced `7 + 6` 2-row map picker.
+
+## Iteration 8 — Local 4-Player Drop-In/Drop-Out Co-Op & Quick-Swap Class on Death
+- **4-Player Local Party Slots (`src/game/multiplayer.ts`, `src/ui/hud.ts`, `src/main.ts`)**:
+  - Title Screen party lobby for `P1`–`P4` with per-slot **Team (`BLUE`/`RED`)**, **Class picker**, and **`+ Join` / `✕`** buttons.
+  - True **mid-match drop-in / drop-out** via the bottom-center bar (`P2 BLUE ✕`, `+ P3`, `+ P4`) — dropping out hands the character seamlessly back to AI!
+  - **Shared keyboard support**: `P1` (`WASD` + `Mouse`), `P2` (`Arrow Keys` + `Enter`/`.` attack, `,` interact, `/` hop, `RightShift` ability, `M` block).
+  - Color-coded **`P1` (gold)**, **`P2` (cyan)**, **`P3` (pink)**, **`P4` (lavender)** overhead badges & ground rings.
+- **Smart Group Camera (`src/main.ts`)**: Automatically tracks the centroid of all living local players and zooms out smoothly as they spread across the battlefield.
+- **Quick-Swap Class on Death (`src/game/simulation.ts`, `src/ui/hud.ts`)**: Respawn card displays clickable **`1–5` class swap buttons** (also triggered via number keys `1`–`5`) so players respawn immediately wearing their newly chosen class hat!
+- **Bug Fix**: Fixed initialization ordering (`hud` declared before `syncAllLocalSlots()`) caught during live browser verification.

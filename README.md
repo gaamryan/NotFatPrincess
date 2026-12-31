@@ -24,17 +24,22 @@ A cel-shaded, top-down 2.5D isometric team-based Capture the Flag action-strateg
 - **Procedural Medieval Audio**: Dynamic Web Audio API flute/lute/drum soundtrack that ramps intensity during rescues & countdowns, plus snappy cartoony SFX for every attack, block, bomb, freeze, heal, chop, mine, hat pop, cake nom, and fanfare.
 
 ## 🎮 Controls
-| Key | Action |
-|-----|--------|
-| `WASD` / `Arrow Keys` | Move |
-| `Mouse` | Aim |
-| `Left Click` (tap / hold) | Attack / **Charge Attack** |
-| `Right Click` / `Shift` | Warrior Shield Block / Fire Lv. 2 Special |
-| `E` | Grab Hat • Upgrade Hat Machine • Pick/Drop Princess • Pick/Feed Cake • Fire Catapult |
-| `Q` / `Tab` | Toggle Primary vs. Lv. 2 Upgraded Weapon |
-| `Space` | Dodge Hop |
-| `P` / `Esc` | Pause |
-| `M` | Mute / Unmute Audio |
+- **Local Drop-In / Drop-Out Multiplayer (P1–P4)**: Join directly on the Title Screen (pick **Team** & **Starting Class**) or click `+ P2` / `+ P3` / `+ P4` at the bottom center mid-match! Drop out anytime with `✕` and AI takes over seamlessly.
+- **Quick-Swap Class on Death**: Press **`1`–`5`** or click a class button on the respawn card to respawn immediately as a new class!
+
+| Key (P1) | Action | P2 Keyboard |
+|----------|--------|-------------|
+| `WASD` | Move | `Arrow Keys` |
+| `Mouse` | Aim | Facing direction |
+| `Left Click` (tap / hold) | Attack / **Charge Attack** | `Enter` / `.` |
+| `Right Click` / `Shift` | Shield Block / Lv. 2 Special | `M` |
+| `F` | Class Signature Ability | `Right Shift` |
+| `E` | Grab Hat • Upgrade • Carry • Cake • Catapult | `,` |
+| `Q` / `Tab` | Toggle Primary vs. Lv. 2 Weapon | — |
+| `Space` | Dodge Hop | `/` |
+| `1`–`5` | Quick-Swap Class on Respawn | Click button |
+| `P` / `Esc` | Pause | — |
+| `M` | Mute / Unmute Audio | — |
 
 ## 🚀 Getting Started
 ```bash

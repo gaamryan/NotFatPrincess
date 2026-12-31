@@ -449,6 +449,8 @@ export function createInitialMatchState(): MatchState {
         name: isPlayer ? 'You' : names[i % names.length],
         team,
         isPlayer,
+        localPlayerSlot: isPlayer ? 1 : null,
+        pendingRespawnClass: null,
         unitClass: startClass,
         hasUpgrade: false,
         useSecondary: false,

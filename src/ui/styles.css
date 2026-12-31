@@ -197,6 +197,110 @@ body,
   transform: translateY(-2px);
 }
 
+/* Local Co-Op Party Lobby */
+.party-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.party-slot {
+  background: var(--parchment);
+  border: 2.5px solid var(--ink);
+  border-radius: 13px;
+  padding: 5px 10px;
+  box-shadow: 0 3px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.party-slot.inactive {
+  opacity: 0.78;
+  background: #f4ebd4;
+}
+
+.slot-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mini-btn {
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 2px 7px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.mini-btn.blue { background: var(--blue); color: #fff; }
+.mini-btn.red { background: var(--red); color: #fff; }
+.mini-btn.gold { background: var(--gold); color: var(--ink); }
+
+.ingame-party {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 12;
+}
+
+.respawn-swap-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.swap-btn {
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 4px 9px;
+  background: var(--parchment);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.swap-btn.active {
+  background: var(--gold);
+}
+
+.ov-slot-badge {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
 @keyframes bobPrompt {
   from { transform: translateY(0); }
   to { transform: translateY(-4px); }

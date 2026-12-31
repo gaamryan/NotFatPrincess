@@ -56,15 +56,16 @@ export class OverheadUI {
       return { sx, sy };
     };
 
-    // Unit HP bars (player always, allies/enemies when damaged)
+    // Unit HP bars (all local players always, allies/enemies when damaged)
     for (const u of state.units) {
       if (!u.alive) continue;
+      const isLocal = u.localPlayerSlot !== null;
       const damaged = u.hp < u.maxHp - 0.5;
-      if (!u.isPlayer && !damaged) continue;
-      const pt = project(u.x, u.y + 2.75, u.z);
+      if (!isLocal && !damaged) continue;
+      const pt = project(u.x, u.y + 2.95, u.z);
       if (!pt) continue;
       const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
-      const fillCol = u.isPlayer
+      const fillCol = isLocal
         ? pct > 55
           ? '#52e07c'
           : pct > 28
@@ -73,10 +74,12 @@ export class OverheadUI {
         : u.team === 'blue'
           ? '#38bdf8'
           : '#fb7185';
+      const slotColors: Record<number, string> = { 1: '#ffe066', 2: '#72efdd', 3: '#ff8fab', 4: '#c77dff' };
       const heartCount = Math.max(1, Math.ceil((u.hp / u.maxHp) * 3));
       fragments.push(
         `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px">
-          ${u.isPlayer ? `<div class="ov-hearts">${'❤️'.repeat(heartCount)}</div>` : ''}
+          ${isLocal ? `<div class="ov-slot-badge" style="background:${slotColors[u.localPlayerSlot!] ?? '#ffe066'}">P${u.localPlayerSlot}</div>` : ''}
+          ${isLocal ? `<div class="ov-hearts">${'❤️'.repeat(heartCount)}</div>` : ''}
           <div class="ov-hp-bar"><div class="ov-hp-fill" style="width:${pct.toFixed(0)}%;background:${fillCol}"></div></div>
         </div>`
       );

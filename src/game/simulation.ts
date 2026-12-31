@@ -261,7 +261,8 @@ function resolveUnitObstacles(state: MatchState, u: Unit): void {
 export function stepSimulation(
   ctx: CombatContext,
   dt: number,
-  playerInput: PlayerInput
+  playerInput: PlayerInput,
+  extraInputs?: Record<number, PlayerInput>
 ): void {
   const { state, particles, audio } = ctx;
   if (state.paused) return;
@@ -295,6 +296,14 @@ export function stepSimulation(
       u.respawnTimer -= dt;
       if (u.respawnTimer <= 0) {
         u.alive = true;
+        if (u.pendingRespawnClass) {
+          const nextSpec = CLASS_SPECS[u.pendingRespawnClass];
+          u.unitClass = u.pendingRespawnClass;
+          u.hasUpgrade = state.teams[u.team].hatLevels[u.pendingRespawnClass] >= 2;
+          u.maxHp = nextSpec.maxHp;
+          u.useSecondary = false;
+          u.pendingRespawnClass = null;
+        }
         u.hp = u.maxHp;
         u.invulnTimer = 1.6;
         u.stunTimer = 0;
@@ -341,25 +350,32 @@ export function stepSimulation(
     let moveX = 0;
     let moveZ = 0;
 
-    if (u.isPlayer && state.phase === 'playing') {
-      moveX = playerInput.moveX;
-      moveZ = playerInput.moveZ;
+    const activeInput =
+      u.localPlayerSlot === 1
+        ? playerInput
+        : u.localPlayerSlot !== null && extraInputs
+          ? extraInputs[u.localPlayerSlot]
+          : undefined;
 
-      const adx = playerInput.aimWorldX - u.x;
-      const adz = playerInput.aimWorldZ - u.z;
+    if (activeInput && state.phase === 'playing') {
+      moveX = activeInput.moveX;
+      moveZ = activeInput.moveZ;
+
+      const adx = activeInput.aimWorldX - u.x;
+      const adz = activeInput.aimWorldZ - u.z;
       if (Math.hypot(adx, adz) > 0.2) {
         u.facing = Math.atan2(adx, adz);
       }
 
-      if (playerInput.interactJustPressed) {
+      if (activeInput.interactJustPressed) {
         handleInteract(ctx, u);
       }
 
-      if (playerInput.abilityJustPressed) {
-        performClassAbility(ctx, u, playerInput.aimWorldX, playerInput.aimWorldZ);
+      if (activeInput.abilityJustPressed) {
+        performClassAbility(ctx, u, activeInput.aimWorldX, activeInput.aimWorldZ);
       }
 
-      if (playerInput.dodgeJustPressed && u.dodgeCooldown <= 0) {
+      if (activeInput.dodgeJustPressed && u.dodgeCooldown <= 0) {
         const ddx = Math.abs(moveX) + Math.abs(moveZ) > 0.1 ? moveX : Math.sin(u.facing);
         const ddz = Math.abs(moveX) + Math.abs(moveZ) > 0.1 ? moveZ : Math.cos(u.facing);
         const len = Math.hypot(ddx, ddz) || 1;
@@ -375,29 +391,28 @@ export function stepSimulation(
 
       // Shield block / secondary attack
       if (u.unitClass === 'warrior') {
-        u.blocking = playerInput.secondaryHeld;
-        if (playerInput.secondaryJustPressed && u.hasUpgrade) {
+        u.blocking = activeInput.secondaryHeld;
+        if (activeInput.secondaryJustPressed && u.hasUpgrade) {
           performAttack(ctx, u, 0, true);
         }
       } else {
         u.blocking = false;
-        if (playerInput.secondaryJustPressed && u.hasUpgrade) {
+        if (activeInput.secondaryJustPressed && u.hasUpgrade) {
           performAttack(ctx, u, 0, true);
         }
       }
 
       // Tap vs Hold Charge Attack!
-      if (playerInput.attackHeld && u.attackCooldown <= 0 && !u.blocking) {
+      if (activeInput.attackHeld && u.attackCooldown <= 0 && !u.blocking) {
         u.charging = true;
         u.chargeRatio = Math.min(1, u.chargeRatio + dt / CLASS_SPECS[u.unitClass].chargeTime);
       }
-      if (playerInput.attackJustReleased && u.charging) {
+      if (activeInput.attackJustReleased && u.charging) {
         performAttack(ctx, u, u.chargeRatio, false);
         u.charging = false;
         u.chargeRatio = 0;
       }
-      if (playerInput.attackJustPressed && !u.blocking && u.attackCooldown <= 0) {
-        // Immediate crisp tap response for fast arcade feel
+      if (activeInput.attackJustPressed && !u.blocking && u.attackCooldown <= 0) {
         performAttack(ctx, u, 0, false);
       }
     } else {
