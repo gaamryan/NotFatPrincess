@@ -64,7 +64,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Bright storybook valley with sparkling river bridges.',
   },
   canyon: {
-    id: 'canyon', name: 'Sunset Canyon', emoji: '🏜️',
+    id: 'canyon', name: 'Twin-Mesa Rift', emoji: '🏜️',
     skyColor: 0xffb37a, fogColor: 0xffc491,
     groundBase: '#e09f5a', groundPatches: ['#ebad6a', '#cf8d4a', '#d99652', '#f2ba79'],
     bladeDark: '#b36f32', bladeLight: '#f5cb8c', roadColor: 0xb87b48,
@@ -76,7 +76,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Warm sunset mesa with fiery magma gorge choke points!',
   },
   frost: {
-    id: 'frost', name: 'Frostfang Pass', emoji: '❄️',
+    id: 'frost', name: 'Glacier Lock', emoji: '❄️',
     skyColor: 0xbbe6ff, fogColor: 0xd6f0ff,
     groundBase: '#e3f2fd', groundPatches: ['#edf7ff', '#cfe6f7', '#d8edfc', '#f5fbff'],
     bladeDark: '#9bc4e2', bladeLight: '#ffffff', roadColor: 0xb0c9de,
@@ -88,7 +88,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Crisp snowy alpine pass with frozen river crossings.',
   },
   sakura: {
-    id: 'sakura', name: 'Sakura Blossom', emoji: '🌸',
+    id: 'sakura', name: 'Pagoda Spiral', emoji: '🌸',
     skyColor: 0xffd6e7, fogColor: 0xffe5f0,
     groundBase: '#8cd46c', groundPatches: ['#99df79', '#7bc45c', '#ffd6e7', '#a6e887'],
     bladeDark: '#5ca342', bladeLight: '#ffc2dc', roadColor: 0xe8d4c5,
@@ -148,7 +148,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Enchanted dusk realm illuminated by violet crystals.',
   },
   coral: {
-    id: 'coral', name: 'Coral Coast', emoji: '🏝️',
+    id: 'coral', name: 'Shipwreck Cove', emoji: '🏝️',
     skyColor: 0x64dfdf, fogColor: 0xa5f3fc,
     groundBase: '#f4d58d', groundPatches: ['#fae1a5', '#e8c474', '#f7da97', '#fce8b8'],
     bladeDark: '#c9a24f', bladeLight: '#fff3cc', roadColor: 0xe0b770,
@@ -160,7 +160,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Sunny golden beach lagoon with crystal turquoise tide!',
   },
   volcano: {
-    id: 'volcano', name: 'Obsidian Caldera', emoji: '🌋',
+    id: 'volcano', name: 'Caldera Crucible', emoji: '🌋',
     skyColor: 0x5c3832, fogColor: 0x7d4436,
     groundBase: '#4a4347', groundPatches: ['#595055', '#3d373a', '#635652', '#473e42'],
     bladeDark: '#2e292b', bladeLight: '#806e69', roadColor: 0x6e5f5a,
@@ -196,7 +196,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Whimsical giant-mushroom forest glowing with fairy dust.',
   },
   royal: {
-    id: 'royal', name: 'Royal Gardens', emoji: '👑',
+    id: 'royal', name: 'Canal Town', emoji: '👑',
     skyColor: 0x7ec8e3, fogColor: 0xb2e3f5,
     groundBase: '#5ec468', groundPatches: ['#6bd175', '#4eb058', '#78de82', '#57ba61'],
     bladeDark: '#36873e', bladeLight: '#9ef0a4', roadColor: 0xf5ebd1,
@@ -208,7 +208,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Grand palace gardens with trimmed hedges & golden canals.',
   },
   cyber: {
-    id: 'cyber', name: 'Neon Cyberia', emoji: '🛸',
+    id: 'cyber', name: 'Neon Hex Matrix', emoji: '🛸',
     skyColor: 0x1e2245, fogColor: 0x2b3163,
     groundBase: '#2a2e52', groundPatches: ['#343966', '#232645', '#3c4273', '#2d3259'],
     bladeDark: '#1b1d36', bladeLight: '#00f5d4', roadColor: 0x3f467a,
