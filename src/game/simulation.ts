@@ -213,6 +213,7 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
     u.vy = 5.2;
     return;
   }
+  // Sync Rideable Mount positions to their rider
   for (const m of state.mounts) {
     if (m.riderId !== null) continue;
     if (Math.hypot(m.x - u.x, m.z - u.z) < 2.8) {
@@ -849,10 +850,12 @@ export function stepSimulation(
     if (state.speechBubbles[i].timer <= 0) state.speechBubbles.splice(i, 1);
   }
 
-  // Spawn periodic Secret Power-Ups & Relic Orbs!
+  // Spawn periodic Secret Power-Ups & Relic Orbs (scaled with map size!)
   state.powerUpTimer -= dt;
-  if (state.powerUpTimer <= 0 && state.powerUps.length < 6) {
-    state.powerUpTimer = 11.5;
+  const maxPowerUps = state.mapScale > 1.2 ? 14 : 6;
+  const spawnInterval = state.mapScale > 1.2 ? 6.0 : 11.5;
+  if (state.powerUpTimer <= 0 && state.powerUps.length < maxPowerUps) {
+    state.powerUpTimer = spawnInterval;
     const picked = pickRandomPowerUp();
     const mappedKind: 'speed' | 'shield' | 'fury' | 'golden_cake' | 'relic' =
       picked.effect === 'speed' || picked.effect === 'shield' || picked.effect === 'fury' || picked.effect === 'golden_cake' || picked.effect === 'relic'
@@ -932,6 +935,28 @@ export function stepSimulation(
     }
   }
 
+  // Fast-travel Jump Pads / Launch Springs along the North & South river flanks on larger maps!
+  if (state.mapScale > 1.2) {
+    for (const u of state.units) {
+      if (!u.alive || u.dodgeTimer > 0) continue;
+      for (const pad of [
+        { x: -18.5, z: 0, tx: -18.5, tz: -18 },
+        { x: 18.5, z: 0, tx: 18.5, tz: 18 },
+      ]) {
+        if (Math.hypot(u.x - pad.x, u.z - pad.z) < 1.65 && (u.vy <= 0.1)) {
+          u.vy = 11.5;
+          u.vx = (pad.tx - pad.x) * 0.6;
+          u.vz = (pad.tz - pad.z) * 0.75;
+          u.dodgeTimer = 0.65;
+          particles.dustPuff(u.x, u.z, 6, 1.2);
+          if (u.localPlayerSlot !== null) {
+            audio.hop();
+            spawnSpeechBubble(state, u.id, 'WHEEEE! 🦘', '#72efdd', 1.4);
+          }
+        }
+      }
+    }
+  }
   // Sync Rideable Mount positions to their rider
   for (const m of state.mounts) {
     m.bobPhase += dt * 7;

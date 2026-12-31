@@ -23,7 +23,7 @@ import {
   Unit,
 } from '../types';
 
-export function createInitialMatchState(): MatchState {
+export function createInitialMatchState(mapScale = 1.0): MatchState {
   let nextId = 1;
 
   const makeHatLevels = (): Record<HatClass, 1 | 2> => ({
@@ -87,6 +87,13 @@ export function createInitialMatchState(): MatchState {
     addNode(`ore-${side}-3`, 'ore', s * 19, 14);
     addNode(`ore-${side}-4`, 'ore', s * 24, -27);
     addNode(`ore-${side}-5`, 'ore', s * 24, 27);
+    if (mapScale > 1.2) {
+      // Extra outer economy groves & crystal veins for bigger multi-zone maps!
+      addNode(`wood-${side}-8`, 'wood', s * 25, -9);
+      addNode(`wood-${side}-9`, 'wood', s * 25, 9);
+      addNode(`ore-${side}-6`, 'ore', s * 11, -18);
+      addNode(`ore-${side}-7`, 'ore', s * 11, 18);
+    }
   }
 
   // Structures: Gates, Bridges, Ladders, Catapults
@@ -339,6 +346,15 @@ export function createInitialMatchState(): MatchState {
       bannerHeight: 0.9,
     },
   ];
+  if (mapScale > 1.2) {
+    // 4 additional flank & riverbank outpost flags on larger maps (8 flags total!)
+    outposts.push(
+      { id: 'outpost-nw', name: 'NW Camp', x: -16.5, z: -22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
+      { id: 'outpost-sw', name: 'SW Camp', x: -16.5, z: 22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
+      { id: 'outpost-ne', name: 'NE Camp', x: 16.5, z: -22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
+      { id: 'outpost-se', name: 'SE Camp', x: 16.5, z: 22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 }
+    );
+  }
 
   // Cake spawners & initial slices!
   const cakeSpawners: CakeSpawner[] = [
@@ -351,6 +367,14 @@ export function createInitialMatchState(): MatchState {
     { id: 'cake-center-top', x: 0, z: -9.5, timer: 0, interval: 26, sliceId: null },
     { id: 'cake-center-bot', x: 0, z: 9.5, timer: 0, interval: 26, sliceId: null },
   ];
+  if (mapScale > 1.2) {
+    cakeSpawners.push(
+      { id: 'cake-nw', x: -21, z: -18, timer: 0, interval: 20, sliceId: null },
+      { id: 'cake-sw', x: -21, z: 18, timer: 0, interval: 20, sliceId: null },
+      { id: 'cake-ne', x: 21, z: -18, timer: 0, interval: 20, sliceId: null },
+      { id: 'cake-se', x: 21, z: 18, timer: 0, interval: 20, sliceId: null }
+    );
+  }
   const cakeSlices: CakeSlice[] = [];
   for (const sp of cakeSpawners) {
     const id = nextId++;
@@ -573,8 +597,18 @@ export function createInitialMatchState(): MatchState {
       { id: nextId++, kind: 'boar', x: -21, z: -5.5, facing: Math.PI / 2, riderId: null, bobPhase: 1.4 },
       { id: nextId++, kind: 'pony', x: 21, z: 5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 2.1 },
       { id: nextId++, kind: 'llama', x: 21, z: -5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 0.7 },
+      ...(mapScale > 1.2
+        ? ([
+            { id: nextId++, kind: 'pony', x: -13, z: -20, facing: Math.PI / 2, riderId: null, bobPhase: 0.3 },
+            { id: nextId++, kind: 'llama', x: -13, z: 20, facing: Math.PI / 2, riderId: null, bobPhase: 1.1 },
+            { id: nextId++, kind: 'boar', x: 13, z: -20, facing: -Math.PI / 2, riderId: null, bobPhase: 2.0 },
+            { id: nextId++, kind: 'pony', x: 13, z: 20, facing: -Math.PI / 2, riderId: null, bobPhase: 2.8 },
+            { id: nextId++, kind: 'llama', x: -8, z: -13, facing: Math.PI / 2, riderId: null, bobPhase: 0.9 },
+            { id: nextId++, kind: 'boar', x: 8, z: 13, facing: -Math.PI / 2, riderId: null, bobPhase: 1.7 },
+          ] as const)
+        : []),
     ],
-    powerUpTimer: 9,
-    mapScale: 1.0,
+    powerUpTimer: mapScale > 1.2 ? 6.5 : 9,
+    mapScale,
   };
 }

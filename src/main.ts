@@ -324,10 +324,9 @@ function resetMatch(startImmediately: boolean): void {
   mountMeshes.clear();
   scene.remove(world.group);
 
-  state = createInitialMatchState();
+  const initScale = selectedMapId === 'meadow' ? 1.0 : 2.0;
+  state = createInitialMatchState(initScale);
   state.mapId = selectedMapId;
-  // Classic Meadow River = 1x compact; all other 14 maps = expansive 2x+ multi-zone arenas (4x+ area!)
-  state.mapScale = selectedMapId === 'meadow' ? 1.0 : 2.0;
   if (selectedMapId === 'cyber' || selectedMapId === 'mars') {
     state.mounts.forEach((m) => (m.kind = 'hoverbike'));
   }

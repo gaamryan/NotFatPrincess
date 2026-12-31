@@ -129,3 +129,11 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Press **`E`** / Gamepad **`Y`** near any mount to hop on/off with overhead `[E] Mount!` prompts, elevated saddle riding bob, and funny speech bubbles (*"YEEHAW! GIDDY UP! 🐴"*, *"VROOM VROOM! 🏍️"*).
 - **12 Unique 3D Boss Rigs (`src/engine/bossMeshes.ts`)**: Replaced the generic boss fallback with bespoke outlined cel-shaded 3D models for every summon (*Cake Golem, UFO Abductor, Fire Dragon, Frost Yeti, Giant Rubber Duck, Siege Mech, Thunder Cloud, Stampede Boar, Pirate Airship, Disco Golem, Mega Chicken, Royal Titan*).
 - **Expanded Map Scale Metadata (`src/main.ts`, `src/types.ts`)**: Added `mapScale` (`1.0` for *Meadow River*, `2.0` for the other 14 maps) to support upcoming multi-zone terrain/wall layout scaling.
+
+## Iteration 13 — Scaled Content Density (Mounts, 8 Flags, Power-Ups, Cake, Resources & Jump Pads)
+- **Dynamic Density Scaling (`src/game/state.ts`, `src/game/simulation.ts`, `src/main.ts`)**: On all 14 non-starter maps (`mapScale > 1.2`):
+  - **10 Rideable Mounts** (up from 4) scattered across gates, flanks, and riverbanks (all become *Hover Bikes* on *Neon Cyberia* & *Starbase Mars*!).
+  - **8 Captureable Outpost Flags** (up from 4 — adding *NW Camp, SW Camp, NE Camp, SE Camp*).
+  - **Up to 14 active Power-Ups & Relic Orbs** spawning almost twice as fast (`6.0s` vs `11.5s`).
+  - **12 Cake Spawners** (up from 8) and **8 extra Wood/Ore resource nodes** (34 total!).
+  - **Fast-Travel Jump Pads** along the river flanks that launch players across lanes with `"WHEEEE! 🦘"`!
