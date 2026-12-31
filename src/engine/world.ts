@@ -18,6 +18,7 @@ import { addOutline, toonMat } from './shaders';
 import { makeHatMesh } from './meshes';
 import { MAP_THEMES, MapTheme, getMapLayout } from '../maps';
 import { getLevelBlueprint } from '../game/levelBlueprints';
+import { GRAYBOX_MAPS, isGrayboxMap } from '../game/grayboxMaps';
 import {
   createCobbleTexture,
   createGrassTexture,
@@ -33,6 +34,8 @@ export interface WorldVisuals {
   flames: Array<{ mesh: THREE.Mesh; phase: number; baseScale: number }>;
   clouds: Array<{ mesh: THREE.Group; speed: number; baseX: number }>;
   lilyPads: Array<{ mesh: THREE.Mesh; phase: number; baseY: number }>;
+  movingPlatforms: Array<{ mesh: THREE.Mesh; axis: 'x' | 'z'; baseX: number; baseZ: number; range: number; speed: number; phase: number }>;
+  timedGates: Array<{ mesh: THREE.Mesh; baseY: number; periodSec: number }>;
   hatMachineMeshes: Map<
     string,
     { group: THREE.Group; crown: THREE.Mesh; badge: THREE.Object3D; star: THREE.Mesh; ring: THREE.Mesh }
@@ -81,6 +84,9 @@ export function buildWorld(
   const flames: WorldVisuals['flames'] = [];
   const clouds: WorldVisuals['clouds'] = [];
   const lilyPads: WorldVisuals['lilyPads'] = [];
+  const movingPlatforms: WorldVisuals['movingPlatforms'] = [];
+  const timedGates: WorldVisuals['timedGates'] = [];
+  const gb = isGrayboxMap(theme.id) ? GRAYBOX_MAPS[theme.id] : null;
 
   // Main bright storybook meadow floor (scales up dynamically on larger maps!)
   const terrainW = (WORLD_HALF_W * 2 + 44) * mapScale;
@@ -364,9 +370,105 @@ export function buildWorld(
     }
   }
 
-  // Build symmetric Castles
+  // Build symmetric Castles OR TRUE CUSTOM GRAYBOX ARCHITECTURE (NW↔SE / N↔S / SW↔NE / Caldera!)
   const throneRings = {} as WorldVisuals['throneRings'];
-  for (const team of ['blue', 'red'] as Team[]) {
+  if (gb) {
+    // 1. Custom Graybox elevation zones (mesas, lakes, lava basin, spiral peak, summon altar!)
+    for (const zn of gb.zones) {
+      const mat =
+        zn.kind === 'water' || zn.kind === 'lava'
+          ? new THREE.MeshToonMaterial({
+              color: 0xffffff,
+              map: waterTexture,
+              transparent: zn.kind === 'water',
+              opacity: zn.kind === 'water' ? 0.92 : 1,
+              emissive: zn.kind === 'lava' ? 0xff4800 : 0x000000,
+              emissiveIntensity: zn.kind === 'lava' ? 0.35 : 0,
+            })
+          : toonMat(zn.color ?? 0xd6cfc2, { bands: 3 });
+      const h = zn.kind === 'water' || zn.kind === 'lava' ? 0.14 : Math.max(0.32, zn.y);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(zn.halfW * 2, h, zn.halfD * 2), mat);
+      box.position.set(zn.x, zn.kind === 'water' || zn.kind === 'lava' ? 0.04 : h * 0.5, zn.z);
+      box.receiveShadow = true;
+      if (zn.kind !== 'water' && zn.kind !== 'lava') addOutline(box, 1.02);
+      group.add(box);
+    }
+
+    // 2. Summon Altar glowing ring!
+    const altarRing = new THREE.Mesh(
+      new THREE.RingGeometry(gb.altar.radius - 0.65, gb.altar.radius, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    altarRing.rotation.x = -Math.PI / 2;
+    altarRing.position.set(gb.altar.x, 1.05, gb.altar.z);
+    group.add(altarRing);
+
+    // 3. Moving Basalt Ferry Platforms (Caldera Crucible exclusive gimmick!)
+    for (const mp of gb.movingPlatforms) {
+      const mMesh = new THREE.Mesh(new THREE.BoxGeometry(mp.w, 0.72, mp.d), toonMat(mp.color, { bands: 3 }));
+      mMesh.position.set(mp.x, mp.y, mp.z);
+      mMesh.castShadow = true;
+      mMesh.receiveShadow = true;
+      addOutline(mMesh, 1.04);
+      group.add(mMesh);
+      movingPlatforms.push({ mesh: mMesh, axis: mp.axis, baseX: mp.x, baseZ: mp.z, range: mp.range, speed: mp.speed, phase: mp.phase });
+    }
+
+    // 4. Timed Ice Floodgates (Glacier Lock exclusive gimmick!)
+    for (const tg of gb.timedGates) {
+      const gMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(tg.w, tg.h, tg.d),
+        toonMat(tg.color, { emissive: 0x00b4d8, emissiveIntensity: 0.28, transparent: true, opacity: 0.9 })
+      );
+      gMesh.position.set(tg.x, tg.h * 0.5, tg.z);
+      gMesh.castShadow = true;
+      addOutline(gMesh, 1.04);
+      group.add(gMesh);
+      timedGates.push({ mesh: gMesh, baseY: tg.h * 0.5, periodSec: tg.periodSec });
+    }
+
+    // 5. Custom Graybox Castles (completely different positions, footprints, thrones & dungeons!)
+    for (const team of ['blue', 'red'] as Team[]) {
+      const gc = gb.castles[team];
+      const tc = TEAM_COLORS[team];
+      const wMat = toonMat(gc.color, { map: stoneTex, bands: 3 });
+      for (const w of gc.walls) {
+        const wm = new THREE.Mesh(new THREE.BoxGeometry(w.w, w.h, w.d), wMat);
+        wm.position.set(w.x, (w.y ?? 0) + w.h * 0.5, w.z);
+        wm.castShadow = true;
+        wm.receiveShadow = true;
+        addOutline(wm, 1.03);
+        group.add(wm);
+        // Team-colored cap trim on every custom wall
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.3, 0.45, w.d + 0.3), toonMat(gc.trimColor, { bands: 3 }));
+        cap.position.set(w.x, (w.y ?? 0) + w.h + 0.22, w.z);
+        group.add(cap);
+      }
+
+      // Custom Throne Pad & Ring
+      const tMat = new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+      const tRing = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.6, 28), tMat);
+      tRing.rotation.x = -Math.PI / 2;
+      tRing.position.set(gc.throneX, gc.throneY + 0.14, gc.throneZ);
+      group.add(tRing);
+      throneRings[team] = { mesh: tRing, mat: tMat };
+
+      // Golden throne chair
+      const tChair = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 1.6), toonMat(0xffd166));
+      tChair.position.set(gc.throneX, gc.throneY + 1.1, gc.throneZ - 1.8);
+      addOutline(tChair, 1.06);
+      group.add(tChair);
+
+      // Custom Dungeon / Balcony / Vault / Cage Pad
+      const dRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.6, 3.25, 24),
+        new THREE.MeshBasicMaterial({ color: tc.primary === 0x2f88ff ? 0xff6b8b : 0x5ab4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      dRing.rotation.x = -Math.PI / 2;
+      dRing.position.set(gc.dungeonX, gc.dungeonY + 0.14, gc.dungeonZ);
+      group.add(dRing);
+    }
+  } else for (const team of ['blue', 'red'] as Team[]) {
     const c = CASTLE_POSITIONS[team];
     const dir = team === 'blue' ? 1 : -1;
     const tc = TEAM_COLORS[team];
@@ -1267,6 +1369,8 @@ export function buildWorld(
     flames,
     clouds,
     lilyPads,
+    movingPlatforms,
+    timedGates,
     hatMachineMeshes,
     resourceMeshes,
     structureMeshes,

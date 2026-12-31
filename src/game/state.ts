@@ -25,9 +25,11 @@ import {
 
 import { MapId } from '../maps';
 import { getLevelBlueprint } from './levelBlueprints';
+import { GRAYBOX_MAPS, isGrayboxMap } from './grayboxMaps';
 
 export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow'): MatchState {
   const bp = getLevelBlueprint(mapId);
+  const gb = isGrayboxMap(mapId) ? GRAYBOX_MAPS[mapId] : null;
   mapScale = bp.scale;
   let nextId = 1;
 
@@ -39,19 +41,22 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
     priest: 1,
   });
 
-  // Hat Machines inside both castles
+  // Hat Machines inside both castles (uses TRUE custom Graybox coordinates when active!)
   const hatMachines: HatMachine[] = [];
   for (const team of ['blue', 'red'] as Team[]) {
     const c = CASTLE_POSITIONS[team];
     const dir = team === 'blue' ? 1 : -1;
-    for (const hatClass of HAT_CLASSES) {
+    const baseCx = gb ? gb.castles[team].courtyardX : c.courtyardX;
+    const baseCz = gb ? gb.castles[team].courtyardZ : 0;
+    for (let idx = 0; idx < HAT_CLASSES.length; idx++) {
+      const hatClass = HAT_CLASSES[idx];
       const off = HAT_MACHINE_OFFSETS[hatClass];
       hatMachines.push({
         id: `hm-${team}-${hatClass}`,
         team,
         hatClass,
-        x: c.courtyardX + dir * off.dx,
-        z: off.dz,
+        x: gb ? baseCx + (idx - 2) * 3.8 : baseCx + dir * off.dx,
+        z: gb ? baseCz + (team === 'blue' ? 4.2 : -4.2) : off.dz,
         level: 1,
         upgradeProgress: 0,
         radius: 1.9,
@@ -430,14 +435,19 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
     });
   }
 
-  // Princesses (Blue princess starts captured in Red dungeon, and vice versa!)
+  // Princesses (uses TRUE custom Graybox Throne & Dungeon coordinates — High Balcony / Sunken Vault / Side Pavilion / Suspended Cage!)
   const makePrincess = (team: Team): Princess => {
-    const home = CASTLE_POSITIONS[team].throne;
-    const enemy = CASTLE_POSITIONS[team === 'blue' ? 'red' : 'blue'].dungeon;
+    const enemyTeam: Team = team === 'blue' ? 'red' : 'blue';
+    const home = gb
+      ? { x: gb.castles[team].throneX, z: gb.castles[team].throneZ }
+      : CASTLE_POSITIONS[team].throne;
+    const enemy = gb
+      ? { x: gb.castles[enemyTeam].dungeonX, z: gb.castles[enemyTeam].dungeonZ }
+      : CASTLE_POSITIONS[enemyTeam].dungeon;
     return {
       team,
       x: enemy.x,
-      y: 0,
+      y: gb ? gb.castles[enemyTeam].dungeonY : 0,
       z: enemy.z,
       vx: 0,
       vy: 0,
@@ -460,8 +470,10 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
     };
   };
 
-  // Static collision obstacles matching castle walls
-  const obstacles: RectObstacle[] = [
+  // Static collision obstacles (custom Graybox walls when active!)
+  const obstacles: RectObstacle[] = gb
+    ? [...gb.obstacles]
+    : [
     // Blue walls
     { id: 'w-b-back', x: -47.2, z: 0, halfW: 1.3, halfD: 21, kind: 'wall' },
     { id: 'w-b-n', x: -37.5, z: -19.8, halfW: 10.6, halfD: 1.25, kind: 'wall' },
@@ -485,7 +497,9 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
 
   for (const team of ['blue', 'red'] as Team[]) {
     const names = team === 'blue' ? BOT_NAMES_BLUE : BOT_NAMES_RED;
-    const sp = CASTLE_POSITIONS[team].spawn;
+    const sp = gb
+      ? { x: gb.castles[team].spawnX, z: gb.castles[team].spawnZ }
+      : CASTLE_POSITIONS[team].spawn;
     const dir = team === 'blue' ? 1 : -1;
 
     for (let i = 0; i < TEAM_SIZE; i++) {

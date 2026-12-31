@@ -29,6 +29,7 @@ import { pickLine } from './dialogue';
 import { pickRandomPowerUp } from './powerups';
 import { pickSummon } from './summons';
 import { getLevelBlueprint } from './levelBlueprints';
+import { getGrayboxElevation } from './grayboxMaps';
 
 export interface PlayerInput {
   moveX: number;
@@ -518,17 +519,21 @@ export function stepSimulation(
     u.vx *= Math.exp(-8.5 * dt);
     u.vz *= Math.exp(-8.5 * dt);
 
-    if (u.y > 0 || u.vy !== 0) {
+    // Apply true 3D Graybox elevation floor height (mesas / balconies / spiral peak / sunken vaults!)
+    const floorY = getGrayboxElevation(state.mapId, u.x, u.z);
+    if (u.y > floorY || u.vy !== 0) {
       u.vy -= 26 * dt;
       u.y += u.vy * dt;
-      if (u.y <= 0) {
-        u.y = 0;
+      if (u.y <= floorY) {
+        u.y = floorY;
         if (Math.abs(u.vy) > 5) {
           u.squash = 0.7;
           particles.dustPuff(u.x, u.z, 4, 0.9);
         }
         u.vy = 0;
       }
+    } else if (u.y < floorY) {
+      u.y = floorY;
     }
 
     resolveUnitObstacles(state, u);

@@ -191,3 +191,11 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - `caldera` (*Sunset Canyon, Obsidian Caldera, Starbase Mars*): **Armored square bastion towers with jagged crowns & glowing magma ember crystals!**
   - `spires` (*Cloud, Twilight, Neon Cyberia*): **Hexagonal sci-fi citadel towers topped with glowing translucent domes & levitating neon halo rings!**
   - `coast` (*Frostfang, Coral, Royal, Autumn*): **Palace lighthouse keeps with rounded cupolas & glowing golden beacon lanterns!**
+
+## Iteration 21 — 4 True Custom Graybox Architectures (Zero Template Reuse!)
+- **New `src/game/grayboxMaps.ts`** replacing the shared castle/river template on the first 4 flagship maps:
+  - **Twin-Mesa Rift (`canyon`)**: **Diagonal NW ↔ SE** split-tower cliff keeps, **3 elevation tiers**, **exposed high balcony princess**, high sniper ridges, central `18×18` Summon Altar!
+  - **Glacier Lock (`frost`)**: **90° rotated NORTH ↔ SOUTH** sunken harbor bunkers, **East-West frozen harbor**, **sunken underground vault princess**, curved twin coastal causeways, central Lighthouse Island altar, and **sliding Timed Ice Floodgates**!
+  - **Pagoda Spiral (`sakura`)**: **Opposite-corner SW ↔ NE** open tiered courtyard fortresses, **exposed side-wing pavilion princess**, and **3-tier concentric circular Shrine Peak** dead center!
+  - **Caldera Crucible (`volcano`)**: **Tri-lane volcanic crater** with triangular armored bastions, **central suspended cage princess (`y = 4.0`)**, giant crater Summon Altar, and **Moving Basalt Ferry Platforms** drifting continuously across the lava chasm!
+- **Real 3D Elevation & True Minimap Footprints (`src/game/simulation.ts`, `src/ui/hud.ts`)**: Units physically step onto mesas/balconies/peaks, and the title minimap plots each map's **exact rotated/diagonal/corner castle positions**!

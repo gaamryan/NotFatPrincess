@@ -576,6 +576,21 @@ function syncVisuals(dt: number): void {
     if (cl.mesh.position.x > 74) cl.mesh.position.x = -74;
   }
 
+  // Animate Moving Basalt Ferry Platforms (Caldera Crucible!)
+  for (const mp of world.movingPlatforms) {
+    const off = Math.sin(t * mp.speed + mp.phase) * mp.range;
+    if (mp.axis === 'x') mp.mesh.position.x = mp.baseX + off;
+    else mp.mesh.position.z = mp.baseZ + off;
+  }
+
+  // Animate Timed Ice Floodgates sliding open/closed (Glacier Lock!)
+  for (const tg of world.timedGates) {
+    const cycle = (t % tg.periodSec) / tg.periodSec;
+    const open = cycle > 0.5;
+    const targetY = open ? -3.4 : tg.baseY;
+    tg.mesh.position.y += (targetY - tg.mesh.position.y) * Math.min(1, dt * 4);
+  }
+
   // Animate ambient biome particles (snow falls, embers rise, fireflies bob, petals drift!)
   const fxKind = MAP_THEMES[selectedMapId].ambientFx;
   for (const ap of ambientSeeds) {

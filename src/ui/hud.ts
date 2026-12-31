@@ -12,6 +12,7 @@ import { MAP_ORDER, MAP_THEMES, MapId, getMapLayout } from '../maps';
 import { LocalPlayerConfig } from '../game/multiplayer';
 import { SettingsState } from '../game/settings';
 import { getLevelBlueprint } from '../game/levelBlueprints';
+import { GRAYBOX_MAPS, isGrayboxMap } from '../game/grayboxMaps';
 
 export interface HudCallbacks {
   onStart: () => void;
@@ -265,15 +266,23 @@ export class HudUI {
         // Bridges
         ctx.fillStyle = '#b87943';
         ctx.fillRect(W * 0.42, H * 0.43, W * 0.16, H * 0.14);
-        // Castles
-        ctx.fillStyle = 'rgba(47,136,255,0.65)';
-        ctx.fillRect(4, H * 0.2, 34, H * 0.6);
-        ctx.fillStyle = 'rgba(239,62,74,0.65)';
-        ctx.fillRect(W - 38, H * 0.2, 34, H * 0.6);
-        // Plot EXACT blueprint landmarks, outpost towers, springs & warps!
-        const bp = getLevelBlueprint(this.activeMap);
         const mx = (wx: number) => ((wx + 48) / 96) * W;
         const my = (wz: number) => ((wz + 32) / 64) * H;
+        // Castles (TRUE rotated/diagonal/corner footprints for Graybox maps!)
+        if (isGrayboxMap(this.activeMap)) {
+          const gb = GRAYBOX_MAPS[this.activeMap];
+          ctx.fillStyle = '#2f88ff';
+          ctx.fillRect(mx(gb.castles.blue.centerX - 8), my(gb.castles.blue.centerZ - 7), 34, 18);
+          ctx.fillStyle = '#ef3e4a';
+          ctx.fillRect(mx(gb.castles.red.centerX - 8), my(gb.castles.red.centerZ - 7), 34, 18);
+        } else {
+          ctx.fillStyle = 'rgba(47,136,255,0.65)';
+          ctx.fillRect(4, H * 0.2, 34, H * 0.6);
+          ctx.fillStyle = 'rgba(239,62,74,0.65)';
+          ctx.fillRect(W - 38, H * 0.2, 34, H * 0.6);
+        }
+        // Plot EXACT blueprint landmarks, outpost towers, springs & warps!
+        const bp = getLevelBlueprint(this.activeMap);
         for (const lm of bp.landmarks) {
           ctx.fillStyle = `#${lm.color.toString(16).padStart(6, '0')}`;
           ctx.fillRect(mx(lm.x - lm.w * 0.5), my(lm.z - lm.d * 0.5), Math.max(4, (lm.w / 96) * W), Math.max(4, (lm.d / 64) * H));
