@@ -300,6 +300,12 @@ export function healUnit(
   }
 }
 
+function isNearPlayer(ctx: CombatContext, x: number, z: number, maxDist = 24): boolean {
+  const p = ctx.state.units.find((u) => u.id === ctx.state.playerId);
+  if (!p) return false;
+  return Math.hypot(p.x - x, p.z - z) <= maxDist;
+}
+
 export function spawnSpeechBubble(
   state: MatchState,
   unitId: number,
@@ -432,7 +438,7 @@ export function performClassAbility(
       });
     }
     spawnSpeechBubble(state, u.id, pickLine('volley'), '#d8f3dc', 1.8);
-    if (u.isPlayer) audio.bowShoot(true);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) audio.bowShoot(true);
     return true;
   }
 
@@ -621,7 +627,7 @@ export function performAttack(
           rotZ: 0,
         });
       }
-      if (u.isPlayer) ctx.audio.bowShoot(true);
+      if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) ctx.audio.bowShoot(true);
       return;
     }
 
@@ -647,7 +653,7 @@ export function performAttack(
       rotX: 0,
       rotZ: 0,
     });
-    if (u.isPlayer) ctx.audio.bowShoot(isCharged);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) ctx.audio.bowShoot(isCharged);
     return;
   }
 
@@ -691,7 +697,7 @@ export function performAttack(
           }
         }
       }
-      if (u.isPlayer) ctx.audio.iceCast();
+      if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 26)) ctx.audio.iceCast();
       return;
     }
 
@@ -718,7 +724,7 @@ export function performAttack(
       rotX: 0,
       rotZ: 0,
     });
-    if (u.isPlayer) ctx.audio.fireball();
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 26)) ctx.audio.fireball();
     return;
   }
 
@@ -1018,6 +1024,8 @@ export function explodeProjectile(
 
   if (owner?.isPlayer || Math.hypot(x - (ctx.state.units.find((u) => u.isPlayer)?.x ?? 0), z - (ctx.state.units.find((u) => u.isPlayer)?.z ?? 0)) < 22) {
     if (kind === 'bomb' || kind === 'boulder') ctx.audio.boom();
+    else if (kind === 'fire' && isNearPlayer(ctx, x, z, 28)) ctx.audio.fireball();
+    else if (kind === 'ice' && isNearPlayer(ctx, x, z, 28)) ctx.audio.iceCast();
   }
 
   for (const other of ctx.state.units) {

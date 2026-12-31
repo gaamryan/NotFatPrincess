@@ -284,16 +284,73 @@ export class AudioEngine {
   }
 
   public bowShoot(power = false): void {
-    this.playTone(power ? 620 : 480, power ? 160 : 180, 0.13, 'triangle', power ? 0.26 : 0.18, 'bow');
+    if (!this.canPlay('bow', 110)) return;
+    this.playTone(power ? 640 : 500, power ? 150 : 185, 0.14, 'triangle', power ? 0.3 : 0.22);
+    this.playTone(190, 95, 0.08, 'sine', 0.16);
+  }
+
+  public arrowThunk(kind: 'body' | 'wood' = 'body'): void {
+    if (!this.canPlay(`thunk_${kind}`, 95)) return;
+    if (kind === 'wood') {
+      this.playTone(320, 110, 0.08, 'square', 0.2);
+      this.playTone(180, 70, 0.06, 'triangle', 0.18);
+    } else {
+      this.playTone(260, 78, 0.09, 'triangle', 0.24);
+      this.playTone(420, 150, 0.05, 'sine', 0.14);
+    }
   }
 
   public fireball(): void {
-    this.playTone(340, 72, 0.26, 'sawtooth', 0.22, 'fire');
+    if (!this.canPlay('fire', 140)) return;
+    this.playTone(380, 68, 0.32, 'sawtooth', 0.28);
+    this.playTone(140, 48, 0.36, 'square', 0.14);
   }
 
   public iceCast(): void {
-    this.playTone(1240, 680, 0.18, 'sine', 0.2, 'ice');
-    this.playTone(1760, 2240, 0.12, 'triangle', 0.1);
+    if (!this.canPlay('ice', 140)) return;
+    this.playTone(1320, 660, 0.22, 'sine', 0.24);
+    this.playTone(1980, 2640, 0.16, 'triangle', 0.16);
+    setTimeout(() => this.playTone(2480, 1480, 0.14, 'sine', 0.12), 55);
+  }
+
+  public mountSound(kind: string, mounting = true): void {
+    if (!this.canPlay('mount', 180)) return;
+    if (kind === 'boar') {
+      // Piggy oink / snort!
+      this.playTone(mounting ? 210 : 165, mounting ? 340 : 120, 0.12, 'sawtooth', 0.24);
+      setTimeout(() => this.playTone(mounting ? 280 : 140, mounting ? 420 : 95, 0.14, 'sawtooth', 0.2), 95);
+    } else if (kind === 'pony') {
+      // Playful whinny!
+      this.playTone(mounting ? 620 : 520, mounting ? 980 : 380, 0.16, 'triangle', 0.22);
+      setTimeout(() => this.playTone(880, 560, 0.18, 'triangle', 0.18), 110);
+    } else if (kind === 'llama') {
+      // Goofy llama bleat!
+      this.playTone(mounting ? 440 : 380, mounting ? 540 : 280, 0.18, 'square', 0.14);
+    } else {
+      // Mecha/cart chirp-whir!
+      this.playTone(mounting ? 320 : 580, mounting ? 780 : 240, 0.18, 'triangle', 0.2);
+    }
+  }
+
+  public princessVoice(mood: 'help' | 'cake' | 'full' | 'throne'): void {
+    if (!this.canPlay(`princess_${mood}`, 1200)) return;
+    if (mood === 'help') {
+      this.playTone(820, 1180, 0.14, 'sine', 0.22);
+      setTimeout(() => this.playTone(960, 1340, 0.18, 'triangle', 0.2), 110);
+      setTimeout(() => this.playTone(1040, 740, 0.2, 'sine', 0.18), 240);
+    } else if (mood === 'cake') {
+      this.playTone(740, 980, 0.12, 'sine', 0.22);
+      setTimeout(() => this.playTone(880, 1160, 0.14, 'triangle', 0.2), 100);
+    } else if (mood === 'full') {
+      // Funny stuffed royal burp/sigh!
+      this.playTone(620, 340, 0.18, 'triangle', 0.22);
+      setTimeout(() => this.playTone(300, 160, 0.28, 'sawtooth', 0.14), 120);
+    } else {
+      // Happy throne giggle/fanfare!
+      [784, 988, 1175, 1568].forEach((f, i) => {
+        setTimeout(() => this.playTone(f, f * 1.04, 0.14, 'sine', 0.18), i * 65);
+      });
+    }
   }
 
   public boom(): void {

@@ -123,6 +123,9 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
       }
       if (ep.weightTier === WEIGHT_MAX_TIER) {
         pushBanner(state, `${enemyTeam.toUpperCase()} PRINCESS IS ROYAL FEAST SIZE!`, u.team, 3.2);
+        audio.princessVoice('full');
+      } else {
+        audio.princessVoice('cake');
       }
       return;
     }
@@ -140,12 +143,14 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
     if (myP.inEnemyDungeon) {
       pushBanner(state, `${u.team.toUpperCase()} RESCUED THEIR PRINCESS!`, u.team, 3.2);
       spawnSpeechBubble(state, -1, pickLine('rescued'), '#fff6e0', 2.4, u.team);
+      audio.princessVoice('help');
       if (state.alarmCooldown <= 0) {
         audio.alarm();
         state.alarmCooldown = 5;
       }
     } else if (myP.weightTier >= 2 && Math.random() < 0.55) {
       spawnSpeechBubble(state, u.id, pickLine('carryingHeavy'), '#ffd166', 2.2);
+      audio.princessVoice('help');
     }
     if (u.isPlayer) spawnFloatingText(state, 'CARRYING!', u.x, 2.8, u.z, '#ffe066', 1.0);
     return;
@@ -226,6 +231,7 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
     if (oldM) {
       oldM.riderIds = (oldM.riderIds ?? []).filter((id) => id !== u.id);
       oldM.riderId = oldM.riderIds[0] ?? null;
+      audio.mountSound(oldM.kind, false);
     }
     u.mountId = null;
     u.vy = 5.2;
@@ -241,8 +247,11 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
       m.riderId = list[0];
       u.mountId = m.id;
       u.vy = 5.0;
+      const pRef = state.units.find((x) => x.id === state.playerId);
+      if (u.localPlayerSlot !== null || (pRef && Math.hypot(pRef.x - m.x, pRef.z - m.z) < 22)) {
+        audio.mountSound(m.kind, true);
+      }
       if (u.localPlayerSlot !== null) {
-        audio.hop();
         spawnSpeechBubble(
           state,
           u.id,
@@ -863,11 +872,30 @@ export function stepSimulation(
             applyDamage(ctx, other, pr.damage, owner, (pr.vx / len) * pr.knockback, (pr.vz / len) * pr.knockback, {
               isHeavy: pr.kind === 'power_arrow',
             });
+            const pRef = state.units.find((x) => x.id === state.playerId);
+            if (owner?.isPlayer || other.isPlayer || (pRef && Math.hypot(pRef.x - pr.x, pRef.z - pr.z) < 24)) {
+              audio.arrowThunk('body');
+            }
             pr.pierceLeft--;
             if (pr.pierceLeft <= 0) {
               remove = true;
               break;
             }
+          }
+        }
+      }
+      // Arrow thunk into trees/ore nodes!
+      if (!remove && (pr.kind === 'arrow' || pr.kind === 'power_arrow' || pr.kind === 'shotgun_arrow')) {
+        for (const n of state.resourceNodes) {
+          if (n.depleted) continue;
+          if (Math.hypot(n.x - pr.x, n.z - pr.z) < n.radius * 0.9) {
+            particles.burst(pr.x, Math.max(0.8, pr.y), pr.z, n.kind === 'wood' ? 0x8d5524 : 0x90e0ef, 4, { speed: 4, up: 4, box: true });
+            const pRef = state.units.find((x) => x.id === state.playerId);
+            if (pRef && Math.hypot(pRef.x - pr.x, pRef.z - pr.z) < 24) {
+              audio.arrowThunk('wood');
+            }
+            remove = true;
+            break;
           }
         }
       }
