@@ -881,6 +881,45 @@ export function buildWorld(
     outpostMeshes.set(op.id, { group: g, flag, ring, mat });
   }
 
+  // Outer decorative Storybook Village Cottages flanking both valleys!
+  const cottageSpots: Array<[number, number, number]> = [
+    [-19, -28.5, 0.2], [-15, 29.0, -0.15],
+    [19, -28.5, -0.2], [15, 29.0, 0.15],
+    [-38, -26.5, 0.08], [38, -26.5, -0.08],
+    [-38, 26.5, -0.08], [38, 26.5, 0.08],
+  ];
+  const cottageWallMat = toonMat(theme.id === 'cyber' ? 0x3b3f73 : 0xf4ead5, { bands: 3 });
+  const cottageRoofColors = [0xc9303b, 0x2d6fd6, 0xd97706, 0x7c3aed];
+  cottageSpots.forEach(([vx, vz, rot], idx) => {
+    const cg = new THREE.Group();
+    cg.position.set(vx, 0, vz);
+    cg.rotation.y = rot;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2.8), cottageWallMat);
+    base.position.y = 1.1;
+    base.castShadow = true;
+    addOutline(base, 1.05);
+    cg.add(base);
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(2.75, 2.1, 4),
+      toonMat(theme.id === 'cyber' ? 0x00f5d4 : cottageRoofColors[idx % cottageRoofColors.length], { bands: 3 })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = 3.2;
+    roof.castShadow = true;
+    addOutline(roof, 1.05);
+    cg.add(roof);
+    const win = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 0.65, 0.14),
+      toonMat(0xffe066, { emissive: 0xffb703, emissiveIntensity: 0.7 })
+    );
+    win.position.set(0.75, 1.2, 1.42);
+    cg.add(win);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.2, 0.14), toonMat(0x7c4d27));
+    door.position.set(-0.65, 0.62, 1.42);
+    cg.add(door);
+    group.add(cg);
+  });
+
   // Decorative perimeter bushes & storybook trees
   const decoPositions = [
     [-20, -29], [-12, -29], [12, -29], [20, -29],

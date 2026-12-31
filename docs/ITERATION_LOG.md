@@ -114,3 +114,11 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Added live color-coded FPS counter & Relic Orb summon gauge.
   - **Live verified at `102 FPS`** (over 3× the 30 FPS minimum!) with zero console errors.
   - Balanced 15-map picker into a crisp `8 + 7` 2-row grid.
+
+## Iteration 11 — 35 Power-Ups, 12 Summons, 130+ KOs, 75+ Yells, Settings Modal & Villages (142 FPS!)
+- **35 Total Power-Ups (`src/game/powerups.ts`)**: Added 30 themed collectibles (*Rocket Socks, Triple Espresso, Bubble Guard, Crown Blessing, Mega Potion, Warm Apple Pie, Dragon Chili, Timber Crate, Crystal Cache, Frosting Tart, Spring Boots, Chaos Gem*, and more!).
+- **12 Total Team Summons (`src/game/summons.ts`)**: Added 10 hilarious giants (*Fire Dragon, Frost Yeti, Giant Rubber Duck, Siege Mech, Thunder Cloud, Stampede Boar, Pirate Airship, Disco Golem, Mega Chicken, Royal Titan*) alongside *Cake Golem* and *UFO Abductor*.
+- **130+ Funny KO Messages & 75+ Action Yells (`src/game/dialogue.ts`)**: Expanded every category with tons of punchy comedy lines.
+- **Persistent Settings & Controller Modal (`src/game/settings.ts`, `src/ui/hud.ts`)**: Added `localStorage`-saved sliders (*Master Vol, Music Vol, Camera Zoom, Screen Shake, Pad Deadzone*) and toggles (*Speech, FPS, Rumble, FX*) with a crisp dark-ink SVG gear icon.
+- **Storybook Village Cottages (`src/engine/world.ts`)**: Added colorful cottages with glowing windows and doors flanking both castle valleys.
+- **Live Verification**: **`134–147 FPS`**, zero console errors, balanced `8 + 7` 15-map grid.

@@ -57,6 +57,13 @@ export class AudioEngine {
     this.transpose = factor;
   }
 
+  public setVolumes(master: number, music: number, sfx: number): void {
+    if (!this.ctx) return;
+    if (this.masterGain && !this.muted) this.masterGain.gain.setTargetAtTime(master, this.ctx.currentTime, 0.04);
+    if (this.musicGain) this.musicGain.gain.setTargetAtTime(music, this.ctx.currentTime, 0.04);
+    if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(sfx, this.ctx.currentTime, 0.04);
+  }
+
   public startMusic(): void {
     if (this.musicPlaying) return;
     this.unlock();

@@ -6,12 +6,8 @@ import { EMOTION_EMOJI, FaceEmotion, getFaceTexture } from './engine/faces';
 import { GamepadManager } from './engine/gamepad';
 import { exportObjectToGLB } from './engine/gltfModels';
 import { MAP_THEMES, MapId } from './maps';
-import {
-  LocalPlayerConfig,
-  PLAYER_SLOT_COLORS,
-  createInitialLocalPlayers,
-  cycleClass,
-} from './game/multiplayer';
+import { LocalPlayerConfig, PLAYER_SLOT_COLORS, createInitialLocalPlayers, cycleClass } from './game/multiplayer';
+import { SettingsState, loadSettings, saveSettings } from './game/settings';
 import { HAT_CLASSES } from './config';
 import { HatClass } from './types';
 import {
@@ -255,7 +251,8 @@ aimCursor.rotation.x = -Math.PI / 2;
 aimCursor.position.y = 0.08;
 scene.add(aimCursor);
 
-// UI controllers
+// UI controllers & persistent Settings
+const settings: SettingsState = loadSettings();
 const overhead = new OverheadUI(overheadEl);
 let showHelp = false;
 const localPlayers: LocalPlayerConfig[] = createInitialLocalPlayers();
@@ -406,7 +403,15 @@ const hud = new HudUI(hudEl, {
       audio.hatPop();
     }
   },
+  onSettingsChange: (patch: Partial<SettingsState>) => {
+    Object.assign(settings, patch);
+    saveSettings(settings);
+    audio.setVolumes(settings.masterVolume, settings.musicVolume, settings.sfxVolume);
+    ambientGroup.visible = settings.ambientParticles;
+  },
 });
+hud.setSettings(settings);
+ambientGroup.visible = settings.ambientParticles;
 syncAllLocalSlots();
 
 // Input state
@@ -1022,13 +1027,14 @@ function updateCamera(dt: number): void {
 
   const leadX = activeUnits.length > 1 ? 0 : Math.max(-5, Math.min(5, (aimWorld.x - player.x) * 0.16));
   const leadZ = activeUnits.length > 1 ? 0 : Math.max(-3.5, Math.min(3.5, (aimWorld.z - player.z) * 0.16));
-  const shakeX = (Math.random() - 0.5) * state.screenShake * 1.4;
-  const shakeZ = (Math.random() - 0.5) * state.screenShake * 1.4;
+  const shakeX = (Math.random() - 0.5) * state.screenShake * 1.4 * settings.screenShakeScale;
+  const shakeZ = (Math.random() - 0.5) * state.screenShake * 1.4 * settings.screenShakeScale;
 
+  const zScale = 1 / Math.max(0.6, settings.cameraZoom);
   const targetPos = new THREE.Vector3(
     cx + leadX + shakeX,
-    37 + zoomExtra,
-    cz + leadZ + 37 + zoomExtra * 0.72 + shakeZ
+    (37 + zoomExtra) * zScale,
+    cz + leadZ + (37 + zoomExtra * 0.72) * zScale + shakeZ
   );
   camera.position.lerp(targetPos, Math.min(1, dt * 7.5));
   camera.lookAt(cx + leadX * 0.85, 0.6, cz + leadZ * 0.85);
@@ -1134,7 +1140,9 @@ function animate(now: number): void {
     state,
     particles,
     audio,
-    onRumble: (intensity, durationMs) => gamepad.rumble(intensity, durationMs),
+    onRumble: (intensity, durationMs) => {
+      if (settings.gamepadRumble) gamepad.rumble(intensity, durationMs);
+    },
   };
   stepSimulation(ctx, dt, playerInput, extraInputs);
   particles.update(dt);

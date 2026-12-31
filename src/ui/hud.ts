@@ -10,6 +10,7 @@ import { HatClass, MatchState, Team } from '../types';
 import { CLASS_ABILITY_INFO } from '../game/dialogue';
 import { MAP_ORDER, MAP_THEMES, MapId } from '../maps';
 import { LocalPlayerConfig } from '../game/multiplayer';
+import { SettingsState } from '../game/settings';
 
 export interface HudCallbacks {
   onStart: () => void;
@@ -23,6 +24,7 @@ export interface HudCallbacks {
   onCycleSlotTeam: (slot: 1 | 2 | 3 | 4) => void;
   onCycleSlotClass: (slot: 1 | 2 | 3 | 4) => void;
   onSelectRespawnClass: (hatClass: HatClass) => void;
+  onSettingsChange: (patch: Partial<SettingsState>) => void;
 }
 
 export class HudUI {
@@ -41,6 +43,8 @@ export class HudUI {
   private activeMap: MapId = 'meadow';
   private localPlayers: LocalPlayerConfig[] = [];
   private lastPartyHtml = '';
+  private showSettings = false;
+  private settings: SettingsState | null = null;
 
   constructor(root: HTMLElement, cb: HudCallbacks) {
     this.root = root;
@@ -54,6 +58,14 @@ export class HudUI {
   public setActiveMap(mapId: MapId): void {
     this.activeMap = mapId;
     if (this.lastPhase === 'title') this.renderTitle();
+  }
+
+  public setSettings(s: SettingsState): void {
+    this.settings = s;
+  }
+
+  public setShowSettings(val: boolean): void {
+    this.showSettings = val;
   }
 
   public setLocalPlayers(players: LocalPlayerConfig[]): void {
@@ -203,8 +215,27 @@ export class HudUI {
         <button id="btn-mute" class="toon-btn icon-btn" title="Mute / Unmute">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#261a1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#261a1e"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
+        <button id="btn-settings" class="toon-btn icon-btn" title="Settings & Controller">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#261a1e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button id="btn-help" class="toon-btn icon-btn" title="Controls">?</button>
         <button id="btn-pause" class="toon-btn icon-btn" title="Pause">⏸</button>
+      </div>
+
+      <div id="settings-box" class="toon-card help-modal" style="display:none;width:300px;top:64px;right:14px">
+        <h3>⚙️ Settings & Controller</h3>
+        <label style="display:flex;justify-content:space-between;font-weight:700;margin:4px 0">Master Vol <input id="set-master" type="range" min="0" max="1" step="0.05" style="width:130px"/></label>
+        <label style="display:flex;justify-content:space-between;font-weight:700;margin:4px 0">Music Vol <input id="set-music" type="range" min="0" max="1" step="0.05" style="width:130px"/></label>
+        <label style="display:flex;justify-content:space-between;font-weight:700;margin:4px 0">Camera Zoom <input id="set-zoom" type="range" min="0.7" max="1.4" step="0.05" style="width:130px"/></label>
+        <label style="display:flex;justify-content:space-between;font-weight:700;margin:4px 0">Screen Shake <input id="set-shake" type="range" min="0" max="1.5" step="0.1" style="width:130px"/></label>
+        <label style="display:flex;justify-content:space-between;font-weight:700;margin:4px 0">Pad Deadzone <input id="set-dz" type="range" min="0.08" max="0.4" step="0.02" style="width:130px"/></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+          <label><input id="set-bubbles" type="checkbox"/> Speech</label>
+          <label><input id="set-fps" type="checkbox"/> FPS</label>
+          <label><input id="set-rumble" type="checkbox"/> Rumble</label>
+          <label><input id="set-ambient" type="checkbox"/> FX</label>
+        </div>
+        <button id="btn-close-settings" class="toon-btn" style="margin-top:8px;padding:4px 10px;font-size:12px;background:#ffd166;width:100%">Done</button>
       </div>
 
       <div id="help-box" class="toon-card help-modal" style="display:none">
@@ -265,6 +296,34 @@ export class HudUI {
     this.root.querySelector('#btn-help')?.addEventListener('click', () => this.cb.onToggleHelp());
     this.root.querySelector('#btn-pause')?.addEventListener('click', () => this.cb.onTogglePause());
     this.root.querySelector('#btn-export-glb')?.addEventListener('click', () => this.cb.onExportCakeGLB());
+    this.root.querySelector('#btn-settings')?.addEventListener('click', () => {
+      this.showSettings = !this.showSettings;
+      if (this.showSettings) this.showHelp = false;
+    });
+    this.root.querySelector('#btn-close-settings')?.addEventListener('click', () => {
+      this.showSettings = false;
+    });
+    const bindRange = (id: string, key: keyof SettingsState) => {
+      const el = this.root.querySelector(id) as HTMLInputElement | null;
+      if (!el) return;
+      if (this.settings) el.value = String(this.settings[key]);
+      el.addEventListener('input', () => this.cb.onSettingsChange({ [key]: Number(el.value) } as Partial<SettingsState>));
+    };
+    const bindCheck = (id: string, key: keyof SettingsState) => {
+      const el = this.root.querySelector(id) as HTMLInputElement | null;
+      if (!el) return;
+      if (this.settings) el.checked = Boolean(this.settings[key]);
+      el.addEventListener('change', () => this.cb.onSettingsChange({ [key]: el.checked } as Partial<SettingsState>));
+    };
+    bindRange('#set-master', 'masterVolume');
+    bindRange('#set-music', 'musicVolume');
+    bindRange('#set-zoom', 'cameraZoom');
+    bindRange('#set-shake', 'screenShakeScale');
+    bindRange('#set-dz', 'gamepadDeadzone');
+    bindCheck('#set-bubbles', 'speechBubbles');
+    bindCheck('#set-fps', 'showFps');
+    bindCheck('#set-rumble', 'gamepadRumble');
+    bindCheck('#set-ambient', 'ambientParticles');
   }
 
   private updatePlayingValues(
@@ -288,6 +347,8 @@ export class HudUI {
     if (pauseBtn) pauseBtn.textContent = state.paused ? '▶' : '⏸';
     const helpBox = this.root.querySelector('#help-box') as HTMLElement | null;
     if (helpBox) helpBox.style.display = this.showHelp ? 'block' : 'none';
+    const settingsBox = this.root.querySelector('#settings-box') as HTMLElement | null;
+    if (settingsBox) settingsBox.style.display = this.showSettings ? 'block' : 'none';
 
     const bp = state.princesses.blue;
     const rp = state.princesses.red;
@@ -472,6 +533,7 @@ export class HudUI {
     if (cake) cake.textContent = `${state.teams.blue.cakesFed}`;
     if (relic) relic.textContent = `${state.teams.blue.relics}/3`;
     if (fpsEl) {
+      fpsEl.style.display = this.settings && !this.settings.showFps ? 'none' : 'flex';
       fpsEl.textContent = `${fps} FPS`;
       fpsEl.style.color = fps >= 50 ? '#2f9e44' : fps >= 30 ? '#c98a00' : '#c9182b';
     }

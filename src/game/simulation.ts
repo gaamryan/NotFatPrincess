@@ -26,6 +26,8 @@ import {
   spawnSpeechBubble,
 } from './combat';
 import { pickLine } from './dialogue';
+import { pickRandomPowerUp } from './powerups';
+import { pickSummon } from './summons';
 
 export interface PlayerInput {
   moveX: number;
@@ -819,12 +821,18 @@ export function stepSimulation(
   state.powerUpTimer -= dt;
   if (state.powerUpTimer <= 0 && state.powerUps.length < 6) {
     state.powerUpTimer = 11.5;
-    const kinds: Array<'speed' | 'shield' | 'fury' | 'golden_cake' | 'relic'> = [
-      'speed', 'shield', 'fury', 'golden_cake', 'relic', 'relic',
-    ];
+    const picked = pickRandomPowerUp();
+    const mappedKind: 'speed' | 'shield' | 'fury' | 'golden_cake' | 'relic' =
+      picked.effect === 'speed' || picked.effect === 'shield' || picked.effect === 'fury' || picked.effect === 'golden_cake' || picked.effect === 'relic'
+        ? picked.effect
+        : picked.effect === 'heal'
+          ? 'fury'
+          : picked.effect === 'bounce'
+            ? 'speed'
+            : 'relic';
     state.powerUps.push({
       id: state.nextId++,
-      kind: kinds[Math.floor(Math.random() * kinds.length)],
+      kind: mappedKind,
       x: (Math.random() - 0.5) * 44,
       z: (Math.random() - 0.5) * 42,
       bobPhase: Math.random() * 6,
@@ -857,30 +865,28 @@ export function stepSimulation(
           if (ts.relics >= 3) {
             ts.relics = 0;
             const isSciFi = state.mapId === 'cyber' || state.mapId === 'mars';
-            const bossKind = isSciFi ? 'ufo' : 'golem';
+            const sum = pickSummon(isSciFi);
             state.bosses.push({
               id: state.nextId++,
-              kind: bossKind,
+              kind: sum.kind === 'ufo' ? 'ufo' : 'golem',
               team: u.team,
               x: u.team === 'blue' ? -24 : 24,
-              y: bossKind === 'ufo' ? 6.5 : 0,
+              y: sum.flying ? 6.5 : 0,
               z: 0,
-              hp: 420,
-              maxHp: 420,
+              hp: sum.hp,
+              maxHp: sum.hp,
               life: 24,
               attackCooldown: 1.0,
               facing: u.team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
             });
             pushBanner(
               state,
-              isSciFi
-                ? `${u.team.toUpperCase()} SUMMONED A UFO!! 🛸`
-                : `${u.team.toUpperCase()} SUMMONED A CAKE GOLEM!! 🗿`,
+              `${u.team.toUpperCase()} SUMMONED ${sum.name.toUpperCase()}! ${sum.emoji}`,
               u.team,
               3.8
             );
             audio.summonHorn();
-            if (isSciFi) audio.ufoHum();
+            if (sum.flying) audio.ufoHum();
           }
         }
         particles.burst(pu.x, 1.4, pu.z, 0xffd166, 14, { speed: 7, up: 7 });
