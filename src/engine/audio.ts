@@ -15,6 +15,48 @@ export class AudioEngine {
   private intense = false;
   private transpose = 1.0;
   private lastSfxTime: Record<string, number> = {};
+  private sampleBuffers = new Map<string, AudioBuffer>();
+  private samplesLoaded = false;
+  private battleMusicEl: HTMLAudioElement | null = null;
+
+  private preloadSamples(): void {
+    if (this.samplesLoaded || !this.ctx) return;
+    this.samplesLoaded = true;
+    const files: Record<string, string> = {
+      sword: '/audio/sfx/sword-slash.mp3',
+      chop: '/audio/sfx/wood-chop.mp3',
+      mine: '/audio/sfx/ore-mine.mp3',
+      catapult: '/audio/sfx/catapult-launch.mp3',
+      dash: '/audio/sfx/dash-whoosh.mp3',
+      cake: '/audio/sfx/cake-chomp.mp3',
+      boing: '/audio/sfx/spring-boing.mp3',
+      fanfare: '/audio/sfx/fanfare-win.mp3',
+    };
+    const ctx = this.ctx;
+    for (const [k, url] of Object.entries(files)) {
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
+        .then((decoded) => {
+          if (decoded) this.sampleBuffers.set(k, decoded);
+        })
+        .catch(() => { /* graceful fallback to procedural tone */ });
+    }
+  }
+
+  private playSample(key: string, volume = 0.45, playbackRate = 1.0, maxDurationSec?: number): boolean {
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return false;
+    const buf = this.sampleBuffers.get(key);
+    if (!buf) return false;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = playbackRate;
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+    src.connect(gain).connect(this.sfxGain);
+    src.start(0, 0, maxDurationSec ? Math.min(maxDurationSec, buf.duration) : buf.duration);
+    return true;
+  }
 
   public unlock(): void {
     if (!this.ctx) {
@@ -36,12 +78,16 @@ export class AudioEngine {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
+    this.preloadSamples();
   }
 
   public setMuted(mute: boolean): void {
     this.muted = mute;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.88, this.ctx.currentTime, 0.04);
+    }
+    if (this.battleMusicEl) {
+      this.battleMusicEl.muted = mute;
     }
   }
 
@@ -62,25 +108,40 @@ export class AudioEngine {
     if (this.masterGain && !this.muted) this.masterGain.gain.setTargetAtTime(master, this.ctx.currentTime, 0.04);
     if (this.musicGain) this.musicGain.gain.setTargetAtTime(music, this.ctx.currentTime, 0.04);
     if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(sfx, this.ctx.currentTime, 0.04);
+    if (this.battleMusicEl) this.battleMusicEl.volume = Math.max(0, Math.min(1, master * music * 0.55));
   }
 
   public startMusic(): void {
     if (this.musicPlaying) return;
     this.unlock();
     this.musicPlaying = true;
-    const tick = () => {
-      if (!this.musicPlaying) return;
-      if (this.ctx && this.ctx.state === 'running' && this.musicGain && !this.muted) {
-        this.playMusicBeat(this.musicStep++);
-      }
-      const bpmMs = this.intense ? 175 : 210;
-      this.musicTimer = window.setTimeout(tick, bpmMs);
-    };
-    tick();
+    // Play Higgsfield ElevenLabs medieval battle soundtrack loop (falls back cleanly to procedural loop!)
+    if (!this.battleMusicEl) {
+      const el = new Audio('/audio/music/battle-theme.mp3');
+      el.loop = true;
+      el.volume = 0.34;
+      el.muted = this.muted;
+      this.battleMusicEl = el;
+    }
+    this.battleMusicEl.play().catch(() => {
+      // Fallback procedural music tick if autoplay blocked or asset missing
+      const tick = () => {
+        if (!this.musicPlaying) return;
+        if (this.ctx && this.ctx.state === 'running' && this.musicGain && !this.muted) {
+          this.playMusicBeat(this.musicStep++);
+        }
+        const bpmMs = this.intense ? 175 : 210;
+        this.musicTimer = window.setTimeout(tick, bpmMs);
+      };
+      tick();
+    });
   }
 
   public stopMusic(): void {
     this.musicPlaying = false;
+    if (this.battleMusicEl) {
+      this.battleMusicEl.pause();
+    }
     if (this.musicTimer !== null) {
       clearTimeout(this.musicTimer);
       this.musicTimer = null;
@@ -206,7 +267,10 @@ export class AudioEngine {
   }
 
   public swordSwing(heavy = false): void {
-    this.playTone(heavy ? 280 : 420, heavy ? 85 : 130, heavy ? 0.2 : 0.12, 'sawtooth', heavy ? 0.22 : 0.14, 'swing');
+    if (this.canPlay('swing', 90)) {
+      this.playSample('sword', heavy ? 0.52 : 0.36, heavy ? 0.88 : 1.08 + Math.random() * 0.14, 0.45);
+    }
+    this.playTone(heavy ? 280 : 420, heavy ? 85 : 130, heavy ? 0.2 : 0.12, 'sawtooth', heavy ? 0.16 : 0.09, 'swing_t');
   }
 
   public hit(heavy = false): void {
@@ -247,8 +311,10 @@ export class AudioEngine {
   }
 
   public chopWood(): void {
-    this.playTone(235, 88, 0.09, 'triangle', 0.26, 'chop');
-    setTimeout(() => this.playTone(170, 62, 0.08, 'square', 0.12), 45);
+    if (this.canPlay('chop', 120)) {
+      this.playSample('chop', 0.48, 0.95 + Math.random() * 0.18, 0.55);
+    }
+    this.playTone(235, 88, 0.09, 'triangle', 0.16, 'chop_t');
   }
 
   public treeTimber(): void {
@@ -257,8 +323,10 @@ export class AudioEngine {
   }
 
   public mineOre(): void {
-    this.playTone(1480, 980, 0.11, 'square', 0.18, 'mine');
-    setTimeout(() => this.playTone(2080, 1620, 0.09, 'sine', 0.14), 55);
+    if (this.canPlay('mine', 120)) {
+      this.playSample('mine', 0.44, 1.0 + Math.random() * 0.2, 0.45);
+    }
+    this.playTone(1480, 980, 0.11, 'square', 0.12, 'mine_t');
   }
 
   public oreJackpot(): void {
@@ -273,9 +341,10 @@ export class AudioEngine {
   }
 
   public cakeNom(): void {
-    this.playTone(440, 660, 0.09, 'sine', 0.22, 'nom');
-    setTimeout(() => this.playTone(520, 790, 0.09, 'sine', 0.22), 95);
-    setTimeout(() => this.playTone(640, 980, 0.14, 'triangle', 0.22), 190);
+    if (this.canPlay('nom', 180)) {
+      this.playSample('cake', 0.55, 1.0 + Math.random() * 0.12, 0.8);
+    }
+    this.playTone(440, 660, 0.09, 'sine', 0.14, 'nom_t');
   }
 
   public upgradeFanfare(): void {
@@ -295,16 +364,21 @@ export class AudioEngine {
   }
 
   public victoryFanfare(won: boolean): void {
-    const notes = won
-      ? [523.3, 659.3, 784.0, 1046.5, 1318.5]
-      : [392.0, 349.2, 311.1, 261.6];
-    notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, f, 0.28, 'triangle', 0.26), i * 115);
-    });
+    if (this.battleMusicEl) this.battleMusicEl.pause();
+    const url = won ? '/audio/music/victory-fanfare.mp3' : '/audio/music/defeat-fanfare.mp3';
+    if (!this.muted) {
+      const a = new Audio(url);
+      a.volume = 0.6;
+      a.play().catch(() => { /* fallback below */ });
+    }
+    this.playSample('fanfare', won ? 0.35 : 0, 1.0, 2.0);
   }
 
   public hop(): void {
-    this.playTone(280, 560, 0.1, 'sine', 0.15, 'hop');
+    if (this.canPlay('hop', 160)) {
+      this.playSample('boing', 0.24, 1.05 + Math.random() * 0.16, 0.38);
+    }
+    this.playTone(280, 560, 0.1, 'sine', 0.1, 'hop_t');
   }
 
   public comboHit(combo: number): void {
@@ -326,7 +400,10 @@ export class AudioEngine {
   }
 
   public dashWhoosh(): void {
-    this.playTone(320, 880, 0.16, 'triangle', 0.22, 'dash');
+    if (this.canPlay('dash', 150)) {
+      this.playSample('dash', 0.5, 1.05 + Math.random() * 0.14, 0.6);
+    }
+    this.playTone(320, 880, 0.16, 'triangle', 0.14, 'dash_t');
   }
 
   public sanctuaryChime(): void {
@@ -368,7 +445,9 @@ export class AudioEngine {
   }
 
   public catapultFire(): void {
-    this.playTone(130, 390, 0.18, 'sawtooth', 0.25, 'cata');
-    setTimeout(() => this.playTone(200, 65, 0.26, 'square', 0.2), 100);
+    if (this.canPlay('cata', 250)) {
+      this.playSample('catapult', 0.62, 1.0, 1.3);
+    }
+    this.playTone(130, 390, 0.18, 'sawtooth', 0.18, 'cata_t');
   }
 }

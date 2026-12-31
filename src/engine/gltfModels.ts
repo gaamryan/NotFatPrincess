@@ -12,6 +12,19 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 const loader = new GLTFLoader();
 const glbCache = new Map<string, THREE.Group>();
 
+export const HIGGSFIELD_GLB_ASSETS = {
+  cake: '/models/cake.glb',
+  throne: '/models/throne.glb',
+  boar: '/models/boar.glb',
+  catapult: '/models/catapult.glb',
+} as const;
+
+export async function preloadGameGLBs(): Promise<void> {
+  await Promise.allSettled(
+    Object.values(HIGGSFIELD_GLB_ASSETS).map((p) => loadOptionalGLB(p))
+  );
+}
+
 export async function loadOptionalGLB(
   path: string
 ): Promise<THREE.Group | null> {

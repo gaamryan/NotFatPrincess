@@ -146,7 +146,7 @@ export class HudUI {
               const ab = CLASS_ABILITY_INFO[cls];
               return `<div class="toon-card preview-card">
                 <div style="display:flex;gap:10px;align-items:center">
-                  <img src="/art/portrait-${cls}.jpg" alt="${sp.name}" style="width:68px;height:68px;border-radius:14px;border:2.5px solid #261a1e;object-fit:cover;box-shadow:0 3px 0 #261a1e;flex-shrink:0" />
+                  <img src="/art/portrait-${cls}.png" alt="${sp.name}" style="width:68px;height:68px;border-radius:14px;border:2.5px solid #261a1e;object-fit:cover;box-shadow:0 3px 0 #261a1e;flex-shrink:0" />
                   <div style="flex:1;min-width:0">
                     <h4>
                       <span>${sp.icon} ${sp.name}</span>
@@ -564,7 +564,7 @@ export class HudUI {
         if (player.unitClass === 'villager') {
           icon.textContent = spec.icon;
         } else {
-          const wantSrc = `/art/portrait-${player.unitClass}.jpg`;
+          const wantSrc = `/art/portrait-${player.unitClass}.png`;
           const curImg = icon.querySelector('img') as HTMLImageElement | null;
           if (!curImg || curImg.getAttribute('src') !== wantSrc) {
             icon.innerHTML = `<img src="${wantSrc}" alt="${spec.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px" />`;
@@ -928,7 +928,7 @@ export class HudUI {
     this.root.innerHTML = `
       <div class="victory-overlay">
         <div class="toon-card victory-card">
-          <img src="/art/hero-banner.jpg" alt="Royal Cake Rescue" style="width:100%;height:132px;object-fit:cover;border-radius:12px;border:3px solid #261a1e;box-shadow:0 4px 0 #261a1e" />
+          <img src="/art/hero-banner.png" alt="Royal Cake Rescue" style="width:100%;height:132px;object-fit:cover;border-radius:12px;border:3px solid #261a1e;box-shadow:0 4px 0 #261a1e" />
           <div class="victory-title" style="color:${won ? '#194d9e' : '#9e1b28'}">${won ? 'VICTORY!' : 'DEFEAT!'}</div>
           <div style="font-weight:800;font-size:15px">${won ? 'The Blue Princess reclaimed her throne!' : 'The Red Team held the throne for 30 seconds!'}</div>
           <div class="stats-grid">
