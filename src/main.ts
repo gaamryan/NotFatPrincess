@@ -438,6 +438,11 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// Track true frame-to-frame movement per unit so EVERY bot has lively bouncy walk/run animations!
+const lastUnitPos = new Map<number, { x: number; z: number }>();
+
+window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+window.addEventListener('keydown', () => audio.unlock(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.phase === 'playing') {
     state.paused = true;
@@ -571,20 +576,35 @@ function syncVisuals(dt: number): void {
 
     updateUnitRigClass(rig, u.team, u.unitClass, u.hasUpgrade);
 
-    rig.root.position.set(u.x, u.y, u.z);
+    // Measure REAL displacement speed (fixes stiff AI bot legs/arms!)
+    const prev = lastUnitPos.get(u.id);
+    const frameDist = prev ? Math.hypot(u.x - prev.x, u.z - prev.z) : 0;
+    const realSpeed = dt > 0.001 ? frameDist / dt : 0;
+    lastUnitPos.set(u.id, { x: u.x, z: u.z });
+    const moving = realSpeed > 0.55;
+    const runFactor = Math.min(1.25, realSpeed / 8.0);
+
+    // Expressive bouncy Fat Princess scamper hop + side-to-side waddle + forward run lean!
+    const hopY = moving && u.y <= 0.05 ? Math.abs(Math.sin(u.walkPhase)) * 0.24 * runFactor : 0;
+    rig.root.position.set(u.x, u.y + hopY, u.z);
+
     // Exaggerated slapstick airborne tumble when launched upward!
     if (u.y > 0.35 && u.dodgeTimer <= 0) {
-      rig.bodyPivot.rotation.x = Math.sin(t * 16 + u.id) * 0.45;
-      rig.bodyPivot.rotation.z = Math.cos(t * 14 + u.id) * 0.32;
+      rig.bodyPivot.rotation.x = Math.sin(t * 16 + u.id) * 0.48;
+      rig.bodyPivot.rotation.z = Math.cos(t * 14 + u.id) * 0.36;
+    } else if (moving) {
+      rig.bodyPivot.rotation.x = 0.22 * runFactor;
+      rig.bodyPivot.rotation.z = Math.sin(u.walkPhase) * 0.14 * runFactor;
     } else {
-      rig.bodyPivot.rotation.x *= 0.75;
-      rig.bodyPivot.rotation.z *= 0.75;
+      rig.bodyPivot.rotation.x *= 0.72;
+      rig.bodyPivot.rotation.z *= 0.72;
     }
     rig.bodyPivot.rotation.y = u.facing;
 
     // Squash & stretch + lively idle breathing + hilarious chicken polymorph shrink!
     const breathe = Math.sin(t * 3.8 + u.id * 0.7) * 0.032;
-    const sq = u.squash + breathe;
+    const runSquash = moving ? Math.cos(u.walkPhase * 2) * 0.055 * runFactor : 0;
+    const sq = u.squash + breathe + runSquash;
     const inv = 1 / Math.sqrt(Math.max(0.45, sq));
     if (u.polymorphTimer > 0) {
       const hop = 1 + Math.abs(Math.sin(t * 18 + u.id)) * 0.28;
@@ -601,16 +621,13 @@ function syncVisuals(dt: number): void {
       rig.faceMat.needsUpdate = true;
     }
 
-    // Subtle expressive head bob
-    rig.head.rotation.z = Math.sin(u.walkPhase * 0.5) * 0.08;
-    rig.head.position.y = 1.56 + Math.abs(Math.sin(u.walkPhase)) * 0.05;
+    // Subtle expressive head bob & tilt
+    rig.head.rotation.z = moving ? -Math.sin(u.walkPhase) * 0.11 : Math.sin(t * 2 + u.id) * 0.04;
+    rig.head.position.y = 1.56 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.08 : 0);
 
-    // Expressive walking bob & multi-phase limb/weapon swing
-    const spd = Math.hypot(u.vx, u.vz);
-    const moving = spd > 0.4 || u.isPlayer;
-    // Subtle flowing cape flutter while moving
-    rig.capeMesh.rotation.x = 0.24 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.38 : Math.sin(t * 3 + u.id) * 0.08);
-    const swing = Math.sin(u.walkPhase) * (moving ? 0.58 : 0.06);
+    // BIG snappy cartoon leg stride & cape whip!
+    rig.capeMesh.rotation.x = 0.24 + (moving ? 0.42 * runFactor + Math.abs(Math.sin(u.walkPhase)) * 0.38 : Math.sin(t * 3 + u.id) * 0.08);
+    const swing = Math.sin(u.walkPhase) * (moving ? 1.15 * Math.max(0.55, runFactor) : 0.06);
     rig.leftLeg.rotation.x = swing;
     rig.rightLeg.rotation.x = -swing;
 
@@ -621,15 +638,12 @@ function syncVisuals(dt: number): void {
         rig.rightArm.rotation.x = -1.35;
         rig.rightArm.rotation.z = 0.65;
       } else if (u.unitClass === 'mage' || u.unitClass === 'priest') {
-        // Dramatic staff raise & pulse forward
         rig.rightArm.rotation.x = -1.9 + Math.sin(p * Math.PI) * 0.75;
         rig.leftArm.rotation.x = -0.8 * Math.sin(p * Math.PI);
       } else if (u.unitClass === 'ranger') {
-        // Crisp bow recoil
         rig.rightArm.rotation.x = -1.25 - Math.sin(p * Math.PI) * 0.45;
         rig.leftArm.rotation.x = -1.1;
       } else {
-        // Anticipation -> Slam -> Follow-through!
         const arc = p < 0.25 ? -2.2 : -2.2 + ((p - 0.25) / 0.75) * 2.95;
         rig.rightArm.rotation.x = arc;
         rig.rightArm.rotation.z = Math.sin(p * Math.PI) * 0.42;
@@ -639,14 +653,14 @@ function syncVisuals(dt: number): void {
       rig.rightArm.rotation.x = -0.4;
       rig.rightArm.rotation.z = 0;
     } else if (u.carryingPrincessTeam || u.carryingCakeId !== null) {
-      const w = Math.sin(t * 10 + u.id) * 0.1;
+      const w = Math.sin(t * 10 + u.id) * 0.14;
       rig.leftArm.rotation.x = -1.95 + w;
       rig.rightArm.rotation.x = -1.95 - w;
       rig.rightArm.rotation.z = 0;
     } else {
-      rig.leftArm.rotation.x = -swing * 0.65;
-      rig.rightArm.rotation.x = swing * 0.65 - (u.charging ? 1.25 + Math.sin(t * 28) * 0.08 : 0);
-      rig.rightArm.rotation.z = 0;
+      rig.leftArm.rotation.x = -swing * 0.88;
+      rig.rightArm.rotation.x = swing * 0.88 - (u.charging ? 1.25 + Math.sin(t * 28) * 0.08 : 0);
+      rig.rightArm.rotation.z = moving ? -0.18 : 0;
     }
 
     // Charge ring glow

@@ -97,3 +97,8 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Smart Group Camera (`src/main.ts`)**: Automatically tracks the centroid of all living local players and zooms out smoothly as they spread across the battlefield.
 - **Quick-Swap Class on Death (`src/game/simulation.ts`, `src/ui/hud.ts`)**: Respawn card displays clickable **`1–5` class swap buttons** (also triggered via number keys `1`–`5`) so players respawn immediately wearing their newly chosen class hat!
 - **Bug Fix**: Fixed initialization ordering (`hud` declared before `syncAllLocalSlots()`) caught during live browser verification.
+
+## Iteration 9 — True Displacement Walk/Run Cycle, Extra-Bold Big Faces & Louder Auto-Unlocking Music
+- **Fixed Stiff Bot Animations (`src/main.ts`)**: Measured true frame-to-frame displacement (`realSpeed`) instead of knockback velocity so ALL 32 units now have a lively, bouncy scamper cycle with big swinging arms (`±0.88 rad`), wide striding legs (`±1.15 rad`), forward run lean (`0.22 rad`), side-to-side waddle, vertical hop, and whipping capes!
+- **Bigger, Overhead-Readable Chibi Faces (`src/engine/faces.ts`, `src/engine/meshes.ts`)**: Enlarged face discs (`0.56`), tilted slightly upward (`-0.18 rad`), and thickened eye/brow/mouth ink strokes across all 8 expressions (`neutral`, `happy`, `angry`, `hurt`, `scared`, `eating`, `ko`, `smug`).
+- **Music & Audio Reliability (`src/engine/audio.ts`, `src/main.ts`)**: Boosted master (`0.88`), SFX (`0.95`), and music (`0.62`) gains and added instant global `pointerdown`/`keydown` `AudioContext` unlock so the 4-voice medieval soundtrack starts reliably on the first interaction.

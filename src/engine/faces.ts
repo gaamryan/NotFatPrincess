@@ -44,99 +44,94 @@ function drawFace(emotion: FaceEmotion, skinHex = '#ffd7b5'): THREE.CanvasTextur
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Eyes by emotion!
+  // Eyes by emotion — EXTRA BOLD & large for crisp overhead isometric readability!
+  const eyeY2 = 114;
+  const eyeDX2 = 52;
   if (emotion === 'neutral' || emotion === 'smug') {
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       if (emotion === 'smug' && s === 1) {
-        // Sly wink
-        ctx.lineWidth = 10;
+        ctx.lineWidth = 14;
         ctx.beginPath();
-        ctx.arc(ex, eyeY + 6, 17, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.arc(ex, eyeY2 + 8, 22, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.ellipse(ex, eyeY, 16, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, eyeY2, 22, 30, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Big bright anime glint
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(ex - 5, eyeY - 7, 7, 0, Math.PI * 2);
-        ctx.arc(ex + 5, eyeY + 7, 3.2, 0, Math.PI * 2);
+        ctx.arc(ex - 7, eyeY2 - 10, 10, 0, Math.PI * 2);
+        ctx.arc(ex + 7, eyeY2 + 10, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = ink;
       }
     }
   } else if (emotion === 'happy' || emotion === 'eating') {
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 15;
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       ctx.beginPath();
-      ctx.arc(ex, eyeY + 10, 18, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.arc(ex, eyeY2 + 14, 24, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
     }
   } else if (emotion === 'angry') {
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       ctx.beginPath();
-      ctx.ellipse(ex, eyeY + 4, 15, 19, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, eyeY2 + 5, 20, 26, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ex - 4, eyeY - 2, 5.5, 0, Math.PI * 2);
+      ctx.arc(ex - 5, eyeY2 - 3, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = ink;
 
-      // Fierce angled brows
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 16;
       ctx.beginPath();
-      ctx.moveTo(ex - s * 22, eyeY - 12);
-      ctx.lineTo(ex + s * 20, eyeY - 28);
+      ctx.moveTo(ex - s * 28, eyeY2 - 14);
+      ctx.lineTo(ex + s * 26, eyeY2 - 36);
       ctx.stroke();
     }
   } else if (emotion === 'hurt') {
-    // Squeezed > < eyes
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 15;
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       ctx.beginPath();
-      ctx.moveTo(ex - s * 16, eyeY - 12);
-      ctx.lineTo(ex + s * 14, eyeY + 2);
-      ctx.lineTo(ex - s * 16, eyeY + 14);
+      ctx.moveTo(ex - s * 22, eyeY2 - 18);
+      ctx.lineTo(ex + s * 20, eyeY2 + 2);
+      ctx.lineTo(ex - s * 22, eyeY2 + 20);
       ctx.stroke();
     }
   } else if (emotion === 'scared') {
-    // Wide shocked eyes + sweat drop!
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ex, eyeY, 21, 0, Math.PI * 2);
+      ctx.arc(ex, eyeY2, 28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 10;
       ctx.stroke();
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.arc(ex, eyeY + 2, 7.5, 0, Math.PI * 2);
+      ctx.arc(ex, eyeY2 + 3, 10.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Cartoon blue sweat drop
-    ctx.fillStyle = '#64dfdf';
+    ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.moveTo(cx + 88, 72);
-    ctx.quadraticCurveTo(cx + 104, 102, cx + 88, 108);
-    ctx.quadraticCurveTo(cx + 72, 102, cx + 88, 72);
+    ctx.moveTo(cx + 96, 60);
+    ctx.quadraticCurveTo(cx + 116, 98, cx + 96, 108);
+    ctx.quadraticCurveTo(cx + 76, 98, cx + 96, 60);
     ctx.fill();
   } else if (emotion === 'ko') {
-    // Dizzy X X eyes
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 15;
     for (const s of [-1, 1]) {
-      const ex = cx + s * eyeDX;
+      const ex = cx + s * eyeDX2;
       ctx.beginPath();
-      ctx.moveTo(ex - 15, eyeY - 15);
-      ctx.lineTo(ex + 15, eyeY + 15);
-      ctx.moveTo(ex + 15, eyeY - 15);
-      ctx.lineTo(ex - 15, eyeY + 15);
+      ctx.moveTo(ex - 21, eyeY2 - 21);
+      ctx.lineTo(ex + 21, eyeY2 + 21);
+      ctx.moveTo(ex + 21, eyeY2 - 21);
+      ctx.lineTo(ex - 21, eyeY2 + 21);
       ctx.stroke();
     }
   }

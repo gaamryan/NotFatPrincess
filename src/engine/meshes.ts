@@ -442,13 +442,14 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
     head.add(ear);
   }
 
-  // Expressive swappable cartoon face decal cleanly mounted on front of head!
+  // Oversized expressive cartoon face disc tilted slightly upward for top-down clarity!
   const faceMat = new THREE.MeshBasicMaterial({
     map: getFaceTexture('neutral', false),
     transparent: false,
   });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.46, 20), faceMat);
-  facePlane.position.set(0, -0.02, 0.57);
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.56, 22), faceMat);
+  facePlane.position.set(0, 0.04, 0.56);
+  facePlane.rotation.x = -0.18;
   facePlane.scale.set(1.06, 0.96, 1);
   head.add(facePlane);
 
@@ -665,10 +666,11 @@ export function createPrincessRig(team: Team): PrincessRig {
     head.add(curl);
   }
 
-  // Expressive Princess Face Patch!
+  // Expressive Princess Face Patch tilted slightly upward so it pops from overhead!
   const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture('neutral', true) });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.49, 20), faceMat);
-  facePlane.position.set(0, -0.02, 0.61);
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.58, 22), faceMat);
+  facePlane.position.set(0, 0.04, 0.6);
+  facePlane.rotation.x = -0.18;
   facePlane.scale.set(1.06, 0.96, 1);
   head.add(facePlane);
 
