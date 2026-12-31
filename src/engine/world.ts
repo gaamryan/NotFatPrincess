@@ -17,6 +17,7 @@ import {
 import { addOutline, toonMat } from './shaders';
 import { makeHatMesh } from './meshes';
 import { MAP_THEMES, MapTheme, getMapLayout } from '../maps';
+import { getLevelBlueprint } from '../game/levelBlueprints';
 import {
   createCobbleTexture,
   createGrassTexture,
@@ -209,13 +210,10 @@ export function buildWorld(
     group.add(landBridge);
   }
 
-  // Paired glowing Warp Teleporter Pads (W) on all non-classic maps!
-  if (layout !== 'classic') {
-    const warpSpots = [
-      [-15.5, -18], [15.5, 18],
-      [-15.5, 18], [15.5, -18],
-    ];
-    for (const [wx, wz] of warpSpots) {
+  // Custom Blueprint Warp Teleporter Pads (W), Jump Springs (S), and Unique Landmarks!
+  const bp = getLevelBlueprint(theme.id);
+  for (const wp of bp.warps) {
+    for (const [wx, wz] of [[wp.ax, wp.az], [wp.bx, wp.bz]]) {
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(1.65, 1.85, 0.28, 14),
         toonMat(0x2b2d42)
@@ -237,6 +235,69 @@ export function buildWorld(
       portal.position.set(wx, 0.3, wz);
       group.add(portal);
     }
+  }
+
+  for (const sp of bp.springs) {
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.32, 0.24, 12),
+      toonMat(0xffd166)
+    );
+    base.position.set(sp.x, 0.12, sp.z);
+    addOutline(base, 1.08);
+    group.add(base);
+    const coil = new THREE.Mesh(
+      new THREE.TorusGeometry(0.75, 0.14, 6, 12),
+      toonMat(0x06d6a0, { emissive: 0x06d6a0, emissiveIntensity: 0.35 })
+    );
+    coil.rotation.x = Math.PI / 2;
+    coil.position.set(sp.x, 0.32, sp.z);
+    group.add(coil);
+  }
+
+  for (const lm of bp.landmarks) {
+    const mat = toonMat(lm.color, {
+      bands: 3,
+      emissive: lm.kind === 'monolith' || lm.kind === 'ring' ? lm.color : 0x000000,
+      emissiveIntensity: lm.kind === 'monolith' ? 0.35 : lm.kind === 'ring' ? 0.22 : 0,
+    });
+    let mesh: THREE.Mesh;
+    if (lm.kind === 'island') {
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(lm.w * 0.5, lm.w * 0.56, lm.h, 12), mat);
+      mesh.position.set(lm.x, lm.h * 0.25, lm.z);
+    } else if (lm.kind === 'ring') {
+      mesh = new THREE.Mesh(
+        new THREE.RingGeometry(lm.w * 0.44, lm.w * 0.52, 24),
+        new THREE.MeshBasicMaterial({ color: lm.color, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(lm.x, 0.24, lm.z);
+    } else if (lm.kind === 'arch') {
+      const ag = new THREE.Group();
+      ag.position.set(lm.x, 0, lm.z);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 1.1, lm.d), mat);
+      top.position.y = lm.h;
+      top.castShadow = true;
+      addOutline(top, 1.05);
+      ag.add(top);
+      for (const s of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(lm.w * 0.9, lm.h, 1.1), mat);
+        leg.position.set(0, lm.h * 0.5, s * (lm.d * 0.45));
+        leg.castShadow = true;
+        addOutline(leg, 1.05);
+        ag.add(leg);
+      }
+      group.add(ag);
+      continue;
+    } else {
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), mat);
+      mesh.position.set(lm.x, lm.h * 0.5, lm.z);
+    }
+    if (lm.kind !== 'ring') {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      addOutline(mesh, 1.05);
+    }
+    group.add(mesh);
   }
 
   // Subtle white shoreline foam strips

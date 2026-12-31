@@ -167,3 +167,10 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - 10 large multi-zone maps scale to **`2.2×` (~4.8× area)** with **8 Outpost Flags**, **4 Catapults**, **12 Mounts**, and **8 Warps**.
   - 4 Grand maps (*Obsidian Caldera, Neon Cyberia, Starbase Mars, Twilight Hollow*) scale to **`2.6×` (~6.8× area)** with **10 Outpost Flags**, **6 Catapults**, **12 Mounts**, **8 Warps**, and **4 Jump Springs**!
 - **Live Blueprint Stats on Map Preview (`src/ui/hud.ts`)**: Title screen preview now displays exact area multiplier, Flag count, Mount count, Catapult count, and Warp count for every selected map.
+
+## Iteration 18 — 15 Truly Unique Handcrafted Level Blueprints (Zero Duplicate Layouts!)
+- **15 Unique Blueprints (`src/game/levelBlueprints.ts`)**: Every single map now has its own bespoke layout of **landmarks (`island`, `mesa`, `pillar`, `arch`, `ring`, `dock`, `monolith`)**, **warp portal networks (`bp.warps`)**, **jump spring pads (`bp.springs`)**, **outpost flag constellations**, **catapult batteries**, and **mount depots**!
+- **3D Rendering & Simulation Wired (`src/engine/world.ts`, `src/game/simulation.ts`)**:
+  - Every map renders its exact `bp.warps` (glowing portal rings), `bp.springs` (golden coiled launch pads), and `bp.landmarks` (arches, mesas, islands, glowing monoliths, docks, rings) directly in cel-shaded 3D.
+  - Collision loops dynamically over each map's unique `bp.warps` and `bp.springs`!
+- **Live Blueprint Preview (`src/ui/hud.ts`)**: Title screen minimap now plots every map's exact landmarks, outpost towers, **`S` jump springs**, and **`W` warp portals**!

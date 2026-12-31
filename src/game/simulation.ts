@@ -28,6 +28,7 @@ import {
 import { pickLine } from './dialogue';
 import { pickRandomPowerUp } from './powerups';
 import { pickSummon } from './summons';
+import { getLevelBlueprint } from './levelBlueprints';
 
 export interface PlayerInput {
   moveX: number;
@@ -966,48 +967,39 @@ export function stepSimulation(
     }
   }
 
-  // Fast-travel Jump Pads / Launch Springs along the North & South river flanks on larger maps!
-  if (state.mapScale > 1.2) {
+  // Blueprint-driven Jump Springs (S) & Paired Warp Teleporters (W) unique to EVERY map!
+  const activeBp = getLevelBlueprint(state.mapId);
+  for (const sp of activeBp.springs) {
     for (const u of state.units) {
       if (!u.alive || u.dodgeTimer > 0) continue;
-      for (const pad of [
-        { x: -18.5, z: 0, tx: -18.5, tz: -18 },
-        { x: 18.5, z: 0, tx: 18.5, tz: 18 },
-      ]) {
-        if (Math.hypot(u.x - pad.x, u.z - pad.z) < 1.65 && (u.vy <= 0.1)) {
-          u.vy = 11.5;
-          u.vx = (pad.tx - pad.x) * 0.6;
-          u.vz = (pad.tz - pad.z) * 0.75;
-          u.dodgeTimer = 0.65;
-          particles.dustPuff(u.x, u.z, 6, 1.2);
-          if (u.localPlayerSlot !== null) {
-            audio.hop();
-            spawnSpeechBubble(state, u.id, 'WHEEEE! 🦘', '#72efdd', 1.4);
-          }
+      if (Math.hypot(u.x - sp.x, u.z - sp.z) < 1.65 && u.vy <= 0.1) {
+        u.vy = 11.5;
+        u.vx = (sp.tx - sp.x) * 0.6;
+        u.vz = (sp.tz - sp.z) * 0.75;
+        u.dodgeTimer = 0.65;
+        particles.dustPuff(u.x, u.z, 6, 1.2);
+        if (u.localPlayerSlot !== null) {
+          audio.hop();
+          spawnSpeechBubble(state, u.id, 'WHEEEE! 🦘', '#72efdd', 1.4);
         }
       }
     }
+  }
 
-    // Paired Warp Teleporter Pads (W) connecting opposite flanks (Black Forest / Deep Fried style!)
+  for (const wp of activeBp.warps) {
     for (const u of state.units) {
       if (!u.alive || u.dodgeTimer > 0) continue;
-      for (const wp of [
-        { x: -15.5, z: -18, tx: 15.5, tz: 18 },
-        { x: 15.5, z: 18, tx: -15.5, tz: -18 },
-        { x: -15.5, z: 18, tx: 15.5, tz: -18 },
-        { x: 15.5, z: -18, tx: -15.5, tz: 18 },
-      ]) {
-        if (Math.hypot(u.x - wp.x, u.z - wp.z) < 1.6) {
-          particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
-          u.x = wp.tx;
-          u.z = wp.tz;
-          u.dodgeTimer = 1.4;
-          particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
-          if (u.localPlayerSlot !== null) {
-            audio.dashWhoosh();
-            spawnSpeechBubble(state, u.id, 'WARP!! 🌀', '#72efdd', 1.4);
-          }
-          break;
+      const toB = Math.hypot(u.x - wp.ax, u.z - wp.az) < 1.6;
+      const toA = Math.hypot(u.x - wp.bx, u.z - wp.bz) < 1.6;
+      if (toB || toA) {
+        particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
+        u.x = toB ? wp.bx : wp.ax;
+        u.z = toB ? wp.bz : wp.az;
+        u.dodgeTimer = 1.4;
+        particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
+        if (u.localPlayerSlot !== null) {
+          audio.dashWhoosh();
+          spawnSpeechBubble(state, u.id, 'WARP!! 🌀', '#72efdd', 1.4);
         }
       }
     }

@@ -270,25 +270,36 @@ export class HudUI {
         ctx.fillRect(4, H * 0.2, 34, H * 0.6);
         ctx.fillStyle = 'rgba(239,62,74,0.65)';
         ctx.fillRect(W - 38, H * 0.2, 34, H * 0.6);
+        // Plot EXACT blueprint landmarks, outpost towers, springs & warps!
+        const bp = getLevelBlueprint(this.activeMap);
+        const mx = (wx: number) => ((wx + 48) / 96) * W;
+        const my = (wz: number) => ((wz + 32) / 64) * H;
+        for (const lm of bp.landmarks) {
+          ctx.fillStyle = `#${lm.color.toString(16).padStart(6, '0')}`;
+          ctx.fillRect(mx(lm.x - lm.w * 0.5), my(lm.z - lm.d * 0.5), Math.max(4, (lm.w / 96) * W), Math.max(4, (lm.d / 64) * H));
+        }
         // Outpost Towers
-        const flags = this.activeMap === 'meadow'
-          ? [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7]]
-          : [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7], [0.28, 0.14], [0.28, 0.86], [0.72, 0.14], [0.72, 0.86]];
-        for (const [fx, fy] of flags) {
+        const baseFlags = [
+          { x: 0, z: -26.5 }, { x: 0, z: 26.5 }, { x: -14.5, z: -12 }, { x: 14.5, z: 12 },
+          ...bp.extraOutposts,
+        ];
+        for (const fl of baseFlags) {
           ctx.beginPath();
-          ctx.arc(fx * W, fy * H, 3.8, 0, Math.PI * 2);
+          ctx.arc(mx(fl.x), my(fl.z), 3.2, 0, Math.PI * 2);
           ctx.fillStyle = '#ffd166';
           ctx.fill();
           ctx.strokeStyle = '#261a1e';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.stroke();
         }
-        // Warp pad markers (W)
-        if (layout !== 'classic') {
-          ctx.fillStyle = '#00f5d4';
-          ctx.font = 'bold 8px sans-serif';
-          ctx.fillText('W', W * 0.31, H * 0.22);
-          ctx.fillText('W', W * 0.66, H * 0.84);
+        // Springs (S) & Warps (W)
+        ctx.font = 'bold 7px sans-serif';
+        ctx.fillStyle = '#06d6a0';
+        for (const sp of bp.springs) ctx.fillText('S', mx(sp.x) - 2, my(sp.z) + 2);
+        ctx.fillStyle = '#00f5d4';
+        for (const wp of bp.warps) {
+          ctx.fillText('W', mx(wp.ax) - 3, my(wp.az) + 2);
+          ctx.fillText('W', mx(wp.bx) - 3, my(wp.bz) + 2);
         }
       }
     }
