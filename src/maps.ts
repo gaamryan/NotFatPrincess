@@ -17,6 +17,7 @@ export type MapId =
 
 export type FoliageKind = 'pine' | 'puff' | 'cactus' | 'mushroom';
 export type AmbientParticleKind = 'firefly' | 'snow' | 'petal' | 'ember' | 'sparkle';
+export type LayoutKind = 'classic' | 'islands' | 'caldera' | 'spires' | 'coast';
 
 export interface MapTheme {
   id: MapId;
@@ -46,6 +47,7 @@ export interface MapTheme {
   hemiSky: number;
   hemiGround: number;
   description: string;
+  layout?: LayoutKind;
 }
 
 export const MAP_THEMES: Record<MapId, MapTheme> = {
@@ -230,6 +232,26 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Futuristic Martian colony with alien plasma canal & UFO drops!',
   },
 };
+
+export function getMapLayout(id: MapId): LayoutKind {
+  switch (id) {
+    case 'meadow': return 'classic';
+    case 'sakura':
+    case 'swamp':
+    case 'jungle':
+    case 'mushroom': return 'islands';
+    case 'canyon':
+    case 'volcano':
+    case 'mars': return 'caldera';
+    case 'cloud':
+    case 'twilight':
+    case 'cyber': return 'spires';
+    case 'frost':
+    case 'coral':
+    case 'royal':
+    case 'autumn': return 'coast';
+  }
+}
 
 export const MAP_ORDER: MapId[] = [
   'meadow', 'canyon', 'frost', 'sakura', 'swamp', 'autumn',

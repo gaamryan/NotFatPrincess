@@ -987,6 +987,30 @@ export function stepSimulation(
         }
       }
     }
+
+    // Paired Warp Teleporter Pads (W) connecting opposite flanks (Black Forest / Deep Fried style!)
+    for (const u of state.units) {
+      if (!u.alive || u.dodgeTimer > 0) continue;
+      for (const wp of [
+        { x: -15.5, z: -18, tx: 15.5, tz: 18 },
+        { x: 15.5, z: 18, tx: -15.5, tz: -18 },
+        { x: -15.5, z: 18, tx: 15.5, tz: -18 },
+        { x: 15.5, z: -18, tx: -15.5, tz: 18 },
+      ]) {
+        if (Math.hypot(u.x - wp.x, u.z - wp.z) < 1.6) {
+          particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
+          u.x = wp.tx;
+          u.z = wp.tz;
+          u.dodgeTimer = 1.4;
+          particles.burst(u.x, 1.2, u.z, 0x00f5d4, 10, { speed: 6, up: 6 });
+          if (u.localPlayerSlot !== null) {
+            audio.dashWhoosh();
+            spawnSpeechBubble(state, u.id, 'WARP!! 🌀', '#72efdd', 1.4);
+          }
+          break;
+        }
+      }
+    }
   }
   // Sync Rideable Multi-Rider Mount positions & seat passengers smoothly along the saddle!
   for (const m of state.mounts) {

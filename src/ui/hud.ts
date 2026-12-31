@@ -8,7 +8,7 @@ import {
 } from '../config';
 import { HatClass, MatchState, Team } from '../types';
 import { CLASS_ABILITY_INFO } from '../game/dialogue';
-import { MAP_ORDER, MAP_THEMES, MapId } from '../maps';
+import { MAP_ORDER, MAP_THEMES, MapId, getMapLayout } from '../maps';
 import { LocalPlayerConfig } from '../game/multiplayer';
 import { SettingsState } from '../game/settings';
 
@@ -126,7 +126,7 @@ export class HudUI {
             <div class="toon-card preview-card">
               <h4>
                 <span>${MAP_THEMES[this.activeMap].emoji} ${MAP_THEMES[this.activeMap].name}</span>
-                <span class="mini-pill active">${this.activeMap === 'meadow' ? '1×' : '4× Arena'}</span>
+                <span class="mini-pill active">${this.activeMap === 'meadow' ? 'CLASSIC' : getMapLayout(this.activeMap).toUpperCase()} • ${this.activeMap === 'meadow' ? '1×' : '4×'}</span>
               </h4>
               <canvas id="title-minimap" width="220" height="76"></canvas>
               <div style="font-weight:800;color:#6c4d52">${this.activeMap === 'meadow' ? '4 Flags • 4 Mounts • 26 Nodes' : '8 Flags • 10 Mounts • 34 Nodes • Jump Pads'}</div>
@@ -211,24 +211,62 @@ export class HudUI {
       });
     });
 
-    // Paint live Map Preview minimap on Title Screen!
+    // Paint live Parchment-Scroll Map Preview showing the map's TRUE layout archetype!
     const tmm = this.root.querySelector('#title-minimap') as HTMLCanvasElement | null;
     if (tmm) {
       const ctx = tmm.getContext('2d');
       if (ctx) {
         const th = MAP_THEMES[this.activeMap];
+        const layout = getMapLayout(this.activeMap);
         const W = 220;
         const H = 76;
+        // Warm storybook parchment frame
         ctx.fillStyle = th.groundBase;
         ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = th.waterBase;
         ctx.fillRect(W * 0.44, 0, W * 0.12, H);
+
+        if (layout === 'islands') {
+          ctx.fillStyle = th.groundBase;
+          for (const [ix, iy, ir] of [[0.5, 0.34, 7], [0.5, 0.66, 6], [0.5, 0.14, 5]]) {
+            ctx.beginPath();
+            ctx.arc(ix * W, iy * H, ir, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#261a1e';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        } else if (layout === 'caldera') {
+          ctx.fillStyle = '#6c5a52';
+          ctx.fillRect(W * 0.41, H * 0.36, W * 0.18, H * 0.28);
+          ctx.fillRect(W * 0.42, H * 0.08, W * 0.16, H * 0.18);
+          ctx.fillRect(W * 0.42, H * 0.74, W * 0.16, H * 0.18);
+        } else if (layout === 'spires') {
+          ctx.fillStyle = '#9aa5b1';
+          for (const [sx, sy, sr] of [[0.5, 0.5, 9], [0.5, 0.18, 7], [0.5, 0.82, 7]]) {
+            ctx.beginPath();
+            ctx.arc(sx * W, sy * H, sr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#00f5d4';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+        } else if (layout === 'coast') {
+          ctx.fillStyle = th.groundBase;
+          ctx.beginPath();
+          ctx.ellipse(W * 0.5, H * 0.5, 22, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bridges
         ctx.fillStyle = '#b87943';
         ctx.fillRect(W * 0.42, H * 0.43, W * 0.16, H * 0.14);
-        ctx.fillStyle = 'rgba(47,136,255,0.45)';
+        // Castles
+        ctx.fillStyle = 'rgba(47,136,255,0.65)';
         ctx.fillRect(4, H * 0.2, 34, H * 0.6);
-        ctx.fillStyle = 'rgba(239,62,74,0.45)';
+        ctx.fillStyle = 'rgba(239,62,74,0.65)';
         ctx.fillRect(W - 38, H * 0.2, 34, H * 0.6);
+        // Outpost Towers
         const flags = this.activeMap === 'meadow'
           ? [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7]]
           : [[0.5, 0.14], [0.5, 0.86], [0.34, 0.3], [0.66, 0.7], [0.28, 0.14], [0.28, 0.86], [0.72, 0.14], [0.72, 0.86]];
@@ -240,6 +278,13 @@ export class HudUI {
           ctx.strokeStyle = '#261a1e';
           ctx.lineWidth = 1.2;
           ctx.stroke();
+        }
+        // Warp pad markers (W)
+        if (layout !== 'classic') {
+          ctx.fillStyle = '#00f5d4';
+          ctx.font = 'bold 8px sans-serif';
+          ctx.fillText('W', W * 0.31, H * 0.22);
+          ctx.fillText('W', W * 0.66, H * 0.84);
         }
       }
     }

@@ -16,7 +16,7 @@ import {
 } from '../types';
 import { addOutline, toonMat } from './shaders';
 import { makeHatMesh } from './meshes';
-import { MAP_THEMES, MapTheme } from '../maps';
+import { MAP_THEMES, MapTheme, getMapLayout } from '../maps';
 import {
   createCobbleTexture,
   createGrassTexture,
@@ -126,7 +126,9 @@ export function buildWorld(
     group.add(hill);
   });
 
-  // Sparkling central river / canyon magma / icy pass (extends across full scaled world!)
+  const layout = getMapLayout(theme.id);
+
+  // Sparkling central river / canyon magma / icy pass / archipelago!
   const riverLen = (WORLD_HALF_D * 2 + 40) * mapScale;
   waterTexture.repeat.set(1, Math.round(6 * mapScale));
   const riverBed = new THREE.Mesh(
@@ -149,6 +151,93 @@ export function buildWorld(
   river.rotation.x = -Math.PI / 2;
   river.position.y = 0.07;
   group.add(river);
+
+  // Unique Fat Princess-inspired layout features per archetype!
+  if (layout === 'islands') {
+    // Mid-river grassy islands (Black Forest style!)
+    for (const [ix, iz, ir] of [[0, -8.5, 3.8], [0, 8.5, 3.4], [0, -21, 2.8]]) {
+      const isl = new THREE.Mesh(
+        new THREE.CylinderGeometry(ir, ir + 0.8, 0.55, 12),
+        toonMat(parseInt(theme.groundBase.slice(1), 16), { bands: 3 })
+      );
+      isl.position.set(ix, 0.14, iz);
+      isl.receiveShadow = true;
+      addOutline(isl, 1.04);
+      group.add(isl);
+    }
+  } else if (layout === 'caldera') {
+    // Elevated volcanic causeway mesas & glowing magma forks (Deep Fried style!)
+    for (const [mx, mz, mw, md] of [[0, 0, 9.5, 11.5], [0, -18, 8.5, 7.2], [0, 18, 8.5, 7.2]]) {
+      const mesa = new THREE.Mesh(
+        new THREE.BoxGeometry(mw, 0.72, md),
+        toonMat(theme.roadColor, { bands: 3 })
+      );
+      mesa.position.set(mx, 0.12, mz);
+      mesa.receiveShadow = true;
+      addOutline(mesa, 1.03);
+      group.add(mesa);
+    }
+  } else if (layout === 'spires') {
+    // Sky-high floating temple platforms & crystal rings (Sky Canyon / Cyber style!)
+    for (const [sx, sz, sr] of [[0, 0, 5.2], [0, -18, 4.1], [0, 18, 4.1]]) {
+      const spire = new THREE.Mesh(
+        new THREE.CylinderGeometry(sr, sr * 0.78, 1.6, 8),
+        toonMat(theme.roadColor, { bands: 3 })
+      );
+      spire.position.set(sx, -0.45, sz);
+      spire.receiveShadow = true;
+      addOutline(spire, 1.04);
+      group.add(spire);
+      const glow = new THREE.Mesh(
+        new THREE.RingGeometry(sr - 0.55, sr - 0.15, 24),
+        new THREE.MeshBasicMaterial({ color: theme.ambientColor, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+      );
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.set(sx, 0.37, sz);
+      group.add(glow);
+    }
+  } else if (layout === 'coast') {
+    // Wide sandy/frozen central land-bridge & flanking iceberg coves (Frost Island style!)
+    const landBridge = new THREE.Mesh(
+      new THREE.CylinderGeometry(10.5, 11.8, 0.65, 14),
+      toonMat(theme.roadColor, { bands: 3 })
+    );
+    landBridge.position.set(0, 0.12, 0);
+    landBridge.scale.set(1.25, 1, 0.85);
+    landBridge.receiveShadow = true;
+    addOutline(landBridge, 1.03);
+    group.add(landBridge);
+  }
+
+  // Paired glowing Warp Teleporter Pads (W) on all non-classic maps!
+  if (layout !== 'classic') {
+    const warpSpots = [
+      [-15.5, -18], [15.5, 18],
+      [-15.5, 18], [15.5, -18],
+    ];
+    for (const [wx, wz] of warpSpots) {
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.65, 1.85, 0.28, 14),
+        toonMat(0x2b2d42)
+      );
+      pad.position.set(wx, 0.14, wz);
+      addOutline(pad, 1.06);
+      group.add(pad);
+
+      const portal = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 1.38, 20),
+        new THREE.MeshBasicMaterial({
+          color: theme.id === 'canyon' || theme.id === 'volcano' ? 0xff9f1c : 0x00f5d4,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+        })
+      );
+      portal.rotation.x = -Math.PI / 2;
+      portal.position.set(wx, 0.3, wz);
+      group.add(portal);
+    }
+  }
 
   // Subtle white shoreline foam strips
   const foamMat = new THREE.MeshBasicMaterial({ color: 0xe3f7ff, transparent: true, opacity: 0.8 });

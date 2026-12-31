@@ -150,3 +150,13 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **True Scaled World Geometry (`src/engine/world.ts`, `src/game/simulation.ts`, `src/main.ts`)**: Terrain planes, grass/river texture tiling, river length, perimeter hills, and simulation movement bounds all dynamically scale with `mapScale` (`2.0×` → 4× play area on all 14 non-starter maps!).
 - **Simultaneous Multi-Rider Mounts (`src/types.ts`, `src/game/simulation.ts`, `src/ui/overhead.ts`)**: Upgraded mounts to `riderIds[]` so **2–4 friends or bots** can ride the same cake-fed Pony, War Boar, Battle Llama, or Hover Bike together, seated cleanly front-to-back with live `[E] Ride X/Y` prompts!
 - **Outpost Mini-Base Healing Shrines (`src/game/simulation.ts`, `src/engine/world.ts`)**: Every captured outpost now acts as a glowing **forward healing shrine** (`+6 HP/s` for owning allies inside the ring) framed by **4 ornamental stone bollards with golden glowing finials**!
+
+## Iteration 16 — 5 Fat Princess-Inspired Map Layout Archetypes & Working Warp Pads
+- **5 Distinct Layout Archetypes (`src/maps.ts`, `src/engine/world.ts`, `src/ui/hud.ts`)**:
+  - `classic` (*Meadow River*) — straight river, 3 bridges, symmetrical castles.
+  - `islands` (*Sakura, Swamp, Jungle, Mushroom*) — forked river with **mid-river grassy islands** (*Black Forest* style!).
+  - `caldera` (*Canyon, Volcano, Mars*) — **elevated volcanic causeway mesas** over glowing magma forks (*Deep Fried* style!).
+  - `spires` (*Cloud, Twilight, Cyber*) — **floating temple platforms & glowing crystal rings** (*Sky Canyon* style!).
+  - `coast` (*Frost, Coral, Royal, Autumn*) — **wide central frozen/sandy land-bridge** with coastal coves (*Frost Island* style!).
+- **Working Paired Warp Teleporter Pads (`W`) (`src/engine/world.ts`, `src/game/simulation.ts`)**: Diagonal glowing warp pads on all 14 non-classic maps teleport players across flanks with burst VFX, dash whoosh SFX, and `"WARP!! 🌀"` speech bubbles!
+- **Layout-Accurate Map Preview Card (`src/ui/hud.ts`)**: Shows each map's true layout archetype (islands, mesas, spires, coast, or classic), `W` warp markers, outpost towers, and size badge!
