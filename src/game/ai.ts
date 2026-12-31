@@ -183,7 +183,7 @@ export function computeAI(
       }
       return { moveX, moveZ };
     }
-    if (nearestEnemy && nearestEnemyDist < 10.5 && u.hasUpgrade && u.attackCooldown <= 0) {
+    if (nearestEnemy && nearestEnemyDist < 10.5 && u.attackCooldown <= 0) {
       u.facing = Math.atan2(nearestEnemy.x - u.x, nearestEnemy.z - u.z);
       u.useSecondary = true;
       performAttack(ctx, u, 0, true);

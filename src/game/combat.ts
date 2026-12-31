@@ -779,7 +779,9 @@ export function performAttack(
       u.beamTimer = 0.56;
       healUnit(ctx, bestAlly, isCharged ? 20 : 12, u);
     }
-    if (u.isPlayer || (bestAlly && bestAlly.isPlayer)) ctx.audio.heal();
+    const pUnit = ctx.state.units.find((x) => x.id === ctx.state.playerId);
+    const nearPlayer = pUnit && Math.hypot(pUnit.x - u.x, pUnit.z - u.z) < 22;
+    if (u.isPlayer || (bestAlly && bestAlly.isPlayer) || nearPlayer) ctx.audio.heal();
   }
 }
 

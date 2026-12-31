@@ -452,6 +452,16 @@ export function stepSimulation(
         if (activeInput.secondaryJustPressed && u.hasUpgrade) {
           performAttack(ctx, u, 0, true);
         }
+      } else if (u.unitClass === 'priest') {
+        u.blocking = false;
+        // Priest continuously fires Health Drain Beam while holding RMB (works at Lv. 1 & Lv. 2!)
+        if ((activeInput.secondaryHeld || activeInput.secondaryJustPressed) && u.attackCooldown <= 0) {
+          performAttack(ctx, u, 0, true);
+        }
+        // Priest continuously fires Healing Beam while holding LMB!
+        if (activeInput.attackHeld && u.attackCooldown <= 0) {
+          performAttack(ctx, u, 0, false);
+        }
       } else {
         u.blocking = false;
         if (activeInput.secondaryJustPressed && u.hasUpgrade) {
