@@ -153,58 +153,97 @@ export function buildWorld(
   river.position.y = 0.07;
   group.add(river);
 
-  // Unique Fat Princess-inspired layout features per archetype!
+  // Unique Fat Princess-inspired terrain & water SKELETON per archetype!
+  // Castles also get biome-native stone masonry tints so every fortress belongs to its world!
+  const castleStoneTint =
+    theme.id === 'volcano' ? 0x5c5358
+    : theme.id === 'cyber' ? 0x626b9e
+    : theme.id === 'mars' ? 0xc98a73
+    : theme.id === 'canyon' ? 0xe6b88a
+    : theme.id === 'frost' || theme.id === 'cloud' ? 0xeaf4ff
+    : theme.id === 'swamp' ? 0x9aa38e
+    : theme.id === 'twilight' ? 0x867aa8
+    : 0xffffff;
+
   if (layout === 'islands') {
-    // Mid-river grassy islands (Black Forest style!)
-    for (const [ix, iz, ir] of [[0, -8.5, 3.8], [0, 8.5, 3.4], [0, -21, 2.8]]) {
+    // Wide flooded archipelago lake with stepping-stone islands & curved causeways!
+    const lake = new THREE.Mesh(
+      new THREE.PlaneGeometry(RIVER_HALF_W * 4.4, riverLen),
+      new THREE.MeshToonMaterial({ color: 0xffffff, map: waterTexture, transparent: true, opacity: 0.9 })
+    );
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.y = 0.065;
+    group.add(lake);
+    for (const [ix, iz, ir] of [[0, -8.5, 4.8], [0, 8.5, 4.4], [-9, -15, 4.2], [9, 15, 4.2], [0, -22, 3.8], [0, 22, 3.8]]) {
       const isl = new THREE.Mesh(
-        new THREE.CylinderGeometry(ir, ir + 0.8, 0.55, 12),
+        new THREE.CylinderGeometry(ir, ir + 1.1, 0.75, 12),
         toonMat(parseInt(theme.groundBase.slice(1), 16), { bands: 3 })
       );
-      isl.position.set(ix, 0.14, iz);
+      isl.position.set(ix, 0.2, iz);
       isl.receiveShadow = true;
       addOutline(isl, 1.04);
       group.add(isl);
     }
   } else if (layout === 'caldera') {
-    // Elevated volcanic causeway mesas & glowing magma forks (Deep Fried style!)
-    for (const [mx, mz, mw, md] of [[0, 0, 9.5, 11.5], [0, -18, 8.5, 7.2], [0, 18, 8.5, 7.2]]) {
+    // Dramatic wide glowing magma/plasma gulf with towering stepped volcanic mesas!
+    const gulf = new THREE.Mesh(
+      new THREE.PlaneGeometry(RIVER_HALF_W * 4.8, riverLen),
+      new THREE.MeshToonMaterial({ color: 0xffffff, map: waterTexture, emissive: parseInt(theme.waterBase.slice(1), 16), emissiveIntensity: 0.28 })
+    );
+    gulf.rotation.x = -Math.PI / 2;
+    gulf.position.y = 0.06;
+    group.add(gulf);
+    for (const [mx, mz, mw, md] of [[0, 0, 12.5, 12.5], [0, -18, 10.5, 8.2], [0, 18, 10.5, 8.2], [-12, -11, 7.5, 7.5], [12, 11, 7.5, 7.5]]) {
       const mesa = new THREE.Mesh(
-        new THREE.BoxGeometry(mw, 0.72, md),
+        new THREE.BoxGeometry(mw, 0.95, md),
         toonMat(theme.roadColor, { bands: 3 })
       );
-      mesa.position.set(mx, 0.12, mz);
+      mesa.position.set(mx, 0.16, mz);
       mesa.receiveShadow = true;
       addOutline(mesa, 1.03);
       group.add(mesa);
     }
   } else if (layout === 'spires') {
-    // Sky-high floating temple platforms & crystal rings (Sky Canyon / Cyber style!)
-    for (const [sx, sz, sr] of [[0, 0, 5.2], [0, -18, 4.1], [0, 18, 4.1]]) {
+    // Open glowing sky/cyber abyss with floating octagonal platforms & energy bridges!
+    const abyss = new THREE.Mesh(
+      new THREE.PlaneGeometry(RIVER_HALF_W * 5.2, riverLen),
+      new THREE.MeshToonMaterial({ color: 0xffffff, map: waterTexture, transparent: true, opacity: 0.94 })
+    );
+    abyss.rotation.x = -Math.PI / 2;
+    abyss.position.y = 0.05;
+    group.add(abyss);
+    for (const [sx, sz, sr] of [[0, 0, 6.8], [0, -18, 5.4], [0, 18, 5.4], [-11, -10, 4.6], [11, 10, 4.6]]) {
       const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(sr, sr * 0.78, 1.6, 8),
+        new THREE.CylinderGeometry(sr, sr * 0.72, 1.8, 8),
         toonMat(theme.roadColor, { bands: 3 })
       );
-      spire.position.set(sx, -0.45, sz);
+      spire.position.set(sx, -0.4, sz);
       spire.receiveShadow = true;
       addOutline(spire, 1.04);
       group.add(spire);
       const glow = new THREE.Mesh(
-        new THREE.RingGeometry(sr - 0.55, sr - 0.15, 24),
-        new THREE.MeshBasicMaterial({ color: theme.ambientColor, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+        new THREE.RingGeometry(sr - 0.55, sr - 0.12, 24),
+        new THREE.MeshBasicMaterial({ color: theme.ambientColor, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
       );
       glow.rotation.x = -Math.PI / 2;
-      glow.position.set(sx, 0.37, sz);
+      glow.position.set(sx, 0.52, sz);
       group.add(glow);
     }
   } else if (layout === 'coast') {
-    // Wide sandy/frozen central land-bridge & flanking iceberg coves (Frost Island style!)
+    // Giant southern ocean/glacier cove curving up into a central island fortress!
+    const southSea = new THREE.Mesh(
+      new THREE.PlaneGeometry(terrainW, 24),
+      new THREE.MeshToonMaterial({ color: 0xffffff, map: waterTexture, transparent: true, opacity: 0.92 })
+    );
+    southSea.rotation.x = -Math.PI / 2;
+    southSea.position.set(0, 0.075, 29);
+    group.add(southSea);
     const landBridge = new THREE.Mesh(
-      new THREE.CylinderGeometry(10.5, 11.8, 0.65, 14),
+      new THREE.CylinderGeometry(11.5, 13.0, 0.75, 14),
       toonMat(theme.roadColor, { bands: 3 })
     );
-    landBridge.position.set(0, 0.12, 0);
-    landBridge.scale.set(1.25, 1, 0.85);
+    landBridge.position.set(0, 0.16, 0);
+    landBridge.scale.set(1.3, 1, 0.9);
     landBridge.receiveShadow = true;
     addOutline(landBridge, 1.03);
     group.add(landBridge);
@@ -341,7 +380,7 @@ export function buildWorld(
     floor.receiveShadow = true;
     group.add(floor);
 
-    const wallMat = toonMat(0xffffff, { map: stoneTex, bands: 3 });
+    const wallMat = toonMat(castleStoneTint, { map: stoneTex, bands: 3 });
     const trimMat = toonMat(tc.primary, { bands: 3 });
 
     const makeWall = (x: number, z: number, w: number, h: number, d: number) => {

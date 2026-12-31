@@ -174,3 +174,11 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Every map renders its exact `bp.warps` (glowing portal rings), `bp.springs` (golden coiled launch pads), and `bp.landmarks` (arches, mesas, islands, glowing monoliths, docks, rings) directly in cel-shaded 3D.
   - Collision loops dynamically over each map's unique `bp.warps` and `bp.springs`!
 - **Live Blueprint Preview (`src/ui/hud.ts`)**: Title screen minimap now plots every map's exact landmarks, outpost towers, **`S` jump springs**, and **`W` warp portals**!
+
+## Iteration 19 — Dramatically Distinct 3D Water/Abyss/Mesa Skeletons & Biome-Native Castle Stone
+- **True Visual Skeleton Overhaul (`src/engine/world.ts`)**:
+  - `islands`: Wide flooded archipelago lake (`4.4×` width!) with 6 stepping-stone islands!
+  - `caldera`: Massive glowing magma/plasma gulf (`4.8×` width!) crossed by 5 stepped volcanic causeway mesas!
+  - `spires`: Open glowing sky/cyber abyss (`5.2×` width!) with floating octagonal platforms & bright neon rings!
+  - `coast`: Giant southern ocean/glacier cove curving into a wide central island land-bridge!
+- **Biome-Native Castle Masonry Tints**: Every fortress uses matching stone tint (dark obsidian on *Volcano*, indigo steel on *Cyber*, Martian terracotta on *Mars*, sandstone gold on *Canyon*, white marble on *Frost/Cloud*, mossy stone on *Swamp*, lavender dusk stone on *Twilight*).
