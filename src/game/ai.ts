@@ -329,6 +329,18 @@ export function computeAI(
     return { moveX, moveZ };
   }
 
+  // 7.5. Hop onto nearby multi-rider mount when traveling across large maps!
+  if (!u.mountId && state.mounts.length > 0 && u.id % 3 === 1 && !u.carryingPrincessTeam && u.carryingCakeId === null) {
+    const nearMount = state.mounts.find(
+      (m) => (m.riderIds?.length ?? 0) < (m.capacity ?? 2) && Math.hypot(m.x - u.x, m.z - u.z) < 6.5
+    );
+    if (nearMount) {
+      const dm = steerTo(nearMount.x, nearMount.z, 1.4);
+      if (dm < 2.4) onInteract(u);
+      return { moveX, moveZ };
+    }
+  }
+
   // 8. Contest Neutral Outposts!
   const targetOutpost = state.outposts[u.id % state.outposts.length];
   if (targetOutpost.owner !== u.team && u.id % 4 === 1) {

@@ -822,16 +822,81 @@ export class HudUI {
   private drawFullMap(state: MatchState, ctx: CanvasRenderingContext2D, W: number, H: number): void {
     const theme = MAP_THEMES[state.mapId] ?? MAP_THEMES.meadow;
     const ms = state.mapScale || 1;
+    const bp = getLevelBlueprint(state.mapId);
     const tx = (x: number) => ((x + WORLD_HALF_W * ms) / (WORLD_HALF_W * 2 * ms)) * W;
     const tz = (z: number) => ((z + WORLD_HALF_D * ms) / (WORLD_HALF_D * 2 * ms)) * H;
+    const sx = (w: number) => (w / (WORLD_HALF_W * 2 * ms)) * W;
+    const sz = (d: number) => (d / (WORLD_HALF_D * 2 * ms)) * H;
 
     ctx.fillStyle = theme.groundBase;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = theme.waterBase;
-    ctx.fillRect(tx(-5.4), 0, tx(5.4) - tx(-5.4), H);
+
+    if (isGrayboxMap(state.mapId)) {
+      const gb = GRAYBOX_MAPS[state.mapId];
+      for (const z of gb.zones) {
+        const col = z.color !== undefined ? `#${z.color.toString(16).padStart(6, '0')}` : theme.groundBase;
+        ctx.fillStyle = col;
+        ctx.fillRect(tx(z.x - z.halfW), tz(z.z - z.halfD), sx(z.halfW * 2), sz(z.halfD * 2));
+        if (z.kind === 'altar') {
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx(z.x - z.halfW), tz(z.z - z.halfD), sx(z.halfW * 2), sz(z.halfD * 2));
+        }
+      }
+      for (const team of ['blue', 'red'] as Team[]) {
+        const c = gb.castles[team];
+        ctx.fillStyle = team === 'blue' ? 'rgba(47,136,255,0.45)' : 'rgba(239,62,74,0.45)';
+        ctx.fillRect(tx(c.centerX) - 18, tz(c.centerZ) - 14, 36, 28);
+        ctx.strokeStyle = '#261a1e';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tx(c.centerX) - 18, tz(c.centerZ) - 14, 36, 28);
+      }
+    } else {
+      ctx.fillStyle = theme.waterBase;
+      ctx.fillRect(tx(-5.4), 0, tx(5.4) - tx(-5.4), H);
+    }
+
+    // Blueprint warps & spring pads
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const w of bp.warps) {
+      for (const [wx, wz] of [[w.ax, w.az], [w.bx, w.bz]]) {
+        ctx.beginPath();
+        ctx.arc(tx(wx), tz(wz), 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#00f5d4';
+        ctx.fill();
+        ctx.strokeStyle = '#261a1e';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#261a1e';
+        ctx.fillText('W', tx(wx), tz(wz));
+      }
+    }
+    for (const sp of bp.springs) {
+      ctx.beginPath();
+      ctx.arc(tx(sp.x), tz(sp.z), 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffb703';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#261a1e';
+      ctx.fillText('S', tx(sp.x), tz(sp.z));
+    }
+
+    // Mounts
+    for (const m of state.mounts) {
+      ctx.fillStyle = (m.riderIds?.length ?? 0) > 0 ? '#ff9f1c' : '#f4e4c1';
+      ctx.fillRect(tx(m.x) - 3, tz(m.z) - 3, 6, 6);
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx(m.x) - 3, tz(m.z) - 3, 6, 6);
+    }
+
     for (const o of state.outposts) {
       ctx.beginPath();
-      ctx.arc(tx(o.x), tz(o.z), 9, 0, Math.PI * 2);
+      ctx.arc(tx(o.x), tz(o.z), 8.5, 0, Math.PI * 2);
       ctx.fillStyle = o.owner === 'blue' ? '#2f88ff' : o.owner === 'red' ? '#ef3e4a' : '#fff';
       ctx.fill();
       ctx.strokeStyle = '#261a1e';

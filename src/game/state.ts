@@ -334,6 +334,35 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
     });
   }
 
+  // Destructible Shortcut Walls on Twin-Mesa Rift (canyon) — smash open to unlock fast gorge flanks!
+  if (mapId === 'canyon' && gb) {
+    const s = gb.linearScale;
+    const shortcuts: Array<{ id: string; x: number; z: number; w: number; d: number }> = [
+      { id: 'shortcut-canyon-n', x: -12 * s, z: -14 * s, w: 2.2, d: 7.5 },
+      { id: 'shortcut-canyon-s', x: 12 * s, z: 14 * s, w: 2.2, d: 7.5 },
+    ];
+    for (const sc of shortcuts) {
+      structures.push({
+        id: sc.id,
+        kind: 'gate',
+        team: 'neutral',
+        x: sc.x,
+        z: sc.z,
+        width: sc.w,
+        depth: sc.d,
+        hp: 180,
+        maxHp: 180,
+        built: true,
+        buildProgress: 1,
+        woodCost: 4,
+        oreCost: 1,
+        cooldown: 0,
+        shakeTimer: 0,
+        hitFlash: 0,
+      });
+    }
+  }
+
   // Captureable Outpost Flags (4 classic, 8–10 on custom larger blueprints!)
   const outposts: Outpost[] = [
     {

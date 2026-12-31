@@ -1,7 +1,21 @@
 import { MapId } from '../maps';
 import { RectObstacle, Team } from '../types';
 
-export type GrayboxMapId = 'canyon' | 'frost' | 'sakura' | 'volcano' | 'royal' | 'coral' | 'cyber';
+export type GrayboxMapId =
+  | 'canyon'
+  | 'frost'
+  | 'sakura'
+  | 'volcano'
+  | 'royal'
+  | 'coral'
+  | 'cyber'
+  | 'swamp'
+  | 'autumn'
+  | 'jungle'
+  | 'twilight'
+  | 'cloud'
+  | 'mushroom'
+  | 'mars';
 
 export interface GrayboxZone {
   x: number;
@@ -109,7 +123,9 @@ function buildScaledGraybox(def: GrayboxMapDef): GrayboxMapDef {
 export function isGrayboxMap(id: MapId): id is GrayboxMapId {
   return (
     id === 'canyon' || id === 'frost' || id === 'sakura' ||
-    id === 'volcano' || id === 'royal' || id === 'coral' || id === 'cyber'
+    id === 'volcano' || id === 'royal' || id === 'coral' || id === 'cyber' ||
+    id === 'swamp' || id === 'autumn' || id === 'jungle' ||
+    id === 'twilight' || id === 'cloud' || id === 'mushroom' || id === 'mars'
   );
 }
 
@@ -476,6 +492,412 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
     ],
     altar: { x: 0, z: 0, radius: 8.0 },
     obstacles: [],
+  }),
+
+  // 8. SUNKEN CAUSEWAY (Swamp) — Stilt-Village Bayou Islets with Drifting Log Barges! (2.4x linear = ~5.8x area!)
+  swamp: buildScaledGraybox({
+    id: 'swamp',
+    name: 'Sunken Causeway',
+    orientation: 'WNW ↔ ESE Bayou Islets',
+    gimmickName: 'Drifting Log Barges',
+    linearScale: 2.4,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -31, centerZ: -10,
+        spawnX: -31, spawnZ: -10,
+        throneX: -36, throneZ: -14, throneY: 1.2,
+        dungeonX: -25, dungeonZ: -6, dungeonY: 0.2, // Low misty dock vault!
+        courtyardX: -31, courtyardZ: -10,
+        walls: [
+          { x: -39, z: -10, w: 2, h: 4.6, d: 16, y: 0.6 },
+          { x: -31, z: -18, w: 16, h: 4.2, d: 2, y: 0.6 },
+        ],
+        color: 0x6b5b45,
+        trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red',
+        centerX: 31, centerZ: 10,
+        spawnX: 31, spawnZ: 10,
+        throneX: 36, throneZ: 14, throneY: 1.2,
+        dungeonX: 25, dungeonZ: 6, dungeonY: 0.2,
+        courtyardX: 31, courtyardZ: 10,
+        walls: [
+          { x: 39, z: 10, w: 2, h: 4.6, d: 16, y: 0.6 },
+          { x: 31, z: 18, w: 16, h: 4.2, d: 2, y: 0.6 },
+        ],
+        color: 0x6b5b45,
+        trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 26, halfD: 28, y: 0.04, kind: 'water', color: 0x388e7d },
+      { x: -31, z: -10, halfW: 10, halfD: 10, y: 0.6, kind: 'mesa', color: 0x5d8a55 },
+      { x: 31, z: 10, halfW: 10, halfD: 10, y: 0.6, kind: 'mesa', color: 0x5d8a55 },
+      // Central muddy cypress Summon Clearing
+      { x: 0, z: 0, halfW: 9.5, halfD: 8.5, y: 0.55, kind: 'altar', color: 0x6f8c56 },
+      // Winding outer boardwalk islets
+      { x: -16, z: 12, halfW: 6.5, halfD: 5.5, y: 0.5, kind: 'bridge', color: 0x8c7b5c },
+      { x: 16, z: -12, halfW: 6.5, halfD: 5.5, y: 0.5, kind: 'bridge', color: 0x8c7b5c },
+    ],
+    movingPlatforms: [
+      { id: 'barge-n', x: -8, z: -10, w: 7.5, d: 4.5, y: 0.45, axis: 'x', range: 11, speed: 0.48, phase: 0, color: 0x7c5a3c },
+      { id: 'barge-s', x: 8, z: 10, w: 7.5, d: 4.5, y: 0.45, axis: 'x', range: 11, speed: 0.48, phase: Math.PI, color: 0x7c5a3c },
+    ],
+    timedGates: [],
+    altar: { x: 0, z: 0, radius: 7.5 },
+    obstacles: [
+      { id: 'gb-sw-bw1', x: -39, z: -10, halfW: 1.1, halfD: 8, kind: 'wall' },
+      { id: 'gb-sw-rw1', x: 39, z: 10, halfW: 1.1, halfD: 8, kind: 'wall' },
+    ],
+  }),
+
+  // 9. HARVEST KEEP (Autumn) — Asymmetric L-Shaped Orchard Terraces with Mill Sluice Gates! (2.5x linear = ~6.3x area!)
+  autumn: buildScaledGraybox({
+    id: 'autumn',
+    name: 'Harvest Keep',
+    orientation: 'SW ↔ NE Orchard Terraces',
+    gimmickName: 'Timed Mill Sluice Gates',
+    linearScale: 2.5,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -32, centerZ: 14,
+        spawnX: -32, spawnZ: 14,
+        throneX: -38, throneZ: 18, throneY: 1.8,
+        dungeonX: -26, dungeonZ: 9, dungeonY: 1.4, // Elevated harvest loft!
+        courtyardX: -32, courtyardZ: 14,
+        walls: [
+          { x: -40, z: 14, w: 2, h: 5.5, d: 18, y: 0.8 },
+          { x: -32, z: 23, w: 16, h: 5.2, d: 2, y: 0.8 },
+        ],
+        color: 0xb87333,
+        trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red',
+        centerX: 32, centerZ: -14,
+        spawnX: 32, spawnZ: -14,
+        throneX: 38, throneZ: -18, throneY: 1.8,
+        dungeonX: 26, dungeonZ: -9, dungeonY: 1.4,
+        courtyardX: 32, courtyardZ: -14,
+        walls: [
+          { x: 40, z: -14, w: 2, h: 5.5, d: 18, y: 0.8 },
+          { x: 32, z: -23, w: 16, h: 5.2, d: 2, y: 0.8 },
+        ],
+        color: 0xb87333,
+        trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 6.5, halfD: 32, y: 0.04, kind: 'water', color: 0x3ca3d9 },
+      { x: -32, z: 14, halfW: 11, halfD: 11, y: 0.8, kind: 'mesa', color: 0xa6c75d },
+      { x: 32, z: -14, halfW: 11, halfD: 11, y: 0.8, kind: 'mesa', color: 0xa6c75d },
+      // Golden orchard terrace plateaus
+      { x: -16, z: -10, halfW: 8, halfD: 7, y: 1.6, kind: 'mesa', color: 0xe3a552 },
+      { x: 16, z: 10, halfW: 8, halfD: 7, y: 1.6, kind: 'mesa', color: 0xe3a552 },
+      // Pumpkin patch Summon Altar at center bridge
+      { x: 0, z: 0, halfW: 8.5, halfD: 8.5, y: 0.65, kind: 'altar', color: 0xd98a3b },
+      { x: 0, z: -14, halfW: 7.5, halfD: 3.8, y: 0.6, kind: 'bridge', color: 0x9c6644 },
+      { x: 0, z: 14, halfW: 7.5, halfD: 3.8, y: 0.6, kind: 'bridge', color: 0x9c6644 },
+    ],
+    movingPlatforms: [],
+    timedGates: [
+      { id: 'sluice-n', x: 0, z: -14, w: 2.0, d: 7.6, h: 4.4, periodSec: 18, color: 0xffba08 },
+      { id: 'sluice-s', x: 0, z: 14, w: 2.0, d: 7.6, h: 4.4, periodSec: 18, color: 0xffba08 },
+    ],
+    altar: { x: 0, z: 0, radius: 7.5 },
+    obstacles: [
+      { id: 'gb-au-bw1', x: -40, z: 14, halfW: 1.1, halfD: 9, kind: 'wall' },
+      { id: 'gb-au-rw1', x: 40, z: -14, halfW: 1.1, halfD: 9, kind: 'wall' },
+    ],
+  }),
+
+  // 10. ZIGGURAT GORGE (Jungle) — Stepped 3-Tier Temple Pyramids & Sliding Jade Lifts! (2.7x linear = ~7.3x area!)
+  jungle: buildScaledGraybox({
+    id: 'jungle',
+    name: 'Ziggurat Gorge',
+    orientation: 'NNW ↔ SSE Temple Canyon',
+    gimmickName: 'Sliding Jade Temple Lifts',
+    linearScale: 2.7,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -18, centerZ: -22,
+        spawnX: -18, spawnZ: -22,
+        throneX: -18, throneZ: -26, throneY: 3.6, // Top pyramid tier!
+        dungeonX: -10, dungeonZ: -18, dungeonY: 1.8, // Exposed mid-tier ledge!
+        courtyardX: -18, courtyardZ: -22,
+        walls: [
+          { x: -27, z: -22, w: 2, h: 6.2, d: 14, y: 1.2 },
+          { x: -18, z: -30, w: 18, h: 6.2, d: 2, y: 1.2 },
+        ],
+        color: 0x6c8a68,
+        trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red',
+        centerX: 18, centerZ: 22,
+        spawnX: 18, spawnZ: 22,
+        throneX: 18, throneZ: 26, throneY: 3.6,
+        dungeonX: 10, dungeonZ: 18, dungeonY: 1.8,
+        courtyardX: 18, courtyardZ: 22,
+        walls: [
+          { x: 27, z: 22, w: 2, h: 6.2, d: 14, y: 1.2 },
+          { x: 18, z: 30, w: 18, h: 6.2, d: 2, y: 1.2 },
+        ],
+        color: 0x6c8a68,
+        trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 34, halfD: 8, y: 0.04, kind: 'water', color: 0x00a896 },
+      // Stepped ziggurat footprints
+      { x: -18, z: -22, halfW: 11, halfD: 10, y: 1.2, kind: 'mesa', color: 0x4b7d53 },
+      { x: -18, z: -24, halfW: 6.5, halfD: 5.5, y: 2.6, kind: 'peak', color: 0x52b788 },
+      { x: 18, z: 22, halfW: 11, halfD: 10, y: 1.2, kind: 'mesa', color: 0x4b7d53 },
+      { x: 18, z: 24, halfW: 6.5, halfD: 5.5, y: 2.6, kind: 'peak', color: 0x52b788 },
+      // Sunken cenote Summon Altar
+      { x: 0, z: 0, halfW: 9, halfD: 9, y: 0.55, kind: 'altar', color: 0x76c893 },
+    ],
+    movingPlatforms: [
+      { id: 'jade-lift-w', x: -16, z: 0, w: 7.5, d: 5.5, y: 0.65, axis: 'z', range: 10, speed: 0.55, phase: 0, color: 0x52b788 },
+      { id: 'jade-lift-e', x: 16, z: 0, w: 7.5, d: 5.5, y: 0.65, axis: 'z', range: 10, speed: 0.55, phase: Math.PI, color: 0x52b788 },
+    ],
+    timedGates: [],
+    altar: { x: 0, z: 0, radius: 7.8 },
+    obstacles: [
+      { id: 'gb-ju-bw1', x: -27, z: -22, halfW: 1.1, halfD: 7, kind: 'wall' },
+      { id: 'gb-ju-rw1', x: 27, z: 22, halfW: 1.1, halfD: 7, kind: 'wall' },
+    ],
+  }),
+
+  // 11. ECLIPSE SANCTUM (Twilight) — Crescent Spire Citadels & Phasing Shadow Gates! (2.6x linear = ~6.8x area!)
+  twilight: buildScaledGraybox({
+    id: 'twilight',
+    name: 'Eclipse Sanctum',
+    orientation: 'Crescent Void Ring',
+    gimmickName: 'Phasing Shadow Barriers',
+    linearScale: 2.6,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -34, centerZ: 0,
+        spawnX: -34, spawnZ: 0,
+        throneX: -40, throneZ: 0, throneY: 2.0,
+        dungeonX: -30, dungeonZ: -9, dungeonY: 1.6, // Side-wing moonlit balcony!
+        courtyardX: -34, courtyardZ: 0,
+        walls: [
+          { x: -42, z: 0, w: 2.2, h: 7.0, d: 20, y: 0.6 },
+          { x: -34, z: -12, w: 14, h: 5.6, d: 2, y: 0.6 },
+        ],
+        color: 0x4c4182,
+        trimColor: 0x00bbf9,
+      },
+      red: {
+        team: 'red',
+        centerX: 34, centerZ: 0,
+        spawnX: 34, spawnZ: 0,
+        throneX: 40, throneZ: 0, throneY: 2.0,
+        dungeonX: 30, dungeonZ: 9, dungeonY: 1.6,
+        courtyardX: 34, courtyardZ: 0,
+        walls: [
+          { x: 42, z: 0, w: 2.2, h: 7.0, d: 20, y: 0.6 },
+          { x: 34, z: 12, w: 14, h: 5.6, d: 2, y: 0.6 },
+        ],
+        color: 0x4c4182,
+        trimColor: 0xf15bb5,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 20, halfD: 20, y: 0.04, kind: 'water', color: 0x7b2cbf },
+      { x: 0, z: 0, halfW: 9.5, halfD: 9.5, y: 1.3, kind: 'altar', color: 0x6257a8 },
+      { x: 0, z: -16, halfW: 22, halfD: 4.5, y: 0.85, kind: 'bridge', color: 0x8a8199 },
+      { x: 0, z: 16, halfW: 22, halfD: 4.5, y: 0.85, kind: 'bridge', color: 0x8a8199 },
+    ],
+    movingPlatforms: [],
+    timedGates: [
+      { id: 'shadow-n', x: 0, z: -16, w: 2.0, d: 9.0, h: 4.6, periodSec: 16, color: 0xc77dff },
+      { id: 'shadow-s', x: 0, z: 16, w: 2.0, d: 9.0, h: 4.6, periodSec: 16, color: 0xe0aaff },
+    ],
+    altar: { x: 0, z: 0, radius: 8.2 },
+    obstacles: [
+      { id: 'gb-tw-bw1', x: -42, z: 0, halfW: 1.2, halfD: 10, kind: 'wall' },
+      { id: 'gb-tw-rw1', x: 42, z: 0, halfW: 1.2, halfD: 10, kind: 'wall' },
+    ],
+  }),
+
+  // 12. AETHER ARCHIPELAGO (Cloud) — Open Marble Sky-Islands with 3 Drifting Cloud Ferries! (2.9x linear = ~8.4x area!)
+  cloud: buildScaledGraybox({
+    id: 'cloud',
+    name: 'Aether Archipelago',
+    orientation: 'Tri-Island Sky Plateaus',
+    gimmickName: 'Drifting Cloud Sky-Ferries',
+    linearScale: 2.9,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -34, centerZ: -6,
+        spawnX: -34, spawnZ: -6,
+        throneX: -39, throneZ: -6, throneY: 2.8,
+        dungeonX: -28, dungeonZ: -6, dungeonY: 2.2, // High open belvedere!
+        courtyardX: -34, courtyardZ: -6,
+        walls: [
+          { x: -41, z: -6, w: 1.8, h: 4.8, d: 14, y: 1.8 },
+        ],
+        color: 0xffffff,
+        trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red',
+        centerX: 34, centerZ: 6,
+        spawnX: 34, spawnZ: 6,
+        throneX: 39, throneZ: 6, throneY: 2.8,
+        dungeonX: 28, dungeonZ: 6, dungeonY: 2.2,
+        courtyardX: 34, courtyardZ: 6,
+        walls: [
+          { x: 41, z: 6, w: 1.8, h: 4.8, d: 14, y: 1.8 },
+        ],
+        color: 0xffffff,
+        trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 44, halfD: 30, y: 0.04, kind: 'water', color: 0x66b3ff },
+      { x: -34, z: -6, halfW: 11, halfD: 11, y: 1.8, kind: 'mesa', color: 0xeef7ff },
+      { x: 34, z: 6, halfW: 11, halfD: 11, y: 1.8, kind: 'mesa', color: 0xeef7ff },
+      // Elevated Sun-Dial Summon Island
+      { x: 0, z: 0, halfW: 10, halfD: 10, y: 2.4, kind: 'altar', color: 0xffdf99 },
+      { x: 0, z: -20, halfW: 8, halfD: 6, y: 1.4, kind: 'mesa', color: 0xdceeff },
+      { x: 0, z: 20, halfW: 8, halfD: 6, y: 1.4, kind: 'mesa', color: 0xdceeff },
+    ],
+    movingPlatforms: [
+      { id: 'sky-ferry-mid-w', x: -17, z: -3, w: 8, d: 6, y: 1.8, axis: 'x', range: 9, speed: 0.58, phase: 0, color: 0xffdf99 },
+      { id: 'sky-ferry-mid-e', x: 17, z: 3, w: 8, d: 6, y: 1.8, axis: 'x', range: 9, speed: 0.58, phase: Math.PI, color: 0xffdf99 },
+      { id: 'sky-ferry-ns', x: 0, z: 0, w: 6.5, d: 6.5, y: 1.5, axis: 'z', range: 16, speed: 0.45, phase: 1.5, color: 0xffffff },
+    ],
+    timedGates: [],
+    altar: { x: 0, z: 0, radius: 8.5 },
+    obstacles: [],
+  }),
+
+  // 13. SPORE HOLLOW (Mushroom) — Cloverleaf Toadstool Domes & Pulsing Mycelium Barriers! (2.5x linear = ~6.3x area!)
+  mushroom: buildScaledGraybox({
+    id: 'mushroom',
+    name: 'Spore Hollow',
+    orientation: 'Cloverleaf Cap Network',
+    gimmickName: 'Pulsing Mycelium Barriers',
+    linearScale: 2.5,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -30, centerZ: 0,
+        spawnX: -30, spawnZ: 0,
+        throneX: -36, throneZ: 0, throneY: 1.4,
+        dungeonX: -24, dungeonZ: 0, dungeonY: 0.2, // Sunken hollow cap pit!
+        courtyardX: -30, courtyardZ: 0,
+        walls: [
+          { x: -38, z: -6, w: 2, h: 5.0, d: 10, y: 0.5 },
+          { x: -38, z: 6, w: 2, h: 5.0, d: 10, y: 0.5 },
+        ],
+        color: 0xff5d8f,
+        trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red',
+        centerX: 30, centerZ: 0,
+        spawnX: 30, spawnZ: 0,
+        throneX: 36, throneZ: 0, throneY: 1.4,
+        dungeonX: 24, dungeonZ: 0, dungeonY: 0.2,
+        courtyardX: 30, courtyardZ: 0,
+        walls: [
+          { x: 38, z: -6, w: 2, h: 5.0, d: 10, y: 0.5 },
+          { x: 38, z: 6, w: 2, h: 5.0, d: 10, y: 0.5 },
+        ],
+        color: 0xff5d8f,
+        trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: -12, halfW: 10, halfD: 9, y: 0.7, kind: 'altar', color: 0xc77dff },
+      { x: 0, z: 12, halfW: 10, halfD: 9, y: 0.7, kind: 'mesa', color: 0x67c4a5 },
+      { x: -16, z: -12, halfW: 7, halfD: 4, y: 0.5, kind: 'bridge', color: 0xd8c3d8 },
+      { x: 16, z: -12, halfW: 7, halfD: 4, y: 0.5, kind: 'bridge', color: 0xd8c3d8 },
+      { x: -16, z: 12, halfW: 7, halfD: 4, y: 0.5, kind: 'bridge', color: 0xd8c3d8 },
+      { x: 16, z: 12, halfW: 7, halfD: 4, y: 0.5, kind: 'bridge', color: 0xd8c3d8 },
+    ],
+    movingPlatforms: [],
+    timedGates: [
+      { id: 'spore-gate-w', x: -14, z: 0, w: 2.0, d: 9.0, h: 4.5, periodSec: 17, color: 0x80ffdb },
+      { id: 'spore-gate-e', x: 14, z: 0, w: 2.0, d: 9.0, h: 4.5, periodSec: 17, color: 0xff5d8f },
+    ],
+    altar: { x: 0, z: -12, radius: 8.0 },
+    obstacles: [
+      { id: 'gb-mu-bw1', x: -38, z: -6, halfW: 1.1, halfD: 5, kind: 'wall' },
+      { id: 'gb-mu-rw1', x: 38, z: -6, halfW: 1.1, halfD: 5, kind: 'wall' },
+    ],
+  }),
+
+  // 14. ARES CRATER (Mars) — Pressurized Colony Bunkers with Maglev Trams & Airlock Gates! (3.0x linear = ~9.0x area!)
+  mars: buildScaledGraybox({
+    id: 'mars',
+    name: 'Ares Crater',
+    orientation: 'NW ↔ SE Crater Colony',
+    gimmickName: 'Maglev Trams & Airlock Gates',
+    linearScale: 3.0,
+    castles: {
+      blue: {
+        team: 'blue',
+        centerX: -34, centerZ: -16,
+        spawnX: -34, spawnZ: -16,
+        throneX: -40, throneZ: -20, throneY: 2.0,
+        dungeonX: -27, dungeonZ: -12, dungeonY: 0.9, // Exposed rover-bay flank!
+        courtyardX: -34, courtyardZ: -16,
+        walls: [
+          { x: -42, z: -16, w: 2.2, h: 6.4, d: 18, y: 0.8 },
+          { x: -34, z: -25, w: 18, h: 6.0, d: 2.2, y: 0.8 },
+        ],
+        color: 0x7a6f75,
+        trimColor: 0x4cc9f0,
+      },
+      red: {
+        team: 'red',
+        centerX: 34, centerZ: 16,
+        spawnX: 34, spawnZ: 16,
+        throneX: 40, throneZ: 20, throneY: 2.0,
+        dungeonX: 27, dungeonZ: 12, dungeonY: 0.9,
+        courtyardX: 34, courtyardZ: 16,
+        walls: [
+          { x: 42, z: 16, w: 2.2, h: 6.4, d: 18, y: 0.8 },
+          { x: 34, z: 25, w: 18, h: 6.0, d: 2.2, y: 0.8 },
+        ],
+        color: 0x7a6f75,
+        trimColor: 0xf72585,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 24, halfD: 12, y: 0.04, kind: 'water', color: 0x4cc9f0 },
+      { x: -34, z: -16, halfW: 11, halfD: 11, y: 0.8, kind: 'mesa', color: 0xa85234 },
+      { x: 34, z: 16, halfW: 11, halfD: 11, y: 0.8, kind: 'mesa', color: 0xa85234 },
+      // Giant UFO crater landing pad!
+      { x: 0, z: 0, halfW: 11, halfD: 11, y: 0.95, kind: 'altar', color: 0x6c757d },
+      { x: -16, z: 14, halfW: 7, halfD: 6, y: 2.2, kind: 'mesa', color: 0xc96a47 },
+      { x: 16, z: -14, halfW: 7, halfD: 6, y: 2.2, kind: 'mesa', color: 0xc96a47 },
+    ],
+    movingPlatforms: [
+      { id: 'maglev-n', x: -10, z: -12, w: 9, d: 5, y: 0.8, axis: 'x', range: 14, speed: 0.72, phase: 0, color: 0x4cc9f0 },
+      { id: 'maglev-s', x: 10, z: 12, w: 9, d: 5, y: 0.8, axis: 'x', range: 14, speed: 0.72, phase: Math.PI, color: 0xf72585 },
+    ],
+    timedGates: [
+      { id: 'airlock-w', x: -14, z: 0, w: 2.0, d: 8.5, h: 4.8, periodSec: 20, color: 0x4cc9f0 },
+      { id: 'airlock-e', x: 14, z: 0, w: 2.0, d: 8.5, h: 4.8, periodSec: 20, color: 0xf72585 },
+    ],
+    altar: { x: 0, z: 0, radius: 9.5 },
+    obstacles: [
+      { id: 'gb-ma-bw1', x: -42, z: -16, halfW: 1.2, halfD: 9, kind: 'wall' },
+      { id: 'gb-ma-rw1', x: 42, z: 16, halfW: 1.2, halfD: 9, kind: 'wall' },
+    ],
   }),
 };
 

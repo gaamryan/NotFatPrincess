@@ -100,7 +100,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Falling cherry blossoms over a peaceful spring valley.',
   },
   swamp: {
-    id: 'swamp', name: 'Mossy Bayou', emoji: '🐸',
+    id: 'swamp', name: 'Sunken Causeway', emoji: '🐸',
     skyColor: 0x7aa39d, fogColor: 0x8cb5ad,
     groundBase: '#5d8a55', groundPatches: ['#6a9960', '#4f7a48', '#568250', '#77a86b'],
     bladeDark: '#3c6137', bladeLight: '#8ab87f', roadColor: 0x8c7b5c,
@@ -112,7 +112,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Mystic misty bayou dotted with glowing spores.',
   },
   autumn: {
-    id: 'autumn', name: 'Amber Woods', emoji: '🍁',
+    id: 'autumn', name: 'Harvest Keep', emoji: '🍁',
     skyColor: 0xffd2a6, fogColor: 0xffe0bd,
     groundBase: '#8fba4f', groundPatches: ['#a6c75d', '#d98a3b', '#9bbd55', '#e3a552'],
     bladeDark: '#698f32', bladeLight: '#f0b65b', roadColor: 0xc99c6b,
@@ -124,7 +124,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Vibrant crimson and golden harvest foliage!',
   },
   jungle: {
-    id: 'jungle', name: 'Emerald Ruins', emoji: '🌴',
+    id: 'jungle', name: 'Ziggurat Gorge', emoji: '🌴',
     skyColor: 0x6dd5fa, fogColor: 0x9be7ff,
     groundBase: '#38a350', groundPatches: ['#42b55c', '#2d8c42', '#34994a', '#52c76b'],
     bladeDark: '#217033', bladeLight: '#6ee084', roadColor: 0xc2b280,
@@ -136,7 +136,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Lush rainforest temples with jade river crossings.',
   },
   twilight: {
-    id: 'twilight', name: 'Twilight Hollow', emoji: '🌙',
+    id: 'twilight', name: 'Eclipse Sanctum', emoji: '🌙',
     skyColor: 0x483d8b, fogColor: 0x6257a8,
     groundBase: '#4f5d75', groundPatches: ['#5c6b87', '#435066', '#677494', '#505c78'],
     bladeDark: '#364156', bladeLight: '#8e9aaf', roadColor: 0x8a8199,
@@ -172,7 +172,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'High-stakes volcanic fortress over blazing lava!',
   },
   cloud: {
-    id: 'cloud', name: 'Sky Citadel', emoji: '☁️',
+    id: 'cloud', name: 'Aether Archipelago', emoji: '☁️',
     skyColor: 0xa0d8ff, fogColor: 0xdbf0ff,
     groundBase: '#eef7ff', groundPatches: ['#ffffff', '#dceeff', '#e6f2ff', '#f7fbff'],
     bladeDark: '#b8d7f2', bladeLight: '#ffffff', roadColor: 0xffdf99,
@@ -184,7 +184,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Bright marble-and-gold floating kingdom in the clouds!',
   },
   mushroom: {
-    id: 'mushroom', name: 'Fungal Glade', emoji: '🍄',
+    id: 'mushroom', name: 'Spore Hollow', emoji: '🍄',
     skyColor: 0x52b69a, fogColor: 0x76c893,
     groundBase: '#4da688', groundPatches: ['#5cb899', '#419176', '#67c4a5', '#52ad8e'],
     bladeDark: '#2e6e58', bladeLight: '#9ef0d2', roadColor: 0xd8c3d8,
@@ -220,7 +220,7 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     description: 'Future sci-fi citadel with plasma river & UFO summons!',
   },
   mars: {
-    id: 'mars', name: 'Starbase Mars', emoji: '🚀',
+    id: 'mars', name: 'Ares Crater', emoji: '🚀',
     skyColor: 0xc46b4b, fogColor: 0xd9805d,
     groundBase: '#b85d3d', groundPatches: ['#c96a47', '#9e4c30', '#d17552', '#a85234'],
     bladeDark: '#7d3922', bladeLight: '#e8956f', roadColor: 0x7a6f75,
