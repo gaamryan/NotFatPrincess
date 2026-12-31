@@ -160,3 +160,10 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - `coast` (*Frost, Coral, Royal, Autumn*) — **wide central frozen/sandy land-bridge** with coastal coves (*Frost Island* style!).
 - **Working Paired Warp Teleporter Pads (`W`) (`src/engine/world.ts`, `src/game/simulation.ts`)**: Diagonal glowing warp pads on all 14 non-classic maps teleport players across flanks with burst VFX, dash whoosh SFX, and `"WARP!! 🌀"` speech bubbles!
 - **Layout-Accurate Map Preview Card (`src/ui/hud.ts`)**: Shows each map's true layout archetype (islands, mesas, spires, coast, or classic), `W` warp markers, outpost towers, and size badge!
+
+## Iteration 17 — Custom Level Blueprints (4.8×–6.8× Area, Extra Catapults, Warps, Springs, Flags & Mounts)
+- **Per-Map Blueprints (`src/game/levelBlueprints.ts`, `src/game/state.ts`)**:
+  - Classic *Meadow River* stays compact (`1.0×`).
+  - 10 large multi-zone maps scale to **`2.2×` (~4.8× area)** with **8 Outpost Flags**, **4 Catapults**, **12 Mounts**, and **8 Warps**.
+  - 4 Grand maps (*Obsidian Caldera, Neon Cyberia, Starbase Mars, Twilight Hollow*) scale to **`2.6×` (~6.8× area)** with **10 Outpost Flags**, **6 Catapults**, **12 Mounts**, **8 Warps**, and **4 Jump Springs**!
+- **Live Blueprint Stats on Map Preview (`src/ui/hud.ts`)**: Title screen preview now displays exact area multiplier, Flag count, Mount count, Catapult count, and Warp count for every selected map.

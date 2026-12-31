@@ -324,8 +324,8 @@ function resetMatch(startImmediately: boolean): void {
   mountMeshes.clear();
   scene.remove(world.group);
 
-  const initScale = selectedMapId === 'meadow' ? 1.0 : 2.0;
-  state = createInitialMatchState(initScale);
+  const initScale = selectedMapId === 'meadow' ? 1.0 : 2.2;
+  state = createInitialMatchState(initScale, selectedMapId);
   state.mapId = selectedMapId;
   if (selectedMapId === 'cyber' || selectedMapId === 'mars') {
     state.mounts.forEach((m) => (m.kind = 'hoverbike'));

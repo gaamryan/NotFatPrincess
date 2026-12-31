@@ -23,7 +23,12 @@ import {
   Unit,
 } from '../types';
 
-export function createInitialMatchState(mapScale = 1.0): MatchState {
+import { MapId } from '../maps';
+import { getLevelBlueprint } from './levelBlueprints';
+
+export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow'): MatchState {
+  const bp = getLevelBlueprint(mapId);
+  mapScale = bp.scale;
   let nextId = 1;
 
   const makeHatLevels = (): Record<HatClass, 1 | 2> => ({
@@ -299,7 +304,32 @@ export function createInitialMatchState(mapScale = 1.0): MatchState {
     },
   ];
 
-  // 4 Captureable Outpost Flags (forward spawn points & map control!)
+  if (bp.extraCatapults.length > 0) {
+    bp.extraCatapults.forEach((c, idx) => {
+      structures.push({
+        id: `catapult-extra-${idx}`,
+        kind: 'catapult',
+        team: c.team,
+        x: c.x,
+        z: c.z,
+        width: 3.6,
+        depth: 2.8,
+        hp: c.built ? 240 : 0,
+        maxHp: 240,
+        built: c.built,
+        buildProgress: c.built ? 1 : 0,
+        woodCost: 6,
+        oreCost: 5,
+        cooldown: 0,
+        shakeTimer: 0,
+        hitFlash: 0,
+        targetX: c.team === 'blue' ? 24 : -24,
+        targetZ: 0,
+      });
+    });
+  }
+
+  // Captureable Outpost Flags (4 classic, 8–10 on custom larger blueprints!)
   const outposts: Outpost[] = [
     {
       id: 'outpost-north',
@@ -346,14 +376,20 @@ export function createInitialMatchState(mapScale = 1.0): MatchState {
       bannerHeight: 0.9,
     },
   ];
-  if (mapScale > 1.2) {
-    // 4 additional flank & riverbank outpost flags on larger maps (8 flags total!)
-    outposts.push(
-      { id: 'outpost-nw', name: 'NW Camp', x: -16.5, z: -22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
-      { id: 'outpost-sw', name: 'SW Camp', x: -16.5, z: 22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
-      { id: 'outpost-ne', name: 'NE Camp', x: 16.5, z: -22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 },
-      { id: 'outpost-se', name: 'SE Camp', x: 16.5, z: 22.5, radius: 3.1, owner: 'neutral', captureValue: 0, contesting: false, bannerHeight: 0.25 }
-    );
+  if (bp.extraOutposts.length > 0) {
+    bp.extraOutposts.forEach((op, idx) => {
+      outposts.push({
+        id: `outpost-extra-${idx}`,
+        name: op.name,
+        x: op.x,
+        z: op.z,
+        radius: op.radius,
+        owner: op.owner,
+        captureValue: op.owner === 'blue' ? 1 : op.owner === 'red' ? -1 : 0,
+        contesting: false,
+        bannerHeight: op.owner === 'neutral' ? 0.25 : 0.9,
+      });
+    });
   }
 
   // Cake spawners & initial slices!
@@ -583,7 +619,7 @@ export function createInitialMatchState(mapScale = 1.0): MatchState {
     paused: false,
     playerCombo: 0,
     playerComboTimer: 0,
-    mapId: 'meadow',
+    mapId,
     speechBubbles: [],
     powerUps: [
       { id: nextId++, kind: 'relic', x: 0, z: -6, bobPhase: 0.4 },
@@ -597,16 +633,15 @@ export function createInitialMatchState(mapScale = 1.0): MatchState {
       { id: nextId++, kind: 'boar', x: -21, z: -5.5, facing: Math.PI / 2, riderId: null, bobPhase: 1.4 },
       { id: nextId++, kind: 'pony', x: 21, z: 5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 2.1 },
       { id: nextId++, kind: 'llama', x: 21, z: -5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 0.7 },
-      ...(mapScale > 1.2
-        ? ([
-            { id: nextId++, kind: 'pony', x: -13, z: -20, facing: Math.PI / 2, riderId: null, bobPhase: 0.3 },
-            { id: nextId++, kind: 'llama', x: -13, z: 20, facing: Math.PI / 2, riderId: null, bobPhase: 1.1 },
-            { id: nextId++, kind: 'boar', x: 13, z: -20, facing: -Math.PI / 2, riderId: null, bobPhase: 2.0 },
-            { id: nextId++, kind: 'pony', x: 13, z: 20, facing: -Math.PI / 2, riderId: null, bobPhase: 2.8 },
-            { id: nextId++, kind: 'llama', x: -8, z: -13, facing: Math.PI / 2, riderId: null, bobPhase: 0.9 },
-            { id: nextId++, kind: 'boar', x: 8, z: 13, facing: -Math.PI / 2, riderId: null, bobPhase: 1.7 },
-          ] as const)
-        : []),
+      ...bp.extraMounts.map((em, idx) => ({
+        id: nextId++,
+        kind: em.kind,
+        x: em.x,
+        z: em.z,
+        facing: em.x < 0 ? Math.PI / 2 : -Math.PI / 2,
+        riderId: null,
+        bobPhase: idx * 0.7,
+      })),
     ],
     powerUpTimer: mapScale > 1.2 ? 6.5 : 9,
     mapScale,

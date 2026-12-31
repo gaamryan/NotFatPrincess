@@ -11,6 +11,7 @@ import { CLASS_ABILITY_INFO } from '../game/dialogue';
 import { MAP_ORDER, MAP_THEMES, MapId, getMapLayout } from '../maps';
 import { LocalPlayerConfig } from '../game/multiplayer';
 import { SettingsState } from '../game/settings';
+import { getLevelBlueprint } from '../game/levelBlueprints';
 
 export interface HudCallbacks {
   onStart: () => void;
@@ -126,10 +127,13 @@ export class HudUI {
             <div class="toon-card preview-card">
               <h4>
                 <span>${MAP_THEMES[this.activeMap].emoji} ${MAP_THEMES[this.activeMap].name}</span>
-                <span class="mini-pill active">${this.activeMap === 'meadow' ? 'CLASSIC' : getMapLayout(this.activeMap).toUpperCase()} • ${this.activeMap === 'meadow' ? '1×' : '4×'}</span>
+                <span class="mini-pill active">${this.activeMap === 'meadow' ? 'CLASSIC 1×' : `${getMapLayout(this.activeMap).toUpperCase()} • ${(getLevelBlueprint(this.activeMap).scale ** 2).toFixed(1)}×`}</span>
               </h4>
               <canvas id="title-minimap" width="220" height="76"></canvas>
-              <div style="font-weight:800;color:#6c4d52">${this.activeMap === 'meadow' ? '4 Flags • 4 Mounts • 26 Nodes' : '8 Flags • 10 Mounts • 34 Nodes • Jump Pads'}</div>
+              <div style="font-weight:800;color:#6c4d52">${(() => {
+                const bp = getLevelBlueprint(this.activeMap);
+                return `${4 + bp.extraOutposts.length} Flags • ${4 + bp.extraMounts.length} Mounts • ${2 + bp.extraCatapults.length} Catapults • ${bp.warps.length * 2} Warps`;
+              })()}</div>
             </div>
             ${(() => {
               const p1 = this.localPlayers[0];
