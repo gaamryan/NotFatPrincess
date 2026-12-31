@@ -199,3 +199,12 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - **Pagoda Spiral (`sakura`)**: **Opposite-corner SW ↔ NE** open tiered courtyard fortresses, **exposed side-wing pavilion princess**, and **3-tier concentric circular Shrine Peak** dead center!
   - **Caldera Crucible (`volcano`)**: **Tri-lane volcanic crater** with triangular armored bastions, **central suspended cage princess (`y = 4.0`)**, giant crater Summon Altar, and **Moving Basalt Ferry Platforms** drifting continuously across the lava chasm!
 - **Real 3D Elevation & True Minimap Footprints (`src/game/simulation.ts`, `src/ui/hud.ts`)**: Units physically step onto mesas/balconies/peaks, and the title minimap plots each map's **exact rotated/diagonal/corner castle positions**!
+
+## Iteration 22 — True Coordinate Scaling (4.0× to 9.6× Playable Area!)
+- **Added `buildScaledGraybox()` (`src/game/grayboxMaps.ts`)**: Physically multiplies every castle, wall, throne, dungeon, elevation zone, moving ferry range, timed floodgate, summon altar, and resource node outward:
+  - *Meadow River*: `1.0×` classic (`96 × 64`)
+  - *Sakura Blossom (Pagoda Spiral)*: **`2.0×` linear → `4.0×` playable area!** (`192 × 128`)
+  - *Frostfang Pass (Glacier Lock)*: **`2.3×` linear → `5.3×` playable area!** (`220 × 147`)
+  - *Sunset Canyon (Twin-Mesa Rift)*: **`2.6×` linear → `6.8×` playable area!** (`250 × 166`)
+  - *Obsidian Caldera (Caldera Crucible)*: **`3.1×` linear → `9.6×` playable area!** (`298 × 198`)
+- **Minimap Projection Scaled (`src/ui/hud.ts`)**: In-game minimap now scales cleanly to match each level's true `mapScale`!

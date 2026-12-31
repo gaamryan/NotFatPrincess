@@ -30,7 +30,7 @@ import { GRAYBOX_MAPS, isGrayboxMap } from './grayboxMaps';
 export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow'): MatchState {
   const bp = getLevelBlueprint(mapId);
   const gb = isGrayboxMap(mapId) ? GRAYBOX_MAPS[mapId] : null;
-  mapScale = bp.scale;
+  mapScale = gb ? gb.linearScale : bp.scale;
   let nextId = 1;
 
   const makeHatLevels = (): Record<HatClass, 1 | 2> => ({
@@ -81,28 +81,28 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
       radius: 1.65,
     });
   };
+  const ns = gb ? gb.linearScale : 1.0;
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'b' : 'r';
-    // Home wood groves
-    addNode(`wood-${side}-1`, 'wood', s * 21, -24);
-    addNode(`wood-${side}-2`, 'wood', s * 16, -22);
-    addNode(`wood-${side}-3`, 'wood', s * 21, 24);
-    addNode(`wood-${side}-4`, 'wood', s * 16, 22);
-    addNode(`wood-${side}-5`, 'wood', s * 12, -8);
-    addNode(`wood-${side}-6`, 'wood', s * 10, 26);
-    addNode(`wood-${side}-7`, 'wood', s * 10, -27);
+    // Home wood groves (scaled outward across massive Graybox arenas!)
+    addNode(`wood-${side}-1`, 'wood', s * 21 * ns, -24 * ns);
+    addNode(`wood-${side}-2`, 'wood', s * 16 * ns, -22 * ns);
+    addNode(`wood-${side}-3`, 'wood', s * 21 * ns, 24 * ns);
+    addNode(`wood-${side}-4`, 'wood', s * 16 * ns, 22 * ns);
+    addNode(`wood-${side}-5`, 'wood', s * 12 * ns, -8 * ns);
+    addNode(`wood-${side}-6`, 'wood', s * 10 * ns, 26 * ns);
+    addNode(`wood-${side}-7`, 'wood', s * 10 * ns, -27 * ns);
     // Home & river ore veins
-    addNode(`ore-${side}-1`, 'ore', s * 20, -14);
-    addNode(`ore-${side}-2`, 'ore', s * 14, 11);
-    addNode(`ore-${side}-3`, 'ore', s * 19, 14);
-    addNode(`ore-${side}-4`, 'ore', s * 24, -27);
-    addNode(`ore-${side}-5`, 'ore', s * 24, 27);
+    addNode(`ore-${side}-1`, 'ore', s * 20 * ns, -14 * ns);
+    addNode(`ore-${side}-2`, 'ore', s * 14 * ns, 11 * ns);
+    addNode(`ore-${side}-3`, 'ore', s * 19 * ns, 14 * ns);
+    addNode(`ore-${side}-4`, 'ore', s * 24 * ns, -27 * ns);
+    addNode(`ore-${side}-5`, 'ore', s * 24 * ns, 27 * ns);
     if (mapScale > 1.2) {
-      // Extra outer economy groves & crystal veins for bigger multi-zone maps!
-      addNode(`wood-${side}-8`, 'wood', s * 25, -9);
-      addNode(`wood-${side}-9`, 'wood', s * 25, 9);
-      addNode(`ore-${side}-6`, 'ore', s * 11, -18);
-      addNode(`ore-${side}-7`, 'ore', s * 11, 18);
+      addNode(`wood-${side}-8`, 'wood', s * 25 * ns, -9 * ns);
+      addNode(`wood-${side}-9`, 'wood', s * 25 * ns, 9 * ns);
+      addNode(`ore-${side}-6`, 'ore', s * 11 * ns, -18 * ns);
+      addNode(`ore-${side}-7`, 'ore', s * 11 * ns, 18 * ns);
     }
   }
 

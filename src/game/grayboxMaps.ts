@@ -62,6 +62,7 @@ export interface GrayboxMapDef {
   name: string;
   orientation: string;
   gimmickName: string;
+  linearScale: number;
   castles: Record<Team, GrayboxCastleSpec>;
   zones: GrayboxZone[];
   movingPlatforms: MovingPlatformSpec[];
@@ -70,17 +71,53 @@ export interface GrayboxMapDef {
   obstacles: RectObstacle[];
 }
 
+function buildScaledGraybox(def: GrayboxMapDef): GrayboxMapDef {
+  const s = def.linearScale;
+  if (s === 1) return def;
+  const scaleCastle = (c: GrayboxCastleSpec): GrayboxCastleSpec => ({
+    ...c,
+    centerX: c.centerX * s,
+    centerZ: c.centerZ * s,
+    spawnX: c.spawnX * s,
+    spawnZ: c.spawnZ * s,
+    throneX: c.throneX * s,
+    throneZ: c.throneZ * s,
+    dungeonX: c.dungeonX * s,
+    dungeonZ: c.dungeonZ * s,
+    courtyardX: c.courtyardX * s,
+    courtyardZ: c.courtyardZ * s,
+    walls: c.walls.map((w) => ({ ...w, x: w.x * s, z: w.z * s, w: w.w * s, d: w.d * s })),
+  });
+  return {
+    ...def,
+    castles: { blue: scaleCastle(def.castles.blue), red: scaleCastle(def.castles.red) },
+    zones: def.zones.map((z) => ({ ...z, x: z.x * s, z: z.z * s, halfW: z.halfW * s, halfD: z.halfD * s })),
+    movingPlatforms: def.movingPlatforms.map((m) => ({
+      ...m,
+      x: m.x * s,
+      z: m.z * s,
+      w: m.w * Math.min(1.6, s * 0.7),
+      d: m.d * Math.min(1.6, s * 0.7),
+      range: m.range * s,
+    })),
+    timedGates: def.timedGates.map((g) => ({ ...g, x: g.x * s, z: g.z * s, w: g.w * s, d: g.d })),
+    altar: { x: def.altar.x * s, z: def.altar.z * s, radius: def.altar.radius * Math.min(1.8, s * 0.75) },
+    obstacles: def.obstacles.map((o) => ({ ...o, x: o.x * s, z: o.z * s, halfW: o.halfW * s, halfD: o.halfD * s })),
+  };
+}
+
 export function isGrayboxMap(id: MapId): id is GrayboxMapId {
   return id === 'canyon' || id === 'frost' || id === 'sakura' || id === 'volcano';
 }
 
 export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
-  // 1. TWIN-MESA RIFT — Diagonal NW <-> SE Split-Tower Cliff Keeps!
-  canyon: {
+  // 1. TWIN-MESA RIFT — Diagonal NW <-> SE Split-Tower Cliff Keeps! (2.6x linear = ~6.8x area!)
+  canyon: buildScaledGraybox({
     id: 'canyon',
     name: 'Twin-Mesa Rift',
     orientation: 'NW ↔ SE Diagonal',
     gimmickName: 'Destructible Shortcut Walls',
+    linearScale: 2.6,
     castles: {
       blue: {
         team: 'blue',
@@ -137,14 +174,15 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
       { id: 'gb-c-rw1', x: 41, z: 20, halfW: 1.1, halfD: 9, kind: 'wall' },
       { id: 'gb-c-rw2', x: 32, z: 29, halfW: 9, halfD: 1.1, kind: 'wall' },
     ],
-  },
+  }),
 
-  // 2. GLACIER LOCK — 90° Rotated NORTH vs SOUTH Sunken Harbor Bunkers!
-  frost: {
+  // 2. GLACIER LOCK — 90° Rotated NORTH vs SOUTH Sunken Harbor Bunkers! (2.3x linear = ~5.3x area!)
+  frost: buildScaledGraybox({
     id: 'frost',
     name: 'Glacier Lock',
     orientation: 'NORTH ↔ SOUTH',
     gimmickName: 'Timed Ice Floodgates',
+    linearScale: 2.3,
     castles: {
       blue: {
         team: 'blue',
@@ -205,14 +243,15 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
       { id: 'gb-f-rw2', x: -17, z: 25, halfW: 1.1, halfD: 6.5, kind: 'wall' },
       { id: 'gb-f-rw3', x: 17, z: 25, halfW: 1.1, halfD: 6.5, kind: 'wall' },
     ],
-  },
+  }),
 
-  // 3. PAGODA SPIRAL — Opposite-Corner SW <-> NE Open Tiered Courtyard Fortresses!
-  sakura: {
+  // 3. PAGODA SPIRAL — Opposite-Corner SW <-> NE Open Tiered Courtyard Fortresses! (2.0x linear = 4.0x area!)
+  sakura: buildScaledGraybox({
     id: 'sakura',
     name: 'Pagoda Spiral',
     orientation: 'SW ↔ NE Concentric Ring',
     gimmickName: 'Elevated Shrine Spiral Peak',
+    linearScale: 2.0,
     castles: {
       blue: {
         team: 'blue',
@@ -257,14 +296,15 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
     timedGates: [],
     altar: { x: 0, z: 0, radius: 7.0 },
     obstacles: [],
-  },
+  }),
 
-  // 4. CALDERA CRUCIBLE — Tri-Lane Volcanic Crater with MOVING Basalt Ferry Platforms!
-  volcano: {
+  // 4. CALDERA CRUCIBLE — Tri-Lane Volcanic Crater with MOVING Basalt Ferry Platforms! (3.1x linear = ~9.6x area!)
+  volcano: buildScaledGraybox({
     id: 'volcano',
     name: 'Caldera Crucible',
     orientation: 'Tri-Lane Crater Basin',
     gimmickName: 'Moving Basalt Ferry Platforms',
+    linearScale: 3.1,
     castles: {
       blue: {
         team: 'blue',
@@ -321,7 +361,7 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
       { id: 'gb-v-rw2', x: 34, z: -12, halfW: 9, halfD: 1.2, kind: 'wall' },
       { id: 'gb-v-rw3', x: 34, z: 12, halfW: 9, halfD: 1.2, kind: 'wall' },
     ],
-  },
+  }),
 };
 
 export function getGrayboxElevation(id: MapId, x: number, z: number): number {

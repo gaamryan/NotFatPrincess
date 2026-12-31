@@ -671,10 +671,11 @@ export class HudUI {
     if (!ctx) return;
     const W = 210;
     const H = 138;
-    const tx = (x: number) => ((x + WORLD_HALF_W) / (WORLD_HALF_W * 2)) * W;
-    const tz = (z: number) => ((z + WORLD_HALF_D) / (WORLD_HALF_D * 2)) * H;
-
     const theme = MAP_THEMES[state.mapId] ?? MAP_THEMES.meadow;
+    const ms = state.mapScale || 1;
+    const tx = (x: number) => ((x + WORLD_HALF_W * ms) / (WORLD_HALF_W * 2 * ms)) * W;
+    const tz = (z: number) => ((z + WORLD_HALF_D * ms) / (WORLD_HALF_D * 2 * ms)) * H;
+
     ctx.fillStyle = theme.groundBase;
     ctx.fillRect(0, 0, W, H);
 
