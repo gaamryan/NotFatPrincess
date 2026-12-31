@@ -145,13 +145,18 @@ export class HudUI {
               const sp = CLASS_SPECS[cls];
               const ab = CLASS_ABILITY_INFO[cls];
               return `<div class="toon-card preview-card">
-                <h4>
-                  <span>${sp.icon} ${sp.name}</span>
-                  <span class="mini-pill">${sp.maxHp} HP</span>
-                </h4>
-                <div style="font-weight:800;color:#4a3525"><b>Lv.2:</b> ${sp.upgradeName}</div>
-                <div style="font-weight:800;color:#194d9e"><b>[F] ${ab.icon} ${ab.name}</b> (${ab.cooldown}s)</div>
-                <div style="font-size:11px;color:#6c4d52">${sp.description}</div>
+                <div style="display:flex;gap:10px;align-items:center">
+                  <img src="/art/portrait-${cls}.jpg" alt="${sp.name}" style="width:68px;height:68px;border-radius:14px;border:2.5px solid #261a1e;object-fit:cover;box-shadow:0 3px 0 #261a1e;flex-shrink:0" />
+                  <div style="flex:1;min-width:0">
+                    <h4>
+                      <span>${sp.icon} ${sp.name}</span>
+                      <span class="mini-pill">${sp.maxHp} HP</span>
+                    </h4>
+                    <div style="font-weight:800;color:#4a3525;margin-top:2px"><b>Lv.2:</b> ${sp.upgradeName}</div>
+                    <div style="font-weight:800;color:#194d9e"><b>[F] ${ab.icon} ${ab.name}</b> (${ab.cooldown}s)</div>
+                  </div>
+                </div>
+                <div style="font-size:11px;color:#6c4d52;margin-top:3px">${sp.description}</div>
               </div>`;
             })()}
           </div>
@@ -555,7 +560,17 @@ export class HudUI {
       const badge = this.root.querySelector('#p-badge') as HTMLElement | null;
       if (badge) badge.style.background = spec.cssColor;
       const icon = this.root.querySelector('#p-icon');
-      if (icon) icon.textContent = spec.icon;
+      if (icon) {
+        if (player.unitClass === 'villager') {
+          icon.textContent = spec.icon;
+        } else {
+          const wantSrc = `/art/portrait-${player.unitClass}.jpg`;
+          const curImg = icon.querySelector('img') as HTMLImageElement | null;
+          if (!curImg || curImg.getAttribute('src') !== wantSrc) {
+            icon.innerHTML = `<img src="${wantSrc}" alt="${spec.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px" />`;
+          }
+        }
+      }
       const star = this.root.querySelector('#p-star') as HTMLElement | null;
       if (star) star.style.display = player.hasUpgrade ? 'flex' : 'none';
       const name = this.root.querySelector('#p-name');
@@ -848,7 +863,7 @@ export class HudUI {
     this.root.innerHTML = `
       <div class="victory-overlay">
         <div class="toon-card victory-card">
-          <div style="font-size:52px">${won ? '👑🎉' : '🍰💔'}</div>
+          <img src="/art/hero-banner.jpg" alt="Royal Cake Rescue" style="width:100%;height:132px;object-fit:cover;border-radius:12px;border:3px solid #261a1e;box-shadow:0 4px 0 #261a1e" />
           <div class="victory-title" style="color:${won ? '#194d9e' : '#9e1b28'}">${won ? 'VICTORY!' : 'DEFEAT!'}</div>
           <div style="font-weight:800;font-size:15px">${won ? 'The Blue Princess reclaimed her throne!' : 'The Red Team held the throne for 30 seconds!'}</div>
           <div class="stats-grid">

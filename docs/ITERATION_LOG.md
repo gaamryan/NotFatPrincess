@@ -235,3 +235,9 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Fixed Melee Swing Direction (`src/main.ts`)**: Reversed weapon rotation sign so Warriors, Workers, Mages, and Priests now wind up behind (`-1.95`) and **slam violently FORWARD (`+1.45`)** with exaggerated anticipation → impact snap → follow-through → recovery!
 - **Clearer Castle Gates (`src/engine/world.ts`)**: Added golden double-door knock rings and a bright glowing green **status lantern** above every gatehouse!
 - **Funnier Chop/Mine SFX & Effects (`src/engine/audio.ts`, `src/game/combat.ts`)**: Added double woody *THWACK-CRACK!* + falling **`treeTimber()`** whistle + comic smoke puff on felling trees, and ringing *TING-DING!* + **`oreJackpot()`** trill + crystal starburst on mining ore!
+
+## Iteration 27 — Custom Generated Chibi Anime Cel-Shaded Key Art & Class Portraits
+- **Generated 6 Bespoke Chibi Artworks (`public/art/`)**:
+  - `hero-banner.jpg` — 16:9 storybook Blue vs. Red chibi squad clash over a frosted strawberry cake with cheering plump princesses!
+  - `portrait-warrior.jpg`, `portrait-ranger.jpg`, `portrait-mage.jpg`, `portrait-priest.jpg`, `portrait-worker.jpg` — matching 1:1 cel-shaded portraits on pastel gradient backdrops!
+- **Wired Live into UI (`src/ui/hud.ts`)**: Displayed inside the Title Screen **Class Showcase Card**, the bottom-left **Player HUD Card** (diff-guarded so zero flicker!), and the **Victory/Defeat** celebration banner!
