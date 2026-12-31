@@ -780,31 +780,52 @@ function syncVisuals(dt: number): void {
       const p = 1 - u.attackAnim / 0.26;
       if (u.attackType === 'spin') {
         rig.bodyPivot.rotation.y = u.facing + p * Math.PI * 2;
-        rig.rightArm.rotation.x = -1.35;
-        rig.rightArm.rotation.z = 0.65;
+        rig.bodyPivot.rotation.x = 0.24;
+        rig.rightArm.rotation.x = 1.35;
+        rig.rightArm.rotation.z = 0.55;
       } else if (u.unitClass === 'mage' || u.unitClass === 'priest') {
-        rig.rightArm.rotation.x = -1.9 + Math.sin(p * Math.PI) * 0.75;
-        rig.leftArm.rotation.x = -0.8 * Math.sin(p * Math.PI);
+        // 3-beat cast: Raise back (-Z) -> Thrust forward (+Z) -> Settle
+        const thrust = p < 0.3 ? -1.45 * (p / 0.3) : p < 0.6 ? -1.45 + ((p - 0.3) / 0.3) * 2.65 : 1.2 * (1 - (p - 0.6) / 0.4);
+        rig.rightArm.rotation.x = thrust;
+        rig.leftArm.rotation.x = -0.6 * Math.sin(p * Math.PI);
+        rig.bodyPivot.rotation.x = p > 0.3 && p < 0.65 ? 0.22 : -0.1;
       } else if (u.unitClass === 'ranger') {
-        rig.rightArm.rotation.x = -1.25 - Math.sin(p * Math.PI) * 0.45;
-        rig.leftArm.rotation.x = -1.1;
+        // 3-beat bow shot: Draw back -> Snap recoil -> Settle
+        const snap = p < 0.35 ? -0.45 : Math.sin(((p - 0.35) / 0.65) * Math.PI) * 0.55;
+        rig.rightArm.rotation.x = 1.25 - snap;
+        rig.leftArm.rotation.x = 1.15;
+        rig.bodyPivot.rotation.x = p > 0.35 && p < 0.6 ? -0.16 : 0.12;
       } else {
-        const arc = p < 0.25 ? -2.2 : -2.2 + ((p - 0.25) / 0.75) * 2.95;
-        rig.rightArm.rotation.x = arc;
-        rig.rightArm.rotation.z = Math.sin(p * Math.PI) * 0.42;
+        // FIXED FORWARD (+Z) 3-beat melee slash / hammer slam!
+        // Wind-up behind head (-1.9) -> EXAGGERATED FORWARD IMPACT (+1.45) -> Hold follow-through -> Recover
+        let armX = 0;
+        if (p < 0.28) {
+          armX = -1.95 * (p / 0.28);
+          rig.bodyPivot.rotation.x = -0.22 * (p / 0.28);
+        } else if (p < 0.54) {
+          const t2 = (p - 0.28) / 0.26;
+          armX = -1.95 + t2 * 3.4; // Sweeps dramatically FORWARD to +1.45!
+          rig.bodyPivot.rotation.x = -0.22 + t2 * 0.52;
+        } else {
+          const t3 = (p - 0.54) / 0.46;
+          armX = 1.45 * (1 - t3);
+          rig.bodyPivot.rotation.x = 0.3 * (1 - t3);
+        }
+        rig.rightArm.rotation.x = armX;
+        rig.rightArm.rotation.z = u.unitClass === 'warrior' ? Math.sin(p * Math.PI) * 0.48 : 0;
       }
     } else if (u.blocking) {
-      rig.leftArm.rotation.x = -1.35;
-      rig.rightArm.rotation.x = -0.4;
+      rig.leftArm.rotation.x = 1.25;
+      rig.rightArm.rotation.x = 0.45;
       rig.rightArm.rotation.z = 0;
     } else if (u.carryingPrincessTeam || u.carryingCakeId !== null) {
       const w = Math.sin(t * 10 + u.id) * 0.14;
-      rig.leftArm.rotation.x = -1.95 + w;
-      rig.rightArm.rotation.x = -1.95 - w;
+      rig.leftArm.rotation.x = 1.95 + w;
+      rig.rightArm.rotation.x = 1.95 - w;
       rig.rightArm.rotation.z = 0;
     } else {
       rig.leftArm.rotation.x = -swing * 0.88;
-      rig.rightArm.rotation.x = swing * 0.88 - (u.charging ? 1.25 + Math.sin(t * 28) * 0.08 : 0);
+      rig.rightArm.rotation.x = swing * 0.88 - (u.charging ? 1.55 + Math.sin(t * 28) * 0.1 : 0);
       rig.rightArm.rotation.z = moving ? -0.18 : 0;
     }
 

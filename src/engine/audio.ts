@@ -247,11 +247,24 @@ export class AudioEngine {
   }
 
   public chopWood(): void {
-    this.playTone(210, 95, 0.09, 'triangle', 0.2, 'chop');
+    this.playTone(235, 88, 0.09, 'triangle', 0.26, 'chop');
+    setTimeout(() => this.playTone(170, 62, 0.08, 'square', 0.12), 45);
+  }
+
+  public treeTimber(): void {
+    this.playTone(540, 140, 0.36, 'triangle', 0.24, 'timber');
+    setTimeout(() => this.playTone(110, 48, 0.18, 'square', 0.2), 260);
   }
 
   public mineOre(): void {
-    this.playTone(1320, 880, 0.12, 'square', 0.14, 'mine');
+    this.playTone(1480, 980, 0.11, 'square', 0.18, 'mine');
+    setTimeout(() => this.playTone(2080, 1620, 0.09, 'sine', 0.14), 55);
+  }
+
+  public oreJackpot(): void {
+    [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, f * 1.04, 0.11, 'sine', 0.18), i * 48);
+    });
   }
 
   public hatPop(): void {

@@ -982,6 +982,22 @@ export function buildWorld(
         built.add(strap);
       }
 
+      // Obvious golden double-door handles & status lantern so gates are unmistakable!
+      const handleMat = toonMat(0xffd166, { emissive: 0xffb703, emissiveIntensity: 0.3 });
+      for (const hz of [-0.85, 0.85]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 6, 12), handleMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(st.team === 'blue' ? 0.86 : -0.86, 2.05, hz);
+        built.add(ring);
+      }
+      const statusLantern = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 8, 8),
+        toonMat(0x52e07c, { emissive: 0x2ec4b6, emissiveIntensity: 0.85 })
+      );
+      statusLantern.position.set(st.team === 'blue' ? 1.4 : -1.4, 4.9, 0);
+      addOutline(statusLantern, 1.1);
+      built.add(statusLantern);
+
       const teamCol = st.team === 'neutral' ? 0xffffff : TEAM_COLORS[st.team].primary;
       const arch = new THREE.Mesh(
         new THREE.BoxGeometry(2.45, 0.96, st.depth + 1.3),

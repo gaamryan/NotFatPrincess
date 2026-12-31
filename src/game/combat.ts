@@ -853,6 +853,11 @@ export function workerInteractHit(ctx: CombatContext, u: Unit): boolean {
         if (node.kind === 'wood') teamState.wood += gained;
         else teamState.ore += gained;
         u.gathered += gained;
+        particles.smokePuff(node.x, 1.3, node.z, node.kind === 'wood' ? 0xf5ebe0 : 0xcaf0f8, 5, 1.4);
+        particles.starburst(node.x, 1.9, node.z, node.kind === 'wood' ? 0xffd166 : 0x72efdd, 1.25);
+        if (u.localPlayerSlot !== null) {
+          node.kind === 'wood' ? audio.treeTimber() : audio.oreJackpot();
+        }
         spawnFloatingText(
           state,
           `+${gained} ${node.kind === 'wood' ? 'WOOD' : 'ORE'}`,

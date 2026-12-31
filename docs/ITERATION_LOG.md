@@ -230,3 +230,8 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Giant Potion Scaling (`src/main.ts`)**: Picking up *Fury / Titan Juice / Dragon Chili / War Drum / Horn of Cake* now physically grows your chibi hero to **`1.72×` GIANT size** with a fierce `angry` expression!
 - **Dramatic Princess Weight Progression & Iconic White Bow (`src/config.ts`, `src/engine/meshes.ts`)**: Widened `WEIGHT_TIERS` (`1.0 → 1.32 → 1.65 → 1.98 → 2.35`) and added the iconic **front white ribbon bow** onto the princess gown!
 - **Upgraded Dark Priest Hat (`src/engine/meshes.ts`)**: Lv. 2 Priests now wear the unmistakable **dark plum mitre with crimson cross stripe**!
+
+## Iteration 26 — Fixed Forward Swing Direction, 3-Beat Impact Arcs, Gate Handles & Funny Chop/Mine SFX
+- **Fixed Melee Swing Direction (`src/main.ts`)**: Reversed weapon rotation sign so Warriors, Workers, Mages, and Priests now wind up behind (`-1.95`) and **slam violently FORWARD (`+1.45`)** with exaggerated anticipation → impact snap → follow-through → recovery!
+- **Clearer Castle Gates (`src/engine/world.ts`)**: Added golden double-door knock rings and a bright glowing green **status lantern** above every gatehouse!
+- **Funnier Chop/Mine SFX & Effects (`src/engine/audio.ts`, `src/game/combat.ts`)**: Added double woody *THWACK-CRACK!* + falling **`treeTimber()`** whistle + comic smoke puff on felling trees, and ringing *TING-DING!* + **`oreJackpot()`** trill + crystal starburst on mining ore!
