@@ -62,20 +62,24 @@ export function createGrassTexture(theme?: MapTheme): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Tiny wildflowers / pebbles / snow sparkles
+  // Hand-inked colorful wildflowers (red, blue, yellow, white — Fat Princess style!)
   const flowers =
     theme?.id === 'frost'
       ? ['#ffffff', '#cceeff', '#e0fbfc']
-      : theme?.id === 'canyon'
+      : theme?.id === 'canyon' || theme?.id === 'mars'
         ? ['#f5cb8c', '#c96f3a', '#ffe5b4']
-        : ['#fff7d1', '#ffe169', '#ffd6e0'];
-  for (let i = 0; i < 28; i++) {
+        : ['#fff7d1', '#ffe169', '#ff595e', '#3a86ff', '#ffd6e0'];
+  for (let i = 0; i < 42; i++) {
     const x = (i * 179 + 37) % 512;
     const y = (i * 211 + 83) % 512;
-    ctx.fillStyle = flowers[i % flowers.length];
+    const fc = flowers[i % flowers.length];
+    ctx.fillStyle = fc;
     ctx.beginPath();
-    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+    ctx.arc(x, y, 4.0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(36, 23, 28, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
   }
 
   return finalizeTexture(c, 8, 5);
@@ -119,22 +123,26 @@ export function createStoneTexture(): THREE.CanvasTexture {
   return finalizeTexture(c, 2, 2);
 }
 
-/** Courtyard flagstone tile texture */
+/** Warm hand-inked courtyard flagstone tiles (golden-cream storybook Fat Princess look!) */
 export function createCobbleTexture(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(256, 256);
-  ctx.fillStyle = '#c4baa8';
+  ctx.fillStyle = '#8b7968';
   ctx.fillRect(0, 0, 256, 256);
 
-  const tiles = ['#ded4c1', '#cfc5b2', '#e7dfd0', '#c7bca9'];
+  const tiles = ['#e8d7b7', '#dcc8a2', '#f0e2c6', '#d1bb94', '#e3cca4'];
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
       const ox = (y % 2) * 16;
       ctx.fillStyle = tiles[(x * 5 + y * 3) % tiles.length];
       ctx.beginPath();
-      ctx.roundRect(x * 32 + ox - 14, y * 32 + 2, 28, 28, 6);
+      ctx.roundRect(x * 32 + ox - 14, y * 32 + 2, 28, 28, 7);
       ctx.fill();
-      ctx.strokeStyle = '#998f7e';
-      ctx.lineWidth = 2;
+      // Warm sunlit top highlight bevel
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(x * 32 + ox - 10, y * 32 + 5, 20, 4);
+      // Crisp dark storybook ink outline
+      ctx.strokeStyle = '#473930';
+      ctx.lineWidth = 2.6;
       ctx.stroke();
     }
   }

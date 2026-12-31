@@ -215,3 +215,13 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Dash Cooldown Pill, Comic Speed Lines & Whoosh SFX (`src/ui/hud.ts`, `src/game/simulation.ts`, `src/ui/styles.css`)**: Live `[Space] 💨 Dash` cooldown readout, radial comic speed-lines overlay when dashing/speed-boosted/airborne, and crisp dash whoosh audio!
 - **Team-Carry Speed Boost (`src/game/simulation.ts`)**: Having the required carriers boosts carry speed (`1.15×`), and a full 4-player carry hits a **`1.38×` turbo escape boost**!
 - **Seamless Repeating Textures (`src/engine/textures.ts`)**: Wrapped grass patches and water ripples cleanly across all canvas edges to eliminate visible tiling seams on massive `4×`–`9.6×` maps.
+
+## Iteration 24 — Fat Princess Art Direction Pass & 3 More Custom Graybox Maps (7 Total!)
+- **3 More Unique Custom Graybox Maps (`src/game/grayboxMaps.ts`)**:
+  - **Canal Town (`royal`)** (`2.2×` → **`4.8×` area**): Sunken central town canal crossed by twin wooden bridges flanking an exposed central town plaza!
+  - **Shipwreck Cove (`coral`)** (`2.3×` → **`5.3×` area**): Twin wooden **pirate-ship deck bases** facing across a crescent tropical lagoon with **moving timber raft ferries**!
+  - **Neon Hex Matrix (`cyber`)** (`2.8×` → **`7.8×` area**): Floating sci-fi reactor grid over a glowing plasma basin with **timed cyan/magenta energy barrier gates**!
+- **Hand-Inked Art Direction Upgrades (`src/engine/textures.ts`, `src/engine/world.ts`)**:
+  - Golden-cream hand-inked courtyard flagstones with sunlit bevels and crisp dark mortar lines.
+  - Colorful outlined wildflowers (red, blue, yellow, pink, white) across meadow turf.
+  - Upgraded wooden bridges with tall timber posts, sagging **rope handrails**, and rope knob finials!

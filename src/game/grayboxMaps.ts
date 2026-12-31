@@ -1,7 +1,7 @@
 import { MapId } from '../maps';
 import { RectObstacle, Team } from '../types';
 
-export type GrayboxMapId = 'canyon' | 'frost' | 'sakura' | 'volcano';
+export type GrayboxMapId = 'canyon' | 'frost' | 'sakura' | 'volcano' | 'royal' | 'coral' | 'cyber';
 
 export interface GrayboxZone {
   x: number;
@@ -107,7 +107,10 @@ function buildScaledGraybox(def: GrayboxMapDef): GrayboxMapDef {
 }
 
 export function isGrayboxMap(id: MapId): id is GrayboxMapId {
-  return id === 'canyon' || id === 'frost' || id === 'sakura' || id === 'volcano';
+  return (
+    id === 'canyon' || id === 'frost' || id === 'sakura' ||
+    id === 'volcano' || id === 'royal' || id === 'coral' || id === 'cyber'
+  );
 }
 
 export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
@@ -361,6 +364,118 @@ export const GRAYBOX_MAPS: Record<GrayboxMapId, GrayboxMapDef> = {
       { id: 'gb-v-rw2', x: 34, z: -12, halfW: 9, halfD: 1.2, kind: 'wall' },
       { id: 'gb-v-rw3', x: 34, z: 12, halfW: 9, halfD: 1.2, kind: 'wall' },
     ],
+  }),
+
+  // 5. CANAL TOWN (Royal Gardens) — Multi-house colorful village flanking a sunken canal!
+  royal: buildScaledGraybox({
+    id: 'royal',
+    name: 'Canal Town',
+    orientation: 'Sunken Canal Plaza',
+    gimmickName: 'Twin Town-Square Canal Bridges',
+    linearScale: 2.2,
+    castles: {
+      blue: {
+        team: 'blue', centerX: -34, centerZ: -6, spawnX: -34, spawnZ: -6,
+        throneX: -40, throneZ: -12, throneY: 1.2, dungeonX: -28, dungeonZ: 2, dungeonY: 0.4,
+        courtyardX: -34, courtyardZ: -6,
+        walls: [{ x: -42, z: -6, w: 2, h: 5.5, d: 20 }, { x: -34, z: -16, w: 16, h: 5, d: 2 }],
+        color: 0xe8d7b7, trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red', centerX: 34, centerZ: -6, spawnX: 34, spawnZ: -6,
+        throneX: 40, throneZ: -12, throneY: 1.2, dungeonX: 28, dungeonZ: 2, dungeonY: 0.4,
+        courtyardX: 34, courtyardZ: -6,
+        walls: [{ x: 42, z: -6, w: 2, h: 5.5, d: 20 }, { x: 34, z: -16, w: 16, h: 5, d: 2 }],
+        color: 0xe8d7b7, trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 10, halfW: 36, halfD: 8, y: 0.05, kind: 'water', color: 0x2ec4b6 },
+      { x: 0, z: -4, halfW: 16, halfD: 10, y: 0.65, kind: 'mesa', color: 0xdcc8a2 },
+      { x: -12, z: 10, halfW: 5, halfD: 10, y: 0.55, kind: 'bridge', color: 0xb87943 },
+      { x: 12, z: 10, halfW: 5, halfD: 10, y: 0.55, kind: 'bridge', color: 0xb87943 },
+    ],
+    movingPlatforms: [],
+    timedGates: [],
+    altar: { x: 0, z: -4, radius: 7.5 },
+    obstacles: [],
+  }),
+
+  // 6. SHIPWRECK COVE (Coral Coast) — Twin Pirate-Ship Bases over Crescent Lagoon!
+  coral: buildScaledGraybox({
+    id: 'coral',
+    name: 'Shipwreck Cove',
+    orientation: 'Crescent Pirate Lagoon',
+    gimmickName: 'Twin Pirate-Ship Bases & Sandbar',
+    linearScale: 2.3,
+    castles: {
+      blue: {
+        team: 'blue', centerX: -32, centerZ: -8, spawnX: -32, spawnZ: -8,
+        throneX: -37, throneZ: -14, throneY: 1.8, dungeonX: -27, dungeonZ: -2, dungeonY: 1.2,
+        courtyardX: -32, courtyardZ: -8,
+        walls: [{ x: -39, z: -8, w: 2, h: 4.5, d: 18 }],
+        color: 0x8d5524, trimColor: 0x2f88ff,
+      },
+      red: {
+        team: 'red', centerX: 32, centerZ: -8, spawnX: 32, spawnZ: -8,
+        throneX: 37, throneZ: -14, throneY: 1.8, dungeonX: 27, dungeonZ: -2, dungeonY: 1.2,
+        courtyardX: 32, courtyardZ: -8,
+        walls: [{ x: 39, z: -8, w: 2, h: 4.5, d: 18 }],
+        color: 0x8d5524, trimColor: 0xef3e4a,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 44, halfD: 26, y: 0.04, kind: 'water', color: 0x00b4d8 },
+      { x: -32, z: -8, halfW: 9, halfD: 12, y: 1.2, kind: 'bridge', color: 0x9c6644 },
+      { x: 32, z: -8, halfW: 9, halfD: 12, y: 1.2, kind: 'bridge', color: 0x9c6644 },
+      { x: 0, z: 6, halfW: 11, halfD: 8, y: 0.65, kind: 'mesa', color: 0xf4d58d },
+      { x: 0, z: -12, halfW: 8.5, halfD: 7.5, y: 0.85, kind: 'altar', color: 0x52b788 },
+    ],
+    movingPlatforms: [
+      { id: 'raft-west', x: -16, z: 6, w: 7, d: 5, y: 0.45, axis: 'z', range: 12, speed: 0.65, phase: 0, color: 0xb87943 },
+      { id: 'raft-east', x: 16, z: 6, w: 7, d: 5, y: 0.45, axis: 'z', range: 12, speed: 0.65, phase: Math.PI, color: 0xb87943 },
+    ],
+    timedGates: [],
+    altar: { x: 0, z: -12, radius: 6.5 },
+    obstacles: [],
+  }),
+
+  // 7. NEON HEX MATRIX (Cyber) — Sci-Fi Floating Reactor Grid with Energy Barriers!
+  cyber: buildScaledGraybox({
+    id: 'cyber',
+    name: 'Neon Hex Matrix',
+    orientation: 'Floating Reactor Grid',
+    gimmickName: 'Timed Energy Barrier Gates',
+    linearScale: 2.8,
+    castles: {
+      blue: {
+        team: 'blue', centerX: -34, centerZ: 0, spawnX: -34, spawnZ: 0,
+        throneX: -40, throneZ: 0, throneY: 1.8, dungeonX: -28, dungeonZ: 0, dungeonY: 1.0,
+        courtyardX: -34, courtyardZ: 0,
+        walls: [{ x: -42, z: 0, w: 2, h: 6, d: 18 }],
+        color: 0x3b3f73, trimColor: 0x00f5d4,
+      },
+      red: {
+        team: 'red', centerX: 34, centerZ: 0, spawnX: 34, spawnZ: 0,
+        throneX: 40, throneZ: 0, throneY: 1.8, dungeonX: 28, dungeonZ: 0, dungeonY: 1.0,
+        courtyardX: 34, courtyardZ: 0,
+        walls: [{ x: 42, z: 0, w: 2, h: 6, d: 18 }],
+        color: 0x3b3f73, trimColor: 0xf15bb5,
+      },
+    },
+    zones: [
+      { x: 0, z: 0, halfW: 26, halfD: 26, y: 0.04, kind: 'water', color: 0x00bbf9 },
+      { x: 0, z: 0, halfW: 10, halfD: 10, y: 1.2, kind: 'altar', color: 0x2d3259 },
+      { x: -16, z: 0, halfW: 8, halfD: 4, y: 1.0, kind: 'bridge', color: 0x4cc9f0 },
+      { x: 16, z: 0, halfW: 8, halfD: 4, y: 1.0, kind: 'bridge', color: 0xf72585 },
+    ],
+    movingPlatforms: [],
+    timedGates: [
+      { id: 'cyber-gate-w', x: -14, z: 0, w: 1.8, d: 8.5, h: 4.5, periodSec: 18, color: 0x00f5d4 },
+      { id: 'cyber-gate-e', x: 14, z: 0, w: 1.8, d: 8.5, h: 4.5, periodSec: 18, color: 0xf15bb5 },
+    ],
+    altar: { x: 0, z: 0, radius: 8.0 },
+    obstacles: [],
   }),
 };
 

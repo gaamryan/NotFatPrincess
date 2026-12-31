@@ -1036,20 +1036,26 @@ export function buildWorld(
       addOutline(deck, 1.02);
       built.add(deck);
 
-      // Side railings & posts
+      // Tall timber posts + sagging Fat Princess-style rope handrails!
       const railMat = toonMat(0x8d5524);
+      const ropeMat = toonMat(0xd4a373);
       for (const s of [-1, 1]) {
         const rail = new THREE.Mesh(
-          new THREE.BoxGeometry(st.width, 0.28, 0.3),
-          railMat
+          new THREE.BoxGeometry(st.width, 0.24, 0.26),
+          ropeMat
         );
-        rail.position.set(0, 1.05, s * (st.depth / 2 - 0.18));
-        addOutline(rail, 1.06);
+        rail.position.set(0, 1.18, s * (st.depth / 2 - 0.18));
+        addOutline(rail, 1.05);
         built.add(rail);
         for (let x = -st.width / 2 + 1; x <= st.width / 2 - 0.5; x += 3.2) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, 0.42), railMat);
-          post.position.set(x, 0.65, s * (st.depth / 2 - 0.18));
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.65, 0.46), railMat);
+          post.position.set(x, 0.85, s * (st.depth / 2 - 0.18));
+          addOutline(post, 1.06);
           built.add(post);
+          // Cute rope knob finial on every bridge post
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.28, 7, 7), ropeMat);
+          knob.position.set(x, 1.72, s * (st.depth / 2 - 0.18));
+          built.add(knob);
         }
       }
 
