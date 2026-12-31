@@ -265,6 +265,24 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
     ctx.audio.splatKO();
     ctx.state.screenShake = Math.max(ctx.state.screenShake, 0.42);
   }
+
+  // Every defeated character screams/yells/cusses comically despite their cute chibi face!
+  const pitch = 0.86 + ((target.id * 37) % 30) * 0.012;
+  ctx.audio.deathScream(pitch);
+  if (target.isPlayer || attacker?.isPlayer || Math.random() < 0.55) {
+    if (ctx.state.speechBubbles.length >= 6) ctx.state.speechBubbles.shift();
+    ctx.state.speechBubbles.push({
+      id: ctx.state.nextId++,
+      unitId: target.id,
+      x: target.x,
+      y: Math.max(1.8, target.y) + 2.2,
+      z: target.z,
+      text: pickLine('deathYell'),
+      timer: 1.55,
+      maxTimer: 1.55,
+      color: target.team === 'blue' ? '#e3f2fd' : '#ffebee',
+    });
+  }
 }
 
 export function healUnit(
@@ -705,12 +723,13 @@ export function performAttack(
 
   // --- PRIEST ---
   if (u.unitClass === 'priest') {
-    if (useSec && upgraded) {
-      // Health Drain Beam on nearest enemy!
+    const beamRange = Math.max(spec.range, 9.5);
+    if (useSec) {
+      // Health Drain Beam connecting directly to nearest opponent (crackling electric hum!)
       u.attackType = 'drain';
-      u.attackCooldown = 0.48;
+      u.attackCooldown = 0.42;
       let best: Unit | null = null;
-      let bestD = spec.range;
+      let bestD = beamRange;
       for (const other of ctx.state.units) {
         if (!other.alive || other.team === u.team) continue;
         const d = Math.hypot(other.x - u.x, other.z - u.z);
@@ -722,28 +741,34 @@ export function performAttack(
       if (best) {
         u.beamTargetId = best.id;
         u.beamKind = 'drain';
-        u.beamTimer = 0.36;
-        applyDamage(ctx, best, 20, u, 0, 0, { ignoreBlock: true });
-        healUnit(ctx, u, 16, u);
-        if (u.isPlayer) ctx.audio.drain();
+        u.beamTimer = 0.56;
+        const dmg = upgraded ? 22 : 12;
+        const selfHeal = upgraded ? 18 : 10;
+        applyDamage(ctx, best, dmg, u, 0, 0, { ignoreBlock: true });
+        healUnit(ctx, u, selfHeal, u);
+        if (u.isPlayer || best.isPlayer || bestD < 14) ctx.audio.drain();
       }
       return;
     }
 
-    // Healing Beam / AoE Pulse!
+    // Healing Beam connecting directly to most-injured ally (warm pleasant electric hum!)
     u.attackType = 'heal';
-    u.attackCooldown = isCharged ? 0.65 : 0.45;
+    u.attackCooldown = isCharged ? 0.58 : 0.42;
     spawnAoeRing(ctx.state, 'heal', u.x, u.z, isCharged ? 6.8 : 4.5, 0x80ffdb, 0.45);
     let bestAlly: Unit | null = null;
-    let lowestPct = 1;
+    let lowestPct = 1.01;
+    let bestDist = beamRange;
     for (const ally of ctx.state.units) {
-      if (!ally.alive || ally.team !== u.team || ally.hp >= ally.maxHp) continue;
+      if (!ally.alive || ally.team !== u.team || ally.id === u.id) continue;
       const d = Math.hypot(ally.x - u.x, ally.z - u.z);
-      if (d < (isCharged ? 7.2 : 5.2)) {
-        healUnit(ctx, ally, isCharged ? 28 : 16, u);
+      if (d < beamRange) {
         const pct = ally.hp / ally.maxHp;
-        if (pct < lowestPct) {
+        if (pct < 1 && d < (isCharged ? 7.6 : 5.8)) {
+          healUnit(ctx, ally, isCharged ? 28 : 16, u);
+        }
+        if (pct < lowestPct || (pct === lowestPct && d < bestDist)) {
           lowestPct = pct;
+          bestDist = d;
           bestAlly = ally;
         }
       }
@@ -751,9 +776,10 @@ export function performAttack(
     if (bestAlly) {
       u.beamTargetId = bestAlly.id;
       u.beamKind = 'heal';
-      u.beamTimer = 0.36;
+      u.beamTimer = 0.56;
+      healUnit(ctx, bestAlly, isCharged ? 20 : 12, u);
     }
-    if (u.isPlayer) ctx.audio.heal();
+    if (u.isPlayer || (bestAlly && bestAlly.isPlayer)) ctx.audio.heal();
   }
 }
 

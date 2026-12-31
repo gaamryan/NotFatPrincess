@@ -109,7 +109,7 @@ const cakeMeshes = new Map<number, THREE.Group>();
 const hatMeshes = new Map<number, THREE.Group>();
 const projMeshes = new Map<number, THREE.Group>();
 const ringMeshes = new Map<number, THREE.Mesh>();
-const beamMeshes = new Map<number, THREE.Line>();
+const beamMeshes = new Map<number, THREE.Group>();
 const powerUpMeshes = new Map<number, THREE.Group>();
 const bossMeshes = new Map<number, THREE.Group>();
 const mountMeshes = new Map<number, THREE.Group>();
@@ -842,31 +842,47 @@ function syncVisuals(dt: number): void {
       else mat.color.setHex(base);
     }
 
-    // Priest heal / drain beam!
+    // Priest heal / drain thick glowing 3D energy beam!
     if (u.beamTimer > 0 && u.beamTargetId !== null) {
       const tgt = state.units.find((x) => x.id === u.beamTargetId);
       if (tgt && tgt.alive) {
-        let line = beamMeshes.get(u.id);
-        if (!line) {
-          const geo = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(),
-            new THREE.Vector3(),
-          ]);
-          const mat = new THREE.LineBasicMaterial({ color: 0x80ffdb, linewidth: 3 });
-          line = new THREE.Line(geo, mat);
-          beamMeshes.set(u.id, line);
-          entitiesGroup.add(line);
+        let beamGrp = beamMeshes.get(u.id);
+        if (!beamGrp) {
+          beamGrp = new THREE.Group();
+          const outer = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.16, 1, 8, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.48, depthWrite: false })
+          );
+          const core = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.065, 0.065, 1, 6, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false })
+          );
+          beamGrp.add(outer, core);
+          beamMeshes.set(u.id, beamGrp);
+          entitiesGroup.add(beamGrp);
         }
-        line.visible = true;
-        (line.material as THREE.LineBasicMaterial).color.setHex(u.beamKind === 'drain' ? 0xff4d6d : 0x80ffdb);
-        const pos = line.geometry.attributes.position as THREE.BufferAttribute;
-        pos.setXYZ(0, u.x, u.y + 1.5, u.z);
-        pos.setXYZ(1, tgt.x, tgt.y + 1.3, tgt.z);
-        pos.needsUpdate = true;
+        beamGrp.visible = true;
+        const start = new THREE.Vector3(u.x, u.y + 1.55, u.z);
+        const end = new THREE.Vector3(tgt.x, tgt.y + 1.35, tgt.z);
+        const diff = end.clone().sub(start);
+        const len = Math.max(0.05, diff.length());
+        beamGrp.position.copy(start).addScaledVector(diff, 0.5);
+        beamGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
+        const pulse = 1 + Math.sin(state.elapsed * 32 + u.id) * 0.28;
+        const outer = beamGrp.children[0] as THREE.Mesh;
+        const core = beamGrp.children[1] as THREE.Mesh;
+        outer.scale.set(pulse, len, pulse);
+        core.scale.set(pulse * 0.9, len, pulse * 0.9);
+        const isDrain = u.beamKind === 'drain';
+        (outer.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff2a6d : 0x64dfdf);
+        (core.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xc77dff : 0xfff3b0);
+      } else {
+        const grp = beamMeshes.get(u.id);
+        if (grp) grp.visible = false;
       }
     } else {
-      const line = beamMeshes.get(u.id);
-      if (line) line.visible = false;
+      const grp = beamMeshes.get(u.id);
+      if (grp) grp.visible = false;
     }
   }
 

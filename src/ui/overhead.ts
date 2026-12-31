@@ -198,7 +198,11 @@ export class OverheadUI {
       let wx = 0;
       let wy = 3.8;
       let wz = 0;
-      if (sb.isPrincess && sb.princessTeam) {
+      if (sb.x !== undefined && sb.z !== undefined) {
+        wx = sb.x;
+        wy = sb.y ?? 3.6;
+        wz = sb.z;
+      } else if (sb.isPrincess && sb.princessTeam) {
         const p = state.princesses[sb.princessTeam];
         wx = p.x;
         wy = p.y + 4.35;

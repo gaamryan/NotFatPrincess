@@ -405,6 +405,9 @@ export interface MatchState {
     unitId: number;
     isPrincess?: boolean;
     princessTeam?: Team;
+    x?: number;
+    y?: number;
+    z?: number;
     text: string;
     timer: number;
     maxTimer: number;

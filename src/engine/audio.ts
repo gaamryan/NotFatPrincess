@@ -302,12 +302,90 @@ export class AudioEngine {
   }
 
   public heal(): void {
-    this.playTone(523, 784, 0.18, 'sine', 0.16, 'heal');
-    this.playTone(659, 1046, 0.22, 'sine', 0.12);
+    // Warm, pleasant shimmering electric heal hum (harmonic chord + gentle wobble!)
+    if (!this.canPlay('heal', 140)) return;
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const dur = 0.42;
+    const freqs = [330, 495, 660];
+    freqs.forEach((f, idx) => {
+      if (!this.ctx || !this.sfxGain) return;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      const g = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.linearRampToValueAtTime(f * 1.06, t + dur);
+      lfo.frequency.value = 18 + idx * 6;
+      lfoGain.gain.value = 5;
+      lfo.connect(lfoGain).connect(osc.frequency);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.055, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g).connect(this.sfxGain);
+      osc.start(t);
+      lfo.start(t);
+      osc.stop(t + dur + 0.03);
+      lfo.stop(t + dur + 0.03);
+    });
   }
 
   public drain(): void {
-    this.playTone(340, 180, 0.16, 'sawtooth', 0.12, 'drain');
+    // Dark crackling electric drain hum (buzzy sawtooth + sub-hum + jitter LFO!)
+    if (!this.canPlay('drain', 140)) return;
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const dur = 0.42;
+    const freqs = [110, 165, 224];
+    freqs.forEach((f, idx) => {
+      if (!this.ctx || !this.sfxGain) return;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      const g = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.linearRampToValueAtTime(f * 0.86, t + dur);
+      lfo.frequency.value = 28 + idx * 14;
+      lfoGain.gain.value = 14;
+      lfo.connect(lfoGain).connect(osc.frequency);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.045, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g).connect(this.sfxGain);
+      osc.start(t);
+      lfo.start(t);
+      osc.stop(t + dur + 0.03);
+      lfo.stop(t + dur + 0.03);
+    });
+  }
+
+  public deathScream(pitch = 1.0): void {
+    // Hilarious pitch-varied cartoon scream/yelp when any character dies!
+    if (!this.canPlay('death_scream', 260)) return;
+    if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const g = this.ctx.createGain();
+    const base = (520 + Math.random() * 240) * pitch;
+    osc.type = Math.random() < 0.5 ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(base * 0.85, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(110, base * 0.32), t + 0.36);
+    lfo.frequency.value = 22 + Math.random() * 14;
+    lfoGain.gain.value = 22;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    osc.connect(g).connect(this.sfxGain);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 0.4);
+    lfo.stop(t + 0.4);
   }
 
   public chopWood(): void {
