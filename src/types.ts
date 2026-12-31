@@ -312,6 +312,7 @@ export interface MountEntity {
   z: number;
   facing: number;
   riderId: number | null;
+  riderIds?: number[];
   bobPhase: number;
   weightTier?: number;
   capacity?: number;

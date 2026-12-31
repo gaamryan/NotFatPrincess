@@ -158,17 +158,19 @@ export class OverheadUI {
         }
       }
 
-      // Nearby Rideable Mount prompt!
+      // Nearby Rideable Mount prompt (shows live seat count for 2–4 rider mounts!)
       if (!player.mountId) {
         for (const m of state.mounts) {
-          if (m.riderId !== null) continue;
+          const used = (m.riderIds ?? (m.riderId !== null ? [m.riderId] : [])).length;
+          const cap = m.capacity ?? (m.kind === 'pony' ? 1 : 2);
+          if (used >= cap) continue;
           if (Math.hypot(m.x - player.x, m.z - player.z) < 3.6) {
             const pt = project(m.x, 2.5, m.z);
             if (!pt) continue;
             const icon = m.kind === 'hoverbike' ? '🏍️' : m.kind === 'boar' ? '🐗' : m.kind === 'llama' ? '🦙' : '🐴';
             fragments.push(
               `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px">
-                <div class="ov-prompt">${btnLabel} ${icon} Mount!</div>
+                <div class="ov-prompt">${btnLabel} ${icon} Ride ${used}/${cap}</div>
               </div>`
             );
           }

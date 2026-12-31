@@ -145,3 +145,8 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Upgraded *Royal Pony, War Boar, Battle Llama,* and *Hover Bike* with big sparkly eyes, rosy cheeks, sculpted ears, flowing mane, curved ivory tusks, plush saddle blankets, hooves, pink llama scarf, and twin neon hoverbike thrusters.
   - **Cake-Feeding Mounts**: Feed cake slices to mounts with `[E]` to visually grow them bigger and raise their rider capacity (up to **`4` riders**)!
 - **Bigger, Bolder Player Mouths & Eyes (`src/engine/faces.ts`)**: Enlarged mouth arcs, battle-cry grins, dizzy tongues, and thicker ink strokes across all 8 expressions.
+
+## Iteration 15 — True Scaled Terrain & Bounds, Simultaneous 2–4 Rider Mounts & Outpost Healing Mini-Bases
+- **True Scaled World Geometry (`src/engine/world.ts`, `src/game/simulation.ts`, `src/main.ts`)**: Terrain planes, grass/river texture tiling, river length, perimeter hills, and simulation movement bounds all dynamically scale with `mapScale` (`2.0×` → 4× play area on all 14 non-starter maps!).
+- **Simultaneous Multi-Rider Mounts (`src/types.ts`, `src/game/simulation.ts`, `src/ui/overhead.ts`)**: Upgraded mounts to `riderIds[]` so **2–4 friends or bots** can ride the same cake-fed Pony, War Boar, Battle Llama, or Hover Bike together, seated cleanly front-to-back with live `[E] Ride X/Y` prompts!
+- **Outpost Mini-Base Healing Shrines (`src/game/simulation.ts`, `src/engine/world.ts`)**: Every captured outpost now acts as a glowing **forward healing shrine** (`+6 HP/s` for owning allies inside the ring) framed by **4 ornamental stone bollards with golden glowing finials**!

@@ -64,7 +64,8 @@ export function buildWorld(
   hatMachines: HatMachine[],
   structures: Structure[],
   outposts: Outpost[],
-  theme: MapTheme = MAP_THEMES.meadow
+  theme: MapTheme = MAP_THEMES.meadow,
+  mapScale = 1.0
 ): WorldVisuals {
   const group = new THREE.Group();
   scene.add(group);
@@ -80,9 +81,12 @@ export function buildWorld(
   const clouds: WorldVisuals['clouds'] = [];
   const lilyPads: WorldVisuals['lilyPads'] = [];
 
-  // Main bright storybook meadow floor
+  // Main bright storybook meadow floor (scales up dynamically on larger maps!)
+  const terrainW = (WORLD_HALF_W * 2 + 44) * mapScale;
+  const terrainD = (WORLD_HALF_D * 2 + 44) * mapScale;
+  grassTex.repeat.set(Math.round(8 * mapScale), Math.round(5 * mapScale));
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_HALF_W * 2 + 44, WORLD_HALF_D * 2 + 44),
+    new THREE.PlaneGeometry(terrainW, terrainD),
     toonMat(0xffffff, { map: grassTex, bands: 3 })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -104,14 +108,14 @@ export function buildWorld(
     group.add(track);
   }
 
-  // Rolling distant storybook hills framing the arena
+  // Rolling distant storybook hills framing the scaled arena
   const hillColors = theme.hillColors;
   const hillSpots = [
     [-70, -34, 18, 9], [-72, 2, 20, 11], [-68, 36, 18, 8],
     [70, -32, 18, 9], [72, 4, 20, 11], [68, 36, 18, 8],
     [-30, -48, 22, 8], [0, -49, 20, 10], [32, -48, 22, 8],
     [-30, 49, 22, 7], [0, 51, 22, 8], [32, 49, 22, 7],
-  ];
+  ].map(([hx, hz, r, h]) => [hx * mapScale, hz * mapScale, r * Math.min(1.5, mapScale), h]);
   hillSpots.forEach(([x, z, r, h], i) => {
     const hill = new THREE.Mesh(
       new THREE.SphereGeometry(r, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -122,9 +126,11 @@ export function buildWorld(
     group.add(hill);
   });
 
-  // Sparkling central river / canyon magma / icy pass
+  // Sparkling central river / canyon magma / icy pass (extends across full scaled world!)
+  const riverLen = (WORLD_HALF_D * 2 + 40) * mapScale;
+  waterTexture.repeat.set(1, Math.round(6 * mapScale));
   const riverBed = new THREE.Mesh(
-    new THREE.PlaneGeometry(RIVER_HALF_W * 2 + 1.8, WORLD_HALF_D * 2 + 40),
+    new THREE.PlaneGeometry(RIVER_HALF_W * 2 + 1.8, riverLen),
     toonMat(theme.riverBed, { bands: 3 })
   );
   riverBed.rotation.x = -Math.PI / 2;
@@ -132,7 +138,7 @@ export function buildWorld(
   group.add(riverBed);
 
   const river = new THREE.Mesh(
-    new THREE.PlaneGeometry(RIVER_HALF_W * 2, WORLD_HALF_D * 2 + 40),
+    new THREE.PlaneGeometry(RIVER_HALF_W * 2, riverLen),
     new THREE.MeshToonMaterial({
       color: 0xffffff,
       map: waterTexture,
@@ -876,6 +882,25 @@ export function buildWorld(
     addOutline(flag, 1.08);
     g.add(flag);
     flags.push({ mesh: flag, phase: op.z * 0.1, baseRotY: 0 });
+
+    // Ornamental stone bollards around every Outpost Mini-Base!
+    for (let b = 0; b < 4; b++) {
+      const ba = (b / 4) * Math.PI * 2 + Math.PI / 4;
+      const bollard = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 0.85, 7),
+        toonMat(0x9a958d)
+      );
+      bollard.position.set(Math.cos(ba) * (op.radius + 0.3), 0.55, Math.sin(ba) * (op.radius + 0.3));
+      bollard.castShadow = true;
+      addOutline(bollard, 1.09);
+      g.add(bollard);
+      const cap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 6, 6),
+        toonMat(0xffd166, { emissive: 0xffb703, emissiveIntensity: 0.45 })
+      );
+      cap.position.y = 0.52;
+      bollard.add(cap);
+    }
 
     group.add(g);
     outpostMeshes.set(op.id, { group: g, flag, ring, mat });

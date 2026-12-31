@@ -337,7 +337,8 @@ function resetMatch(startImmediately: boolean): void {
     state.hatMachines,
     state.structures,
     state.outposts,
-    MAP_THEMES[selectedMapId]
+    MAP_THEMES[selectedMapId],
+    state.mapScale
   );
   syncUnitRigEntities();
   syncAllLocalSlots();

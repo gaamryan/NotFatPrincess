@@ -218,19 +218,25 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
     }
   }
 
-  // 8. Hop ON / OFF a rideable mount!
+  // 8. Hop ON / OFF a rideable multi-rider mount (supports 2–4 simultaneous riders!)
   if (u.mountId) {
     const oldM = state.mounts.find((m) => m.id === u.mountId);
-    if (oldM) oldM.riderId = null;
+    if (oldM) {
+      oldM.riderIds = (oldM.riderIds ?? []).filter((id) => id !== u.id);
+      oldM.riderId = oldM.riderIds[0] ?? null;
+    }
     u.mountId = null;
     u.vy = 5.2;
     return;
   }
-  // Sync Rideable Mount positions to their rider
   for (const m of state.mounts) {
-    if (m.riderId !== null) continue;
-    if (Math.hypot(m.x - u.x, m.z - u.z) < 2.8) {
-      m.riderId = u.id;
+    const list = m.riderIds ?? (m.riderId !== null ? [m.riderId] : []);
+    const cap = m.capacity ?? (m.kind === 'pony' ? 1 : 2);
+    if (list.length >= cap) continue;
+    if (Math.hypot(m.x - u.x, m.z - u.z) < 2.95) {
+      if (!list.includes(u.id)) list.push(u.id);
+      m.riderIds = list;
+      m.riderId = list[0];
       u.mountId = m.id;
       u.vy = 5.0;
       if (u.localPlayerSlot !== null) {
@@ -238,7 +244,7 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
         spawnSpeechBubble(
           state,
           u.id,
-          m.kind === 'hoverbike' ? 'VROOM VROOM! 🏍️' : 'YEEHAW! GIDDY UP! 🐴',
+          m.kind === 'hoverbike' ? `VROOM! (${list.length}/${cap}) 🏍️` : `YEEHAW! (${list.length}/${cap}) 🐴`,
           '#ffd166',
           1.9
         );
@@ -297,9 +303,11 @@ function resolveUnitObstacles(state: MatchState, u: Unit): void {
     }
   }
 
-  // World bounds clamp
-  u.x = Math.max(-WORLD_HALF_W + 2.2, Math.min(WORLD_HALF_W - 2.2, u.x));
-  u.z = Math.max(-WORLD_HALF_D + 2.2, Math.min(WORLD_HALF_D - 2.2, u.z));
+  // World bounds clamp (scaled dynamically with mapScale!)
+  const boundW = WORLD_HALF_W * state.mapScale - 2.2;
+  const boundD = WORLD_HALF_D * state.mapScale - 2.2;
+  u.x = Math.max(-boundW, Math.min(boundW, u.x));
+  u.z = Math.max(-boundD, Math.min(boundD, u.z));
 }
 
 export function stepSimulation(
@@ -655,6 +663,16 @@ export function stepSimulation(
       audio.upgradeFanfare();
     }
     op.bannerHeight += ((op.owner === 'neutral' ? 0.35 : 0.96) - op.bannerHeight) * Math.min(1, dt * 6);
+
+    // Mini-Base Healing Shrine pulse for owning team standing inside their captured outpost!
+    if (op.owner !== 'neutral') {
+      for (const ally of state.units) {
+        if (!ally.alive || ally.team !== op.owner || ally.hp >= ally.maxHp) continue;
+        if (Math.hypot(ally.x - op.x, ally.z - op.z) < op.radius + 0.6) {
+          ally.hp = Math.min(ally.maxHp, ally.hp + 6 * dt);
+        }
+      }
+    }
   }
 
   // Update Resource Nodes regeneration
@@ -970,17 +988,31 @@ export function stepSimulation(
       }
     }
   }
-  // Sync Rideable Mount positions to their rider
+  // Sync Rideable Multi-Rider Mount positions & seat passengers smoothly along the saddle!
   for (const m of state.mounts) {
     m.bobPhase += dt * 7;
-    if (m.riderId !== null) {
-      const rider = state.units.find((u) => u.id === m.riderId);
-      if (!rider || !rider.alive) {
-        m.riderId = null;
-      } else {
-        m.x = rider.x;
-        m.z = rider.z;
-        m.facing = rider.facing;
+    const ids = (m.riderIds ?? (m.riderId !== null ? [m.riderId] : [])).filter((id) => {
+      const r = state.units.find((u) => u.id === id);
+      return r && r.alive && r.mountId === m.id;
+    });
+    m.riderIds = ids;
+    m.riderId = ids[0] ?? null;
+    if (ids.length > 0) {
+      const driver = state.units.find((u) => u.id === ids[0]);
+      if (driver) {
+        m.x = driver.x;
+        m.z = driver.z;
+        m.facing = driver.facing;
+        const fx = Math.sin(m.facing);
+        const fz = Math.cos(m.facing);
+        for (let idx = 1; idx < ids.length; idx++) {
+          const pax = state.units.find((u) => u.id === ids[idx]);
+          if (pax) {
+            pax.x = m.x - fx * (0.95 * idx);
+            pax.z = m.z - fz * (0.95 * idx);
+            pax.facing = m.facing;
+          }
+        }
       }
     }
   }
