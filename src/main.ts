@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './ui/styles.css';
 import { TEAM_COLORS, WEIGHT_TIERS } from './config';
 import { AudioEngine } from './engine/audio';
+import { EMOTION_EMOJI, FaceEmotion, getFaceTexture } from './engine/faces';
 import { GamepadManager } from './engine/gamepad';
 import { exportObjectToGLB } from './engine/gltfModels';
 import { MAP_THEMES, MapId } from './maps';
@@ -90,6 +91,7 @@ function applyMapLighting(mapId: MapId): void {
   hemiLight.color.setHex(th.hemiSky);
   hemiLight.groundColor.setHex(th.hemiGround);
   audio.setTranspose(th.musicTranspose);
+  ambientMat.color.setHex(th.ambientColor);
 }
 
 const unitRigs = new Map<number, UnitRig>();
@@ -106,6 +108,42 @@ const beamMeshes = new Map<number, THREE.Line>();
 const entitiesGroup = new THREE.Group();
 scene.add(entitiesGroup);
 entitiesGroup.add(princessRigs.blue.root, princessRigs.red.root);
+
+// Ambient 3D biome particles drifting gently through the valley (fireflies / snow / sakura petals / embers!)
+const AMBIENT_COUNT = 55;
+const ambientGroup = new THREE.Group();
+scene.add(ambientGroup);
+const ambientMat = new THREE.MeshBasicMaterial({
+  color: MAP_THEMES[selectedMapId].ambientColor,
+  transparent: true,
+  opacity: 0.85,
+});
+const ambientGeo = new THREE.SphereGeometry(0.18, 6, 6);
+const ambientSeeds: Array<{ mesh: THREE.Mesh; speedY: number; speedX: number; phase: number }> = [];
+for (let i = 0; i < AMBIENT_COUNT; i++) {
+  const m = new THREE.Mesh(ambientGeo, ambientMat);
+  m.position.set((Math.random() - 0.5) * 90, 1 + Math.random() * 14, (Math.random() - 0.5) * 58);
+  ambientGroup.add(m);
+  ambientSeeds.push({
+    mesh: m,
+    speedY: 0.6 + Math.random() * 1.4,
+    speedX: (Math.random() - 0.5) * 1.8,
+    phase: Math.random() * Math.PI * 2,
+  });
+}
+
+function getUnitEmotion(u: typeof state.units[number]): FaceEmotion {
+  if (!u.alive) return 'ko';
+  if (u.y > 0.65 && u.dodgeTimer <= 0) return 'ko';
+  if (u.hitFlash > 0 || u.burnTimer > 0) return 'hurt';
+  if (u.polymorphTimer > 0) return 'scared';
+  if (u.carryingPrincessTeam && state.princesses[u.carryingPrincessTeam].weightTier >= 2) return 'scared';
+  if (u.attackAnim > 0 || u.charging) return 'angry';
+  if (u.blocking) return 'smug';
+  if (u.healFlash > 0) return 'happy';
+  if (u.hp < u.maxHp * 0.35) return 'hurt';
+  return 'neutral';
+}
 
 function syncUnitRigEntities(): void {
   for (const u of state.units) {
@@ -320,6 +358,25 @@ function syncVisuals(dt: number): void {
     if (cl.mesh.position.x > 74) cl.mesh.position.x = -74;
   }
 
+  // Animate ambient biome particles (snow falls, embers rise, fireflies bob, petals drift!)
+  const fxKind = MAP_THEMES[selectedMapId].ambientFx;
+  for (const ap of ambientSeeds) {
+    if (fxKind === 'snow' || fxKind === 'petal') {
+      ap.mesh.position.y -= ap.speedY * dt * (fxKind === 'petal' ? 0.8 : 1.15);
+      ap.mesh.position.x += (Math.sin(t * 1.4 + ap.phase) * 0.9 + ap.speedX * 0.4) * dt;
+      if (ap.mesh.position.y < 0.2) ap.mesh.position.y = 14 + Math.random() * 4;
+    } else if (fxKind === 'ember') {
+      ap.mesh.position.y += ap.speedY * dt * 1.25;
+      ap.mesh.position.x += Math.sin(t * 2.5 + ap.phase) * 0.6 * dt;
+      if (ap.mesh.position.y > 16) ap.mesh.position.y = 0.5 + Math.random() * 2;
+    } else {
+      ap.mesh.position.y += Math.sin(t * 2.4 + ap.phase) * 0.7 * dt;
+      ap.mesh.position.x += Math.cos(t * 1.1 + ap.phase) * 0.6 * dt;
+    }
+    const pulse = 0.72 + Math.sin(t * 4.5 + ap.phase) * 0.35;
+    ap.mesh.scale.setScalar(fxKind === 'petal' ? pulse * 1.1 : pulse * 0.85);
+  }
+
   // Hat Machines
   for (const hm of state.hatMachines) {
     const v = world.hatMachineMeshes.get(hm.id);
@@ -419,13 +476,23 @@ function syncVisuals(dt: number): void {
       rig.bodyPivot.scale.set(inv, sq, inv);
     }
 
+    // Live facial emotion texture update!
+    const emo = getUnitEmotion(u);
+    if (rig.currentEmotion !== emo) {
+      rig.currentEmotion = emo;
+      rig.faceMat.map = getFaceTexture(emo, false);
+      rig.faceMat.needsUpdate = true;
+    }
+
     // Subtle expressive head bob
     rig.head.rotation.z = Math.sin(u.walkPhase * 0.5) * 0.08;
-    rig.head.position.y = 1.48 + Math.abs(Math.sin(u.walkPhase)) * 0.05;
+    rig.head.position.y = 1.56 + Math.abs(Math.sin(u.walkPhase)) * 0.05;
 
     // Expressive walking bob & multi-phase limb/weapon swing
     const spd = Math.hypot(u.vx, u.vz);
     const moving = spd > 0.4 || u.isPlayer;
+    // Subtle flowing cape flutter while moving
+    rig.capeMesh.rotation.x = 0.24 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.38 : Math.sin(t * 3 + u.id) * 0.08);
     const swing = Math.sin(u.walkPhase) * (moving ? 0.58 : 0.06);
     rig.leftLeg.rotation.x = swing;
     rig.rightLeg.rotation.x = -swing;
@@ -518,6 +585,22 @@ function syncVisuals(dt: number): void {
     rig.torso.scale.set(1 + (tierInfo.scaleXZ - 1) * 0.65, 1 + (tierInfo.scaleY - 1) * 0.5, 1 + (tierInfo.scaleXZ - 1) * 0.65);
     const cheekBoost = 1 + p.weightTier * 0.22;
     rig.cheeks.forEach((c) => c.scale.set(1.2 * cheekBoost, 0.78 * cheekBoost, 0.45));
+    // Live Princess emotional expression!
+    const pEmo: FaceEmotion =
+      p.eatAnim > 0
+        ? 'eating'
+        : p.onOwnThrone
+          ? 'happy'
+          : p.carrierIds.length > 0
+            ? 'scared'
+            : 'neutral';
+    if (rig.currentEmotion !== pEmo) {
+      rig.currentEmotion = pEmo;
+      rig.faceMat.map = getFaceTexture(pEmo, true);
+      rig.faceMat.needsUpdate = true;
+    }
+    rig.cape.rotation.x = 0.28 + (p.carrierIds.length > 0 ? Math.abs(Math.sin(t * 10)) * 0.35 : Math.sin(t * 2.5) * 0.06);
+
     rig.leftArm.position.x = -0.62 - (tierInfo.scaleXZ - 1) * 0.3;
     rig.rightArm.position.x = 0.62 + (tierInfo.scaleXZ - 1) * 0.3;
     // Expressive frantic waving when carried, happy bounce on throne!
@@ -748,9 +831,11 @@ function animate(now: number): void {
   syncVisuals(dt);
   updateCamera(dt);
 
+  const playerForMood = state.units.find((u) => u.id === state.playerId);
+  const playerMoodEmoji = playerForMood ? EMOTION_EMOJI[getUnitEmotion(playerForMood)] : '😊';
   renderer.render(scene, camera);
   overhead.update(state, camera, window.innerWidth, window.innerHeight, gp.connected, dt);
-  hud.update(state, audio.isMuted(), gp.connected, dt);
+  hud.update(state, audio.isMuted(), gp.connected, dt, playerMoodEmoji);
 }
 
 requestAnimationFrame(animate);

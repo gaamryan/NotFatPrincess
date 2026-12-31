@@ -48,7 +48,13 @@ export class HudUI {
     if (this.lastPhase === 'title') this.renderTitle();
   }
 
-  public update(state: MatchState, muted: boolean, gamepadConnected = false, dt = 0.016): void {
+  public update(
+    state: MatchState,
+    muted: boolean,
+    gamepadConnected = false,
+    dt = 0.016,
+    moodEmoji = '😊'
+  ): void {
     if (state.phase === 'title') {
       if (this.lastPhase !== 'title') {
         this.lastPhase = 'title';
@@ -73,7 +79,7 @@ export class HudUI {
       this.bindUtilityButtons();
     }
 
-    this.updatePlayingValues(state, muted, gamepadConnected);
+    this.updatePlayingValues(state, muted, gamepadConnected, moodEmoji);
     this.minimapAccum += dt;
     if (this.minimapAccum >= 0.05) {
       this.minimapAccum = 0;
@@ -207,7 +213,12 @@ export class HudUI {
     this.root.querySelector('#btn-export-glb')?.addEventListener('click', () => this.cb.onExportCakeGLB());
   }
 
-  private updatePlayingValues(state: MatchState, muted: boolean, gamepadConnected: boolean): void {
+  private updatePlayingValues(
+    state: MatchState,
+    muted: boolean,
+    gamepadConnected: boolean,
+    moodEmoji = '😊'
+  ): void {
     const gpEl = this.root.querySelector('#gp-status');
     if (gpEl) {
       gpEl.textContent = gamepadConnected ? '🎮 Controller Connected!' : '⌨️ Keyboard & Mouse Active';
@@ -300,7 +311,13 @@ export class HudUI {
       const star = this.root.querySelector('#p-star') as HTMLElement | null;
       if (star) star.style.display = player.hasUpgrade ? 'flex' : 'none';
       const name = this.root.querySelector('#p-name');
-      if (name) name.textContent = spec.name;
+      if (name) name.textContent = `${moodEmoji} ${spec.name}`;
+      const pCard = this.root.querySelector('#player-card') as HTMLElement | null;
+      if (pCard) {
+        pCard.style.boxShadow = player.hasUpgrade
+          ? '0 5px 0 #261a1e, 0 0 18px rgba(255, 209, 102, 0.7), inset 0 2px 0 rgba(255,255,255,0.85)'
+          : '';
+      }
       const kda = this.root.querySelector('#p-kda');
       if (kda) kda.textContent = `${player.kills} KO`;
       const fill = this.root.querySelector('#p-hp-fill') as HTMLElement | null;

@@ -81,3 +81,9 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Biome-matched hero foliage: **multi-puff storybook oak/sakura/autumn trees**, **desert cacti**, **giant glowing mushrooms**, and **pines**.
   - Biome-matched minimap colors and river props (lotus lily pads / basalt lava rocks / ice floes).
 - **4-Voice Medieval Soundtrack (`src/engine/audio.ts`)**: Flute lead + harmony countermelody + plucked lute bass + frame drum & tambourine with per-map pitch transposition and trap snap SFX.
+
+## Iteration 7 — Big Expressive Chibi Heads, 8 Cartoon Faces & Ambient Biome FX (10 Polish Rounds)
+- **8 Dynamic Cartoon Face Textures (`src/engine/faces.ts`)**: Hand-crafted canvas expressions (`neutral`, `happy`, `angry`, `hurt`, `scared`, `eating`, `ko`, `smug`) mapped live onto every unit and princess!
+- **Bigger Hero Chibi Proportions (`src/engine/meshes.ts`)**: Scaled heads up ~1.3× with cute peeking ears, proportionally larger class hats, flowing team-colored capes, princess braided side curls & trailing velvet cape.
+- **Ambient 3D Biome Particles (`src/main.ts`)**: 55 drifting biome-matched particles across every arena (fireflies, falling snowflakes, sakura petals, rising magma embers, fairy sparkles).
+- **Live Mood HUD & Polish (`src/ui/hud.ts`, `src/game/combat.ts`, `src/engine/world.ts`)**: Live emotion emoji on the Player Card, golden glow border when Lv. 2 upgraded, capped speech bubbles (`4`) for clean bridge brawls, pushed perimeter hills cleanly outside castle walls, and balanced `7 + 6` 2-row map picker.

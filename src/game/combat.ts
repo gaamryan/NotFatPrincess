@@ -290,8 +290,8 @@ export function spawnSpeechBubble(
   duration = 2.1,
   princessTeam?: Team
 ): void {
-  // Limit total active speech bubbles so screen stays clean & funny
-  if (state.speechBubbles.length > 7) state.speechBubbles.shift();
+  // Keep screen crisp & funny during dense 16v16 bridge brawls!
+  if (state.speechBubbles.length >= 4) state.speechBubbles.shift();
   // Replace existing bubble from same unit/princess
   state.speechBubbles = state.speechBubbles.filter((b) =>
     princessTeam ? b.princessTeam !== princessTeam : b.unitId !== unitId

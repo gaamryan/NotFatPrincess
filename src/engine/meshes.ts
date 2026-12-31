@@ -2,11 +2,15 @@ import * as THREE from 'three';
 import { HatClass, Team, UnitClass } from '../types';
 import { CLASS_SPECS, TEAM_COLORS } from '../config';
 import { addOutline, toonMat } from './shaders';
+import { FaceEmotion, getFaceTexture } from './faces';
 
 export interface UnitRig {
   root: THREE.Group;
   bodyPivot: THREE.Group;
   head: THREE.Group;
+  facePlane: THREE.Mesh;
+  faceMat: THREE.MeshBasicMaterial;
+  currentEmotion: FaceEmotion;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
   leftLeg: THREE.Group;
@@ -14,6 +18,7 @@ export interface UnitRig {
   hatAnchor: THREE.Group;
   weaponAnchor: THREE.Group;
   shieldMesh: THREE.Group;
+  capeMesh: THREE.Mesh;
   chargeGlow: THREE.Mesh;
   upgradeHalo: THREE.Mesh;
   playerRing: THREE.Mesh;
@@ -29,9 +34,13 @@ export interface PrincessRig {
   skirt: THREE.Mesh;
   torso: THREE.Mesh;
   head: THREE.Group;
+  facePlane: THREE.Mesh;
+  faceMat: THREE.MeshBasicMaterial;
+  currentEmotion: FaceEmotion;
   crown: THREE.Group;
   leftArm: THREE.Mesh;
   rightArm: THREE.Mesh;
+  cape: THREE.Mesh;
   cheeks: THREE.Mesh[];
   glowRing: THREE.Mesh;
 }
@@ -417,41 +426,47 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
   buckle.position.set(0, 0.6, 0.47);
   bodyPivot.add(buckle);
 
-  // Big cute chibi head
+  // Chunky oversized chibi head (~1.3x larger so classes & faces pop clearly!)
   const head = new THREE.Group();
-  head.position.set(0, 1.48, 0);
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12), skinMat);
+  head.position.set(0, 1.56, 0);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), skinMat);
   headMesh.castShadow = true;
-  addOutline(headMesh, 1.07);
+  addOutline(headMesh, 1.075);
   head.add(headMesh);
 
-  // Eyes
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x22171b });
-  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  // Cute chibi ears peeking under hats
   for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), eyeMat);
-    eye.position.set(s * 0.19, 0.02, 0.46);
-    eye.scale.set(0.9, 1.2, 0.55);
-    head.add(eye);
-
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), glintMat);
-    glint.position.set(s * 0.19 + 0.02, 0.055, 0.5);
-    head.add(glint);
-
-    // Rosy cheek
-    const cheek = new THREE.Mesh(
-      new THREE.SphereGeometry(0.075, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0xff9aa2, transparent: true, opacity: 0.72 })
-    );
-    cheek.position.set(s * 0.3, -0.08, 0.38);
-    cheek.scale.set(1.2, 0.7, 0.4);
-    head.add(cheek);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), skinMat);
+    ear.position.set(s * 0.64, -0.02, -0.04);
+    addOutline(ear, 1.12);
+    head.add(ear);
   }
 
+  // Expressive swappable cartoon face decal cleanly mounted on front of head!
+  const faceMat = new THREE.MeshBasicMaterial({
+    map: getFaceTexture('neutral', false),
+    transparent: false,
+  });
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.46, 20), faceMat);
+  facePlane.position.set(0, -0.02, 0.57);
+  facePlane.scale.set(1.06, 0.96, 1);
+  head.add(facePlane);
+
   const hatAnchor = new THREE.Group();
-  hatAnchor.position.set(0, 0.24, 0);
+  hatAnchor.position.set(0, 0.34, 0);
+  hatAnchor.scale.setScalar(1.26);
   head.add(hatAnchor);
   bodyPivot.add(head);
+
+  // Subtle flowing team cape / scarf behind torso for heroic silhouette & motion
+  const capeMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.68, 0.08),
+    toonMat(darkCol)
+  );
+  capeMesh.position.set(0, 0.72, -0.5);
+  capeMesh.rotation.x = 0.25;
+  addOutline(capeMesh, 1.07);
+  bodyPivot.add(capeMesh);
 
   // Arms
   const leftArm = new THREE.Group();
@@ -496,6 +511,9 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
     root,
     bodyPivot,
     head,
+    facePlane,
+    faceMat,
+    currentEmotion: 'neutral',
     leftArm,
     rightArm,
     leftLeg,
@@ -503,6 +521,7 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
     hatAnchor,
     weaponAnchor,
     shieldMesh,
+    capeMesh,
     chargeGlow,
     upgradeHalo,
     playerRing,
@@ -622,47 +641,63 @@ export function createPrincessRig(team: Team): PrincessRig {
   addOutline(rightArm, 1.1);
   body.add(rightArm);
 
-  // Head
+  // Oversized expressive Royal Head
   const head = new THREE.Group();
-  head.position.set(0, 1.9, 0);
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), toonMat(0xffe0c2));
+  head.position.set(0, 1.98, 0);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 14), toonMat(0xffe0c2));
   headMesh.castShadow = true;
-  addOutline(headMesh, 1.07);
+  addOutline(headMesh, 1.075);
   head.add(headMesh);
 
-  // Storybook hair puff
+  // Storybook hair puff & side curls
   const hairBack = new THREE.Mesh(
-    new THREE.SphereGeometry(0.62, 12, 10),
+    new THREE.SphereGeometry(0.78, 12, 10),
     toonMat(hairColor)
   );
-  hairBack.position.set(0, 0.08, -0.18);
+  hairBack.position.set(0, 0.08, -0.22);
   addOutline(hairBack, 1.06);
   head.add(hairBack);
 
-  // Eyes & cute cheeks
+  for (const s of [-1, 1]) {
+    const curl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), toonMat(hairColor));
+    curl.position.set(s * 0.68, -0.14, -0.08);
+    addOutline(curl, 1.08);
+    head.add(curl);
+  }
+
+  // Expressive Princess Face Patch!
+  const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture('neutral', true) });
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.49, 20), faceMat);
+  facePlane.position.set(0, -0.02, 0.61);
+  facePlane.scale.set(1.06, 0.96, 1);
+  head.add(facePlane);
+
   const cheeks: THREE.Mesh[] = [];
   for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0x24171c })
-    );
-    eye.position.set(s * 0.2, 0.02, 0.5);
-    eye.scale.set(0.95, 1.25, 0.5);
-    head.add(eye);
-
     const cheek = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.8 })
+      new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.72 })
     );
-    cheek.position.set(s * 0.34, -0.09, 0.41);
-    cheek.scale.set(1.2, 0.78, 0.45);
+    cheek.position.set(s * 0.42, -0.1, 0.52);
+    cheek.scale.set(1.2, 0.78, 0.4);
     head.add(cheek);
     cheeks.push(cheek);
   }
 
+  // Royal trailing velvet cape
+  const cape = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 1.15, 0.12),
+    toonMat(teamCol)
+  );
+  cape.position.set(0, 1.0, -0.68);
+  cape.rotation.x = 0.28;
+  addOutline(cape, 1.06);
+  body.add(cape);
+
   // Golden Crown
   const crown = new THREE.Group();
-  crown.position.set(0, 0.52, 0);
+  crown.position.set(0, 0.66, 0);
+  crown.scale.setScalar(1.22);
   const cBase = new THREE.Mesh(
     new THREE.CylinderGeometry(0.38, 0.32, 0.22, 8),
     toonMat(0xffd166, { emissive: 0xffb703, emissiveIntensity: 0.35 })
@@ -691,9 +726,13 @@ export function createPrincessRig(team: Team): PrincessRig {
     skirt,
     torso,
     head,
+    facePlane,
+    faceMat,
+    currentEmotion: 'neutral',
     crown,
     leftArm,
     rightArm,
+    cape,
     cheeks,
     glowRing,
   };
