@@ -195,10 +195,10 @@ export function buildWorld(
     group.add(gulf);
     for (const [mx, mz, mw, md] of [[0, 0, 12.5, 12.5], [0, -18, 10.5, 8.2], [0, 18, 10.5, 8.2], [-12, -11, 7.5, 7.5], [12, 11, 7.5, 7.5]]) {
       const mesa = new THREE.Mesh(
-        new THREE.BoxGeometry(mw, 0.95, md),
+        new THREE.BoxGeometry(mw, 0.34, md),
         toonMat(theme.roadColor, { bands: 3 })
       );
-      mesa.position.set(mx, 0.16, mz);
+      mesa.position.set(mx, -0.02, mz);
       mesa.receiveShadow = true;
       addOutline(mesa, 1.03);
       group.add(mesa);
@@ -214,10 +214,10 @@ export function buildWorld(
     group.add(abyss);
     for (const [sx, sz, sr] of [[0, 0, 6.8], [0, -18, 5.4], [0, 18, 5.4], [-11, -10, 4.6], [11, 10, 4.6]]) {
       const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(sr, sr * 0.72, 1.8, 8),
+        new THREE.CylinderGeometry(sr, sr * 0.72, 0.9, 8),
         toonMat(theme.roadColor, { bands: 3 })
       );
-      spire.position.set(sx, -0.4, sz);
+      spire.position.set(sx, -0.32, sz);
       spire.receiveShadow = true;
       addOutline(spire, 1.04);
       group.add(spire);
@@ -226,11 +226,11 @@ export function buildWorld(
         new THREE.MeshBasicMaterial({ color: theme.ambientColor, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
       );
       glow.rotation.x = -Math.PI / 2;
-      glow.position.set(sx, 0.52, sz);
+      glow.position.set(sx, 0.14, sz);
       group.add(glow);
     }
   } else if (layout === 'coast') {
-    // Giant southern ocean/glacier cove curving up into a central island fortress!
+    // Giant southern ocean/glacier cove curving up into a flush central island land-bridge!
     const southSea = new THREE.Mesh(
       new THREE.PlaneGeometry(terrainW, 24),
       new THREE.MeshToonMaterial({ color: 0xffffff, map: waterTexture, transparent: true, opacity: 0.92 })
@@ -239,10 +239,10 @@ export function buildWorld(
     southSea.position.set(0, 0.075, 29);
     group.add(southSea);
     const landBridge = new THREE.Mesh(
-      new THREE.CylinderGeometry(11.5, 13.0, 0.75, 14),
+      new THREE.CylinderGeometry(11.5, 13.0, 0.28, 14),
       toonMat(theme.roadColor, { bands: 3 })
     );
-    landBridge.position.set(0, 0.16, 0);
+    landBridge.position.set(0, 0.0, 0);
     landBridge.scale.set(1.3, 1, 0.9);
     landBridge.receiveShadow = true;
     addOutline(landBridge, 1.03);
@@ -440,11 +440,17 @@ export function buildWorld(
     ];
     for (let i = 0; i < towerCoords.length; i++) {
       const [tx, tz] = towerCoords[i];
-      const cyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.3, 2.6, 7.6, 10),
-        wallMat
-      );
-      cyl.position.set(tx, 3.8, tz);
+      // 5 Distinct Castle Tower & Roof Architectures per Map Archetype!
+      const towerGeo =
+        layout === 'caldera'
+          ? new THREE.BoxGeometry(4.4, 8.2, 4.4)
+          : layout === 'spires'
+            ? new THREE.CylinderGeometry(2.2, 2.0, 9.2, 6)
+            : layout === 'islands'
+              ? new THREE.CylinderGeometry(2.2, 2.5, 7.2, 4)
+              : new THREE.CylinderGeometry(2.3, 2.6, 7.6, 10);
+      const cyl = new THREE.Mesh(towerGeo, wallMat);
+      cyl.position.set(tx, layout === 'spires' ? 4.6 : 3.8, tz);
       cyl.castShadow = true;
       cyl.receiveShadow = true;
       addOutline(cyl, 1.04);
@@ -459,14 +465,67 @@ export function buildWorld(
         group.add(win);
       }
 
-      const roof = new THREE.Mesh(
-        new THREE.ConeGeometry(3.15, 4.2, 10),
-        toonMat(tc.roof, { bands: 3 })
-      );
-      roof.position.set(tx, 9.5, tz);
-      roof.castShadow = true;
-      addOutline(roof, 1.05);
-      group.add(roof);
+      if (layout === 'islands') {
+        // Tiered sweeping Asian Pagoda roofs!
+        for (const [ry, rw] of [[7.6, 4.4], [9.6, 3.2]]) {
+          const pag = new THREE.Mesh(new THREE.ConeGeometry(rw, 1.75, 4), toonMat(tc.roof, { bands: 3 }));
+          pag.position.set(tx, ry, tz);
+          pag.rotation.y = Math.PI / 4;
+          pag.castShadow = true;
+          addOutline(pag, 1.05);
+          group.add(pag);
+        }
+      } else if (layout === 'spires') {
+        // Glowing sci-fi/crystal halo dome spire!
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(2.55, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+          toonMat(tc.primary, { emissive: tc.primary, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 })
+        );
+        dome.position.set(tx, 9.2, tz);
+        addOutline(dome, 1.04);
+        group.add(dome);
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(2.9, 0.16, 6, 18),
+          toonMat(theme.ambientColor, { emissive: theme.ambientColor, emissiveIntensity: 0.8 })
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.set(tx, 10.6, tz);
+        group.add(halo);
+      } else if (layout === 'caldera') {
+        // Jagged armored fortress crown with glowing magma brazier top!
+        const battlement = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 2.5, 1.6, 4), toonMat(tc.roof, { bands: 3 }));
+        battlement.position.set(tx, 8.7, tz);
+        battlement.rotation.y = Math.PI / 4;
+        addOutline(battlement, 1.05);
+        group.add(battlement);
+        const ember = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.9, 0),
+          toonMat(0xff9f1c, { emissive: 0xff5400, emissiveIntensity: 0.9 })
+        );
+        ember.position.set(tx, 10.2, tz);
+        group.add(ember);
+      } else if (layout === 'coast') {
+        // Tall palace lighthouse cupola with golden beacon!
+        const cupola = new THREE.Mesh(new THREE.SphereGeometry(2.75, 12, 10), toonMat(tc.roof, { bands: 3 }));
+        cupola.position.set(tx, 8.4, tz);
+        addOutline(cupola, 1.05);
+        group.add(cupola);
+        const lantern = new THREE.Mesh(
+          new THREE.SphereGeometry(0.75, 8, 8),
+          toonMat(0xffe066, { emissive: 0xffd166, emissiveIntensity: 0.95 })
+        );
+        lantern.position.set(tx, 11.4, tz);
+        group.add(lantern);
+      } else {
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(3.15, 4.2, 10),
+          toonMat(tc.roof, { bands: 3 })
+        );
+        roof.position.set(tx, 9.5, tz);
+        roof.castShadow = true;
+        addOutline(roof, 1.05);
+        group.add(roof);
+      }
 
       const pole = new THREE.Mesh(
         new THREE.CylinderGeometry(0.1, 0.1, 2.8, 6),

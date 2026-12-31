@@ -182,3 +182,12 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - `spires`: Open glowing sky/cyber abyss (`5.2×` width!) with floating octagonal platforms & bright neon rings!
   - `coast`: Giant southern ocean/glacier cove curving into a wide central island land-bridge!
 - **Biome-Native Castle Masonry Tints**: Every fortress uses matching stone tint (dark obsidian on *Volcano*, indigo steel on *Cyber*, Martian terracotta on *Mars*, sandstone gold on *Canyon*, white marble on *Frost/Cloud*, mossy stone on *Swamp*, lavender dusk stone on *Twilight*).
+
+## Iteration 20 — 5 Unique Castle Architectures & Buried-Bridge Height Fix
+- **Fixed Buried Wooden Bridge Deck (`src/engine/world.ts`)**: Lowered `mesa`, `spire`, and `landBridge` top heights so wooden bridge decks always sit crisply above the terrain/islands with zero clipping!
+- **5 Completely Distinct Castle Tower & Roof Architectures (`src/engine/world.ts`)**:
+  - `classic` (*Meadow River*): Classic round stone towers with conical roofs.
+  - `islands` (*Sakura, Swamp, Jungle, Mushroom*): **Square shrine towers with double-tiered sweeping Asian Pagoda roofs!**
+  - `caldera` (*Sunset Canyon, Obsidian Caldera, Starbase Mars*): **Armored square bastion towers with jagged crowns & glowing magma ember crystals!**
+  - `spires` (*Cloud, Twilight, Neon Cyberia*): **Hexagonal sci-fi citadel towers topped with glowing translucent domes & levitating neon halo rings!**
+  - `coast` (*Frostfang, Coral, Royal, Autumn*): **Palace lighthouse keeps with rounded cupolas & glowing golden beacon lanterns!**
