@@ -1,0 +1,822 @@
+import * as THREE from 'three';
+import { HatClass, Team, UnitClass } from '../types';
+import { CLASS_SPECS, TEAM_COLORS } from '../config';
+import { addOutline, toonMat } from './shaders';
+
+export interface UnitRig {
+  root: THREE.Group;
+  bodyPivot: THREE.Group;
+  head: THREE.Group;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+  hatAnchor: THREE.Group;
+  weaponAnchor: THREE.Group;
+  shieldMesh: THREE.Group;
+  chargeGlow: THREE.Mesh;
+  upgradeHalo: THREE.Mesh;
+  playerRing: THREE.Mesh;
+  currentClass: UnitClass;
+  currentUpgraded: boolean;
+  flashMaterials: THREE.MeshToonMaterial[];
+  baseColors: Map<THREE.MeshToonMaterial, number>;
+}
+
+export interface PrincessRig {
+  root: THREE.Group;
+  body: THREE.Group;
+  skirt: THREE.Mesh;
+  torso: THREE.Mesh;
+  head: THREE.Group;
+  crown: THREE.Group;
+  leftArm: THREE.Mesh;
+  rightArm: THREE.Mesh;
+  cheeks: THREE.Mesh[];
+  glowRing: THREE.Mesh;
+}
+
+export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const teamCol = TEAM_COLORS[team].primary;
+  const trimCol = upgraded ? 0xffd166 : TEAM_COLORS[team].dark;
+
+  if (hatClass === 'worker') {
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      toonMat(0xf5a623)
+    );
+    addOutline(dome, 1.07);
+    dome.castShadow = true;
+    g.add(dome);
+
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.72, 0.08, 12),
+      toonMat(0xd48312)
+    );
+    brim.position.y = 0.04;
+    addOutline(brim, 1.06);
+    g.add(brim);
+
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.57, 0.57, 0.1, 12),
+      toonMat(trimCol)
+    );
+    band.position.y = 0.12;
+    g.add(band);
+
+    const lamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 8, 8),
+      toonMat(upgraded ? 0xfff3a1 : 0xfff8dc, { emissive: 0xffd166, emissiveIntensity: upgraded ? 0.9 : 0.4 })
+    );
+    lamp.position.set(0, 0.34, 0.48);
+    addOutline(lamp, 1.1);
+    g.add(lamp);
+  } else if (hatClass === 'warrior') {
+    const helm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.52, 0.56, 0.56, 10),
+      toonMat(upgraded ? 0xb5c6da : 0x8ea0b5)
+    );
+    helm.position.y = 0.22;
+    addOutline(helm, 1.07);
+    helm.castShadow = true;
+    g.add(helm);
+
+    const visor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.72, 0.16, 0.26),
+      toonMat(0x2f3542)
+    );
+    visor.position.set(0, 0.18, 0.44);
+    g.add(visor);
+
+    const crest = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.42, 0.86),
+      toonMat(upgraded ? 0xffd166 : teamCol)
+    );
+    crest.position.set(0, 0.58, -0.04);
+    addOutline(crest, 1.08);
+    g.add(crest);
+
+    // Side horns for upgraded champion look
+    const hornMat = toonMat(upgraded ? 0xffd166 : 0xf4ede1);
+    for (const s of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 6), hornMat);
+      horn.position.set(s * 0.56, 0.36, 0.05);
+      horn.rotation.z = s * -0.9;
+      addOutline(horn, 1.08);
+      g.add(horn);
+    }
+  } else if (hatClass === 'ranger') {
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.58, 0.82, 9),
+      toonMat(upgraded ? 0x2ec46a : 0x3b9f58)
+    );
+    cap.position.set(0, 0.36, -0.06);
+    cap.rotation.x = -0.25;
+    addOutline(cap, 1.07);
+    cap.castShadow = true;
+    g.add(cap);
+
+    const brim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.11, 6, 12),
+      toonMat(0x246b37)
+    );
+    brim.rotation.x = Math.PI / 2;
+    brim.position.y = 0.05;
+    g.add(brim);
+
+    const feather = new THREE.Mesh(
+      new THREE.ConeGeometry(0.1, 0.72, 6),
+      toonMat(upgraded ? 0xffd166 : 0xff6b6b)
+    );
+    feather.position.set(0.46, 0.42, -0.1);
+    feather.rotation.z = -0.55;
+    feather.rotation.x = -0.2;
+    addOutline(feather, 1.1);
+    g.add(feather);
+  } else if (hatClass === 'mage') {
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.88, 0.92, 0.09, 14),
+      toonMat(upgraded ? 0x7b2cbf : 0x6f42c1)
+    );
+    brim.position.y = 0.05;
+    addOutline(brim, 1.06);
+    g.add(brim);
+
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.54, 1.18, 10),
+      toonMat(upgraded ? 0x9b5de5 : 0x7e50d6)
+    );
+    cone.position.set(0, 0.56, -0.1);
+    cone.rotation.x = -0.28;
+    addOutline(cone, 1.07);
+    cone.castShadow = true;
+    g.add(cone);
+
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18, 0),
+      toonMat(upgraded ? 0x72efdd : 0xffd166, {
+        emissive: upgraded ? 0x48bfe3 : 0xffb703,
+        emissiveIntensity: 0.7,
+      })
+    );
+    star.position.set(0, 0.34, 0.44);
+    g.add(star);
+  } else if (hatClass === 'priest') {
+    const mitre = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.52, 0.72, 8),
+      toonMat(0xf8f9fa)
+    );
+    mitre.position.y = 0.32;
+    addOutline(mitre, 1.07);
+    mitre.castShadow = true;
+    g.add(mitre);
+
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.62, 0.96),
+      toonMat(upgraded ? 0xffd166 : teamCol)
+    );
+    stripe.position.y = 0.32;
+    g.add(stripe);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.06, 6, 16),
+      toonMat(upgraded ? 0xff595e : 0xffe066, {
+        emissive: upgraded ? 0xff2a54 : 0xffd166,
+        emissiveIntensity: 0.8,
+      })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.82;
+    g.add(halo);
+  }
+
+  return g;
+}
+
+function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
+  const g = new THREE.Group();
+
+  if (unitClass === 'worker') {
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.07, 1.15, 6),
+      toonMat(0x8d5524)
+    );
+    handle.position.y = 0.45;
+    addOutline(handle, 1.12);
+    g.add(handle);
+
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.28, 0.28),
+      toonMat(upgraded ? 0xffb703 : 0x9aa5b1)
+    );
+    head.position.y = 0.95;
+    addOutline(head, 1.1);
+    g.add(head);
+  } else if (unitClass === 'warrior') {
+    const hilt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6),
+      toonMat(0x5c3d2e)
+    );
+    hilt.position.y = 0.1;
+    g.add(hilt);
+
+    const guard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.1, 0.14),
+      toonMat(upgraded ? 0xffd166 : 0xb8c2cc)
+    );
+    guard.position.y = 0.28;
+    addOutline(guard, 1.1);
+    g.add(guard);
+
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(upgraded ? 0.28 : 0.2, upgraded ? 1.38 : 1.12, 0.08),
+      toonMat(upgraded ? 0xffe599 : 0xe2e8f0)
+    );
+    blade.position.y = upgraded ? 0.96 : 0.84;
+    addOutline(blade, 1.12);
+    g.add(blade);
+  } else if (unitClass === 'ranger') {
+    const bow = new THREE.Mesh(
+      new THREE.TorusGeometry(0.56, 0.07, 6, 12, Math.PI * 1.1),
+      toonMat(upgraded ? 0x2ec4b6 : 0x8d5524)
+    );
+    bow.rotation.z = -Math.PI * 0.55;
+    bow.rotation.y = Math.PI / 2;
+    bow.position.set(0, 0.42, 0.15);
+    addOutline(bow, 1.12);
+    g.add(bow);
+
+    const arrow = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5),
+      toonMat(0xf4e4c1)
+    );
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(0, 0.42, 0.25);
+    g.add(arrow);
+  } else if (unitClass === 'mage') {
+    const staff = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.07, 1.45, 6),
+      toonMat(0x6c4223)
+    );
+    staff.position.y = 0.58;
+    addOutline(staff, 1.12);
+    g.add(staff);
+
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 10, 10),
+      toonMat(upgraded ? 0x72efdd : 0xff6b35, {
+        emissive: upgraded ? 0x00b4d8 : 0xff4500,
+        emissiveIntensity: 0.9,
+      })
+    );
+    orb.position.y = 1.38;
+    addOutline(orb, 1.1);
+    g.add(orb);
+  } else if (unitClass === 'priest') {
+    const staff = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.07, 1.38, 6),
+      toonMat(0xe9ecef)
+    );
+    staff.position.y = 0.55;
+    addOutline(staff, 1.12);
+    g.add(staff);
+
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.24, 0),
+      toonMat(upgraded ? 0xff4d6d : 0x80ffdb, {
+        emissive: upgraded ? 0xd90429 : 0x48bfe3,
+        emissiveIntensity: 0.85,
+      })
+    );
+    gem.position.y = 1.36;
+    addOutline(gem, 1.1);
+    g.add(gem);
+  }
+
+  return g;
+}
+
+export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolean): UnitRig {
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const flashMaterials: THREE.MeshToonMaterial[] = [];
+  const baseColors = new Map<THREE.MeshToonMaterial, number>();
+  const regMat = (color: number) => {
+    const m = toonMat(color);
+    flashMaterials.push(m);
+    baseColors.set(m, color);
+    return m;
+  };
+
+  const teamCol = TEAM_COLORS[team].primary;
+  const darkCol = TEAM_COLORS[team].dark;
+  const skinMat = regMat(0xffd7b5);
+  const tunicMat = regMat(teamCol);
+  const bootMat = regMat(0x5b3b29);
+
+  // Subtle player spotlight ring on ground
+  const playerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.82, 1.08, 28),
+    new THREE.MeshBasicMaterial({
+      color: isPlayer ? 0xffe066 : teamCol,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: isPlayer ? 0.92 : 0.25,
+    })
+  );
+  playerRing.rotation.x = -Math.PI / 2;
+  playerRing.position.y = 0.04;
+  root.add(playerRing);
+
+  // Soft blob shadow
+  const blobShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.68, 16),
+    new THREE.MeshBasicMaterial({
+      color: 0x1b2b18,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    })
+  );
+  blobShadow.rotation.x = -Math.PI / 2;
+  blobShadow.position.y = 0.025;
+  root.add(blobShadow);
+
+  // Charge glow ring
+  const chargeGlow = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.28, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd166,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+    })
+  );
+  chargeGlow.rotation.x = -Math.PI / 2;
+  chargeGlow.position.y = 0.09;
+  root.add(chargeGlow);
+
+  // Upgraded class golden halo at feet
+  const upgradeHalo = new THREE.Mesh(
+    new THREE.RingGeometry(0.64, 0.78, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd166,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+    })
+  );
+  upgradeHalo.rotation.x = -Math.PI / 2;
+  upgradeHalo.position.y = 0.06;
+  root.add(upgradeHalo);
+
+  // Legs
+  const leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.22, 0.42, 0);
+  const legGeo = new THREE.CapsuleGeometry(0.14, 0.16, 4, 8);
+  const lLegMesh = new THREE.Mesh(legGeo, bootMat);
+  lLegMesh.position.y = -0.18;
+  addOutline(lLegMesh, 1.12);
+  leftLeg.add(lLegMesh);
+  bodyPivot.add(leftLeg);
+
+  const rightLeg = new THREE.Group();
+  rightLeg.position.set(0.22, 0.42, 0);
+  const rLegMesh = new THREE.Mesh(legGeo, bootMat);
+  rLegMesh.position.y = -0.18;
+  addOutline(rLegMesh, 1.12);
+  rightLeg.add(rLegMesh);
+  bodyPivot.add(rightLeg);
+
+  // Chunky chibi torso
+  const torso = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.46, 0.28, 6, 12),
+    tunicMat
+  );
+  torso.position.y = 0.78;
+  torso.castShadow = true;
+  addOutline(torso, 1.07);
+  bodyPivot.add(torso);
+
+  // Belt
+  const belt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.49, 0.49, 0.14, 12),
+    regMat(darkCol)
+  );
+  belt.position.y = 0.6;
+  bodyPivot.add(belt);
+
+  // Belt buckle
+  const buckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.16, 0.1),
+    toonMat(0xffd166)
+  );
+  buckle.position.set(0, 0.6, 0.47);
+  bodyPivot.add(buckle);
+
+  // Big cute chibi head
+  const head = new THREE.Group();
+  head.position.set(0, 1.48, 0);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12), skinMat);
+  headMesh.castShadow = true;
+  addOutline(headMesh, 1.07);
+  head.add(headMesh);
+
+  // Eyes
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x22171b });
+  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), eyeMat);
+    eye.position.set(s * 0.19, 0.02, 0.46);
+    eye.scale.set(0.9, 1.2, 0.55);
+    head.add(eye);
+
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), glintMat);
+    glint.position.set(s * 0.19 + 0.02, 0.055, 0.5);
+    head.add(glint);
+
+    // Rosy cheek
+    const cheek = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff9aa2, transparent: true, opacity: 0.72 })
+    );
+    cheek.position.set(s * 0.3, -0.08, 0.38);
+    cheek.scale.set(1.2, 0.7, 0.4);
+    head.add(cheek);
+  }
+
+  const hatAnchor = new THREE.Group();
+  hatAnchor.position.set(0, 0.24, 0);
+  head.add(hatAnchor);
+  bodyPivot.add(head);
+
+  // Arms
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.56, 0.92, 0);
+  const lArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.22, 4, 8), skinMat);
+  lArmMesh.position.y = -0.14;
+  addOutline(lArmMesh, 1.12);
+  leftArm.add(lArmMesh);
+  bodyPivot.add(leftArm);
+
+  const shieldMesh = new THREE.Group();
+  const sDisc = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.76, 0.68),
+    toonMat(teamCol)
+  );
+  addOutline(sDisc, 1.1);
+  shieldMesh.add(sDisc);
+  const sBoss = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 8, 8),
+    toonMat(0xffd166)
+  );
+  sBoss.position.x = -0.08;
+  shieldMesh.add(sBoss);
+  shieldMesh.position.set(-0.22, -0.1, 0.18);
+  shieldMesh.visible = false;
+  leftArm.add(shieldMesh);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.56, 0.92, 0);
+  const rArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.22, 4, 8), skinMat);
+  rArmMesh.position.y = -0.14;
+  addOutline(rArmMesh, 1.12);
+  rightArm.add(rArmMesh);
+  bodyPivot.add(rightArm);
+
+  const weaponAnchor = new THREE.Group();
+  weaponAnchor.position.set(0.08, -0.22, 0.22);
+  weaponAnchor.rotation.x = 0.65;
+  rightArm.add(weaponAnchor);
+
+  const rig: UnitRig = {
+    root,
+    bodyPivot,
+    head,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    hatAnchor,
+    weaponAnchor,
+    shieldMesh,
+    chargeGlow,
+    upgradeHalo,
+    playerRing,
+    currentClass: 'villager',
+    currentUpgraded: false,
+    flashMaterials,
+    baseColors,
+  };
+
+  updateUnitRigClass(rig, team, unitClass, false);
+  return rig;
+}
+
+export function updateUnitRigClass(
+  rig: UnitRig,
+  team: Team,
+  unitClass: UnitClass,
+  upgraded: boolean
+): void {
+  if (rig.currentClass === unitClass && rig.currentUpgraded === upgraded) return;
+  rig.currentClass = unitClass;
+  rig.currentUpgraded = upgraded;
+
+  while (rig.hatAnchor.children.length > 0) rig.hatAnchor.remove(rig.hatAnchor.children[0]);
+  while (rig.weaponAnchor.children.length > 0) rig.weaponAnchor.remove(rig.weaponAnchor.children[0]);
+
+  if (unitClass !== 'villager') {
+    rig.hatAnchor.add(makeHatMesh(unitClass, team, upgraded));
+  }
+  const weapon = makeWeaponMesh(unitClass, upgraded);
+  rig.weaponAnchor.add(weapon);
+  rig.shieldMesh.visible = unitClass === 'warrior';
+  (rig.upgradeHalo.material as THREE.MeshBasicMaterial).opacity = upgraded ? 0.72 : 0;
+}
+
+export function createPrincessRig(team: Team): PrincessRig {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const teamCol = TEAM_COLORS[team].primary;
+  const gownColor = team === 'blue' ? 0x5ab4ff : 0xff6b8b;
+  const hairColor = team === 'blue' ? 0xffe066 : 0xffa94d;
+
+  // Ground halo so players always spot the princess in chaos!
+  const glowRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.55, 28),
+    new THREE.MeshBasicMaterial({
+      color: teamCol,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.7,
+    })
+  );
+  glowRing.rotation.x = -Math.PI / 2;
+  glowRing.position.y = 0.05;
+  root.add(glowRing);
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.0, 18),
+    new THREE.MeshBasicMaterial({
+      color: 0x1b2b18,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.025;
+  root.add(shadow);
+
+  // Poofy royal skirt (scales dynamically with weight tier!)
+  const skirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.48, 0.92, 1.15, 16),
+    toonMat(gownColor)
+  );
+  skirt.position.y = 0.58;
+  skirt.castShadow = true;
+  addOutline(skirt, 1.07);
+  body.add(skirt);
+
+  // White lace trim
+  const trim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.88, 0.09, 6, 18),
+    toonMat(0xffffff)
+  );
+  trim.rotation.x = Math.PI / 2;
+  trim.position.y = 0.08;
+  skirt.add(trim);
+
+  // Torso
+  const torso = new THREE.Mesh(
+    new THREE.SphereGeometry(0.52, 12, 10),
+    toonMat(gownColor)
+  );
+  torso.position.y = 1.2;
+  torso.castShadow = true;
+  addOutline(torso, 1.07);
+  body.add(torso);
+
+  // Arms
+  const leftArm = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.14, 0.28, 4, 8),
+    toonMat(0xffe0c2)
+  );
+  leftArm.position.set(-0.62, 1.18, 0.12);
+  leftArm.rotation.z = 0.5;
+  addOutline(leftArm, 1.1);
+  body.add(leftArm);
+
+  const rightArm = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.14, 0.28, 4, 8),
+    toonMat(0xffe0c2)
+  );
+  rightArm.position.set(0.62, 1.18, 0.12);
+  rightArm.rotation.z = -0.5;
+  addOutline(rightArm, 1.1);
+  body.add(rightArm);
+
+  // Head
+  const head = new THREE.Group();
+  head.position.set(0, 1.9, 0);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), toonMat(0xffe0c2));
+  headMesh.castShadow = true;
+  addOutline(headMesh, 1.07);
+  head.add(headMesh);
+
+  // Storybook hair puff
+  const hairBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.62, 12, 10),
+    toonMat(hairColor)
+  );
+  hairBack.position.set(0, 0.08, -0.18);
+  addOutline(hairBack, 1.06);
+  head.add(hairBack);
+
+  // Eyes & cute cheeks
+  const cheeks: THREE.Mesh[] = [];
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x24171c })
+    );
+    eye.position.set(s * 0.2, 0.02, 0.5);
+    eye.scale.set(0.95, 1.25, 0.5);
+    head.add(eye);
+
+    const cheek = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.8 })
+    );
+    cheek.position.set(s * 0.34, -0.09, 0.41);
+    cheek.scale.set(1.2, 0.78, 0.45);
+    head.add(cheek);
+    cheeks.push(cheek);
+  }
+
+  // Golden Crown
+  const crown = new THREE.Group();
+  crown.position.set(0, 0.52, 0);
+  const cBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.32, 0.22, 8),
+    toonMat(0xffd166, { emissive: 0xffb703, emissiveIntensity: 0.35 })
+  );
+  addOutline(cBase, 1.08);
+  crown.add(cBase);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 5), toonMat(0xffe066));
+    spike.position.set(Math.cos(a) * 0.31, 0.2, Math.sin(a) * 0.31);
+    crown.add(spike);
+  }
+  const jewel = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.1, 0),
+    toonMat(teamCol, { emissive: teamCol, emissiveIntensity: 0.5 })
+  );
+  jewel.position.set(0, 0.06, 0.34);
+  crown.add(jewel);
+  head.add(crown);
+
+  body.add(head);
+
+  return {
+    root,
+    body,
+    skirt,
+    torso,
+    head,
+    crown,
+    leftArm,
+    rightArm,
+    cheeks,
+    glowRing,
+  };
+}
+
+export function createCakeMesh(): THREE.Group {
+  const g = new THREE.Group();
+  // Plate
+  const plate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.62, 0.52, 0.08, 14),
+    toonMat(0xffffff)
+  );
+  addOutline(plate, 1.07);
+  g.add(plate);
+
+  // Sponge wedge
+  const sponge = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.48, 0.48, 0.38, 3, 1, false, 0, Math.PI * 1.15),
+    toonMat(0xffe194)
+  );
+  sponge.position.y = 0.24;
+  sponge.scale.set(1.15, 1, 0.9);
+  addOutline(sponge, 1.08);
+  sponge.castShadow = true;
+  g.add(sponge);
+
+  // Strawberry frosting top
+  const frosting = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.5, 0.14, 3, 1, false, 0, Math.PI * 1.15),
+    toonMat(0xff8fab)
+  );
+  frosting.position.y = 0.44;
+  frosting.scale.set(1.15, 1, 0.9);
+  addOutline(frosting, 1.08);
+  g.add(frosting);
+
+  // Cherry on top
+  const cherry = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 8, 8),
+    toonMat(0xe63946, { emissive: 0xa11d2b, emissiveIntensity: 0.25 })
+  );
+  cherry.position.set(0.05, 0.62, 0.05);
+  addOutline(cherry, 1.12);
+  g.add(cherry);
+
+  return g;
+}
+
+export function createDroppedHatMesh(hatClass: HatClass): THREE.Group {
+  const g = new THREE.Group();
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.48, 0.68, 18),
+    new THREE.MeshBasicMaterial({
+      color: CLASS_SPECS[hatClass].color,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+    })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.05;
+  g.add(halo);
+
+  const hat = makeHatMesh(hatClass, 'blue', false);
+  hat.position.y = 0.28;
+  hat.scale.setScalar(0.95);
+  g.add(hat);
+  return g;
+}
+
+export function createProjectileMesh(kind: string, team: Team): THREE.Group {
+  const g = new THREE.Group();
+  if (kind === 'arrow' || kind === 'power_arrow' || kind === 'shotgun_arrow') {
+    const col = kind === 'power_arrow' ? 0xffd166 : kind === 'shotgun_arrow' ? 0x52b788 : 0xf4e4c1;
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6),
+      toonMat(0x8d5524)
+    );
+    shaft.rotation.x = Math.PI / 2;
+    g.add(shaft);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 6), toonMat(col, { emissive: kind === 'power_arrow' ? 0xffb703 : 0x000000, emissiveIntensity: 0.6 }));
+    tip.rotation.x = Math.PI / 2;
+    tip.position.z = 0.6;
+    g.add(tip);
+  } else if (kind === 'fireball') {
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 10, 10),
+      toonMat(0xff9f1c, { emissive: 0xff4500, emissiveIntensity: 0.95 })
+    );
+    addOutline(core, 1.12, 0x7f1d1d);
+    g.add(core);
+  } else if (kind === 'ice_shard') {
+    const shard = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.4, 0),
+      toonMat(0x90e0ef, { emissive: 0x00b4d8, emissiveIntensity: 0.75 })
+    );
+    shard.scale.set(0.75, 0.75, 1.5);
+    addOutline(shard, 1.12, 0x023e8a);
+    g.add(shard);
+  } else if (kind === 'bomb') {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 10), toonMat(0x2b2d42));
+    addOutline(ball, 1.1);
+    g.add(ball);
+    const spark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 6, 6),
+      toonMat(0xffe066, { emissive: 0xff595e, emissiveIntensity: 1.0 })
+    );
+    spark.position.set(0, 0.48, 0);
+    g.add(spark);
+  } else if (kind === 'boulder') {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), toonMat(0x8d8680));
+    addOutline(rock, 1.08);
+    rock.castShadow = true;
+    g.add(rock);
+    const band = new THREE.Mesh(
+      new THREE.SphereGeometry(0.98, 8, 8),
+      new THREE.MeshBasicMaterial({
+        color: TEAM_COLORS[team].primary,
+        transparent: true,
+        opacity: 0.18,
+      })
+    );
+    g.add(band);
+  }
+  return g;
+}

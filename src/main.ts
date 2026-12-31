@@ -1,0 +1,756 @@
+import * as THREE from 'three';
+import './ui/styles.css';
+import { TEAM_COLORS, WEIGHT_TIERS } from './config';
+import { AudioEngine } from './engine/audio';
+import { GamepadManager } from './engine/gamepad';
+import { exportObjectToGLB } from './engine/gltfModels';
+import { MAP_THEMES, MapId } from './maps';
+import {
+  PrincessRig,
+  UnitRig,
+  createCakeMesh,
+  createDroppedHatMesh,
+  createPrincessRig,
+  createProjectileMesh,
+  createUnitRig,
+  updateUnitRigClass,
+} from './engine/meshes';
+import { ParticleSystem } from './engine/particles';
+import { WorldVisuals, buildWorld } from './engine/world';
+import { CombatContext, pushBanner } from './game/combat';
+import { PlayerInput, stepSimulation } from './game/simulation';
+import { createInitialMatchState } from './game/state';
+import { MatchState, Team } from './types';
+import { HudUI } from './ui/hud';
+import { OverheadUI } from './ui/overhead';
+
+const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+const overheadEl = document.getElementById('overhead-layer') as HTMLElement;
+const hudEl = document.getElementById('hud-root') as HTMLElement;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x88d4ff);
+scene.fog = new THREE.Fog(0x9be0ff, 78, 155);
+
+// Elevated 2.5D Isometric-style perspective camera (narrow FOV = charming miniature diorama feel!)
+const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 1, 260);
+camera.position.set(-28, 36, 42);
+camera.lookAt(-20, 0, 0);
+
+// Warm golden-afternoon sun + cool sky bounce
+const hemiLight = new THREE.HemisphereLight(0xd9f2ff, 0x56a336, 1.05);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.9);
+sunLight.position.set(28, 52, 34);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 160;
+const d = 58;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// Audio, Gamepad & Particles
+const audio = new AudioEngine();
+const gamepad = new GamepadManager();
+const particles = new ParticleSystem(scene);
+
+// Dynamic visual registries
+let selectedMapId: MapId = 'meadow';
+let state: MatchState = createInitialMatchState();
+let world: WorldVisuals = buildWorld(
+  scene,
+  state.resourceNodes,
+  state.hatMachines,
+  state.structures,
+  state.outposts,
+  MAP_THEMES[selectedMapId]
+);
+
+function applyMapLighting(mapId: MapId): void {
+  const th = MAP_THEMES[mapId];
+  scene.background = new THREE.Color(th.skyColor);
+  scene.fog = new THREE.Fog(th.fogColor, 78, 155);
+  sunLight.color.setHex(th.sunColor);
+  sunLight.intensity = th.sunIntensity;
+  hemiLight.color.setHex(th.hemiSky);
+  hemiLight.groundColor.setHex(th.hemiGround);
+  audio.setTranspose(th.musicTranspose);
+}
+
+const unitRigs = new Map<number, UnitRig>();
+const princessRigs: Record<Team, PrincessRig> = {
+  blue: createPrincessRig('blue'),
+  red: createPrincessRig('red'),
+};
+const cakeMeshes = new Map<number, THREE.Group>();
+const hatMeshes = new Map<number, THREE.Group>();
+const projMeshes = new Map<number, THREE.Group>();
+const ringMeshes = new Map<number, THREE.Mesh>();
+const beamMeshes = new Map<number, THREE.Line>();
+
+const entitiesGroup = new THREE.Group();
+scene.add(entitiesGroup);
+entitiesGroup.add(princessRigs.blue.root, princessRigs.red.root);
+
+function syncUnitRigEntities(): void {
+  for (const u of state.units) {
+    if (!unitRigs.has(u.id)) {
+      const rig = createUnitRig(u.team, u.unitClass, u.isPlayer);
+      unitRigs.set(u.id, rig);
+      entitiesGroup.add(rig.root);
+    }
+  }
+}
+syncUnitRigEntities();
+
+// Ground aim indicator ring for player
+const aimCursor = new THREE.Mesh(
+  new THREE.RingGeometry(0.42, 0.62, 18),
+  new THREE.MeshBasicMaterial({
+    color: 0xffe066,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.72,
+  })
+);
+aimCursor.rotation.x = -Math.PI / 2;
+aimCursor.position.y = 0.08;
+scene.add(aimCursor);
+
+// UI controllers
+const overhead = new OverheadUI(overheadEl);
+let showHelp = false;
+
+function resetMatch(startImmediately: boolean): void {
+  // Clean old dynamic meshes
+  particles.clear();
+  for (const [, r] of unitRigs) entitiesGroup.remove(r.root);
+  unitRigs.clear();
+  for (const [, m] of cakeMeshes) entitiesGroup.remove(m);
+  cakeMeshes.clear();
+  for (const [, m] of hatMeshes) entitiesGroup.remove(m);
+  hatMeshes.clear();
+  for (const [, m] of projMeshes) entitiesGroup.remove(m);
+  projMeshes.clear();
+  for (const [, m] of ringMeshes) entitiesGroup.remove(m);
+  ringMeshes.clear();
+  for (const [, l] of beamMeshes) entitiesGroup.remove(l);
+  beamMeshes.clear();
+  scene.remove(world.group);
+
+  state = createInitialMatchState();
+  state.mapId = selectedMapId;
+  applyMapLighting(selectedMapId);
+  world = buildWorld(
+    scene,
+    state.resourceNodes,
+    state.hatMachines,
+    state.structures,
+    state.outposts,
+    MAP_THEMES[selectedMapId]
+  );
+  syncUnitRigEntities();
+
+  if (startImmediately) {
+    state.phase = 'playing';
+    audio.unlock();
+    audio.startMusic();
+    pushBanner(state, 'RESCUE THE BLUE PRINCESS!', 'blue', 3.4);
+  }
+}
+
+const hud = new HudUI(hudEl, {
+  onStart: () => {
+    resetMatch(true);
+  },
+  onRestart: () => {
+    resetMatch(true);
+  },
+  onToggleMute: () => {
+    audio.unlock();
+    audio.setMuted(!audio.isMuted());
+  },
+  onToggleHelp: () => {
+    showHelp = !showHelp;
+    hud.setShowHelp(showHelp);
+  },
+  onTogglePause: () => {
+    state.paused = !state.paused;
+  },
+  onSelectMap: (mapId: MapId) => {
+    selectedMapId = mapId;
+    hud.setActiveMap(mapId);
+    resetMatch(false);
+  },
+  onExportCakeGLB: () => {
+    exportObjectToGLB(createCakeMesh(), 'royal-cake-slice.glb');
+  },
+});
+
+// Input state
+const keys = new Set<string>();
+const pointerNDC = new THREE.Vector2(0, 0);
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const aimWorld = new THREE.Vector3(0, 0, 0);
+
+let mouseLeftDown = false;
+let mouseLeftJustPressed = false;
+let mouseLeftJustReleased = false;
+let mouseRightDown = false;
+let mouseRightJustPressed = false;
+let interactJustPressed = false;
+let dodgeJustPressed = false;
+let abilityJustPressed = false;
+
+window.addEventListener('keydown', (e) => {
+  const code = e.code;
+  keys.add(code);
+  if (state.phase === 'playing') {
+    if (code === 'KeyE') interactJustPressed = true;
+    if (code === 'KeyF') abilityJustPressed = true;
+    if (code === 'Space') {
+      e.preventDefault();
+      dodgeJustPressed = true;
+    }
+    if (code === 'KeyQ' || code === 'Tab') {
+      e.preventDefault();
+      const player = state.units.find((u) => u.id === state.playerId);
+      if (player && player.hasUpgrade) {
+        player.useSecondary = !player.useSecondary;
+        audio.playTone(player.useSecondary ? 660 : 440, player.useSecondary ? 880 : 380, 0.09, 'triangle', 0.18);
+      }
+    }
+    if (code === 'KeyP' || code === 'Escape') {
+      state.paused = !state.paused;
+    }
+    if (code === 'KeyM') {
+      audio.setMuted(!audio.isMuted());
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  audio.unlock();
+  if (e.button === 0) {
+    mouseLeftDown = true;
+    mouseLeftJustPressed = true;
+  } else if (e.button === 2) {
+    mouseRightDown = true;
+    mouseRightJustPressed = true;
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) {
+    if (mouseLeftDown) mouseLeftJustReleased = true;
+    mouseLeftDown = false;
+  } else if (e.button === 2) {
+    mouseRightDown = false;
+  }
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.phase === 'playing') {
+    state.paused = true;
+  }
+});
+
+// Sync visual meshes to match simulation state
+function syncVisuals(dt: number): void {
+  const t = state.elapsed;
+
+  // Scroll sparkling river water
+  world.waterTexture.offset.y -= dt * 0.42;
+
+  // Flutter castle & outpost flags
+  for (const f of world.flags) {
+    f.mesh.rotation.y = f.baseRotY + Math.sin(t * 4.2 + f.phase) * 0.22;
+  }
+
+  // Flicker courtyard torch flames
+  for (const fl of world.flames) {
+    const s = fl.baseScale * (0.86 + Math.sin(t * 14 + fl.phase) * 0.16);
+    fl.mesh.scale.set(0.95 + Math.cos(t * 11 + fl.phase) * 0.08, s * 1.15, 0.95);
+    fl.mesh.rotation.z = Math.sin(t * 9 + fl.phase) * 0.12;
+  }
+
+  // Gently bob river lily pads
+  for (const lp of world.lilyPads) {
+    lp.mesh.position.y = lp.baseY + Math.sin(t * 2.1 + lp.phase) * 0.03;
+    lp.mesh.rotation.y += dt * 0.08;
+  }
+
+  // Drift fluffy storybook clouds along the sky horizon
+  for (const cl of world.clouds) {
+    cl.mesh.position.x += cl.speed * dt;
+    if (cl.mesh.position.x > 74) cl.mesh.position.x = -74;
+  }
+
+  // Hat Machines
+  for (const hm of state.hatMachines) {
+    const v = world.hatMachineMeshes.get(hm.id);
+    if (!v) continue;
+    v.badge.rotation.y += dt * 1.9;
+    v.badge.position.y = 1.65 + Math.sin(t * 3 + hm.pulseTimer) * 0.14;
+    const upgraded = hm.level >= 2;
+    v.crown.visible = upgraded;
+    v.star.visible = upgraded;
+    if (upgraded) {
+      v.star.rotation.y -= dt * 2.5;
+      v.star.position.y = 2.55 + Math.sin(t * 4 + hm.pulseTimer) * 0.1;
+    }
+  }
+
+  // Resource nodes
+  for (const node of state.resourceNodes) {
+    const v = world.resourceMeshes.get(node.id);
+    if (!v) continue;
+    v.full.visible = !node.depleted;
+    if (node.shakeTimer > 0) {
+      const s = Math.sin(t * 50) * 0.18;
+      v.group.rotation.z = s;
+    } else {
+      v.group.rotation.z = 0;
+    }
+  }
+
+  // Structures
+  for (const st of state.structures) {
+    const v = world.structureMeshes.get(st.id);
+    if (!v) continue;
+    v.built.visible = st.built;
+    v.ghost.visible = !st.built;
+    if (st.shakeTimer > 0) {
+      v.group.position.x = st.x + Math.sin(t * 60) * 0.16;
+    } else {
+      v.group.position.x = st.x;
+    }
+    if (v.arm) {
+      const targetRot = st.cooldown > 5.2 ? (st.team === 'blue' ? -1.1 : 1.1) : 0;
+      v.arm.rotation.z += (targetRot - v.arm.rotation.z) * Math.min(1, dt * 12);
+    }
+  }
+
+  // Outposts
+  for (const op of state.outposts) {
+    const v = world.outpostMeshes.get(op.id);
+    if (!v) continue;
+    const col = op.owner === 'blue' ? TEAM_COLORS.blue.primary : op.owner === 'red' ? TEAM_COLORS.red.primary : 0xe2e8f0;
+    v.mat.color.setHex(col);
+    (v.flag.material as THREE.MeshToonMaterial).color.setHex(col);
+    v.flag.position.y = 1.4 + op.bannerHeight * 3.1;
+  }
+
+  // Throne ring pulse
+  for (const team of ['blue', 'red'] as Team[]) {
+    const holding = state.princesses[team].onOwnThrone;
+    const tr = world.throneRings[team];
+    const pulse = holding ? 0.92 + Math.sin(t * 10) * 0.08 : 0.72 + Math.sin(t * 2.5) * 0.12;
+    tr.mat.opacity = pulse;
+    tr.mat.color.setHex(holding ? 0x80ffdb : 0xffd166);
+  }
+
+  // Sync Units
+  for (const u of state.units) {
+    const rig = unitRigs.get(u.id);
+    if (!rig) continue;
+    rig.root.visible = u.alive;
+    if (!u.alive) {
+      const oldBeam = beamMeshes.get(u.id);
+      if (oldBeam) oldBeam.visible = false;
+      continue;
+    }
+
+    updateUnitRigClass(rig, u.team, u.unitClass, u.hasUpgrade);
+
+    rig.root.position.set(u.x, u.y, u.z);
+    // Exaggerated slapstick airborne tumble when launched upward!
+    if (u.y > 0.35 && u.dodgeTimer <= 0) {
+      rig.bodyPivot.rotation.x = Math.sin(t * 16 + u.id) * 0.45;
+      rig.bodyPivot.rotation.z = Math.cos(t * 14 + u.id) * 0.32;
+    } else {
+      rig.bodyPivot.rotation.x *= 0.75;
+      rig.bodyPivot.rotation.z *= 0.75;
+    }
+    rig.bodyPivot.rotation.y = u.facing;
+
+    // Squash & stretch + lively idle breathing + hilarious chicken polymorph shrink!
+    const breathe = Math.sin(t * 3.8 + u.id * 0.7) * 0.032;
+    const sq = u.squash + breathe;
+    const inv = 1 / Math.sqrt(Math.max(0.45, sq));
+    if (u.polymorphTimer > 0) {
+      const hop = 1 + Math.abs(Math.sin(t * 18 + u.id)) * 0.28;
+      rig.bodyPivot.scale.set(0.56 * inv, 0.56 * sq * hop, 0.56 * inv);
+    } else {
+      rig.bodyPivot.scale.set(inv, sq, inv);
+    }
+
+    // Subtle expressive head bob
+    rig.head.rotation.z = Math.sin(u.walkPhase * 0.5) * 0.08;
+    rig.head.position.y = 1.48 + Math.abs(Math.sin(u.walkPhase)) * 0.05;
+
+    // Expressive walking bob & multi-phase limb/weapon swing
+    const spd = Math.hypot(u.vx, u.vz);
+    const moving = spd > 0.4 || u.isPlayer;
+    const swing = Math.sin(u.walkPhase) * (moving ? 0.58 : 0.06);
+    rig.leftLeg.rotation.x = swing;
+    rig.rightLeg.rotation.x = -swing;
+
+    if (u.attackAnim > 0) {
+      const p = 1 - u.attackAnim / 0.26;
+      if (u.attackType === 'spin') {
+        rig.bodyPivot.rotation.y = u.facing + p * Math.PI * 2;
+        rig.rightArm.rotation.x = -1.35;
+        rig.rightArm.rotation.z = 0.65;
+      } else if (u.unitClass === 'mage' || u.unitClass === 'priest') {
+        // Dramatic staff raise & pulse forward
+        rig.rightArm.rotation.x = -1.9 + Math.sin(p * Math.PI) * 0.75;
+        rig.leftArm.rotation.x = -0.8 * Math.sin(p * Math.PI);
+      } else if (u.unitClass === 'ranger') {
+        // Crisp bow recoil
+        rig.rightArm.rotation.x = -1.25 - Math.sin(p * Math.PI) * 0.45;
+        rig.leftArm.rotation.x = -1.1;
+      } else {
+        // Anticipation -> Slam -> Follow-through!
+        const arc = p < 0.25 ? -2.2 : -2.2 + ((p - 0.25) / 0.75) * 2.95;
+        rig.rightArm.rotation.x = arc;
+        rig.rightArm.rotation.z = Math.sin(p * Math.PI) * 0.42;
+      }
+    } else if (u.blocking) {
+      rig.leftArm.rotation.x = -1.35;
+      rig.rightArm.rotation.x = -0.4;
+      rig.rightArm.rotation.z = 0;
+    } else if (u.carryingPrincessTeam || u.carryingCakeId !== null) {
+      const w = Math.sin(t * 10 + u.id) * 0.1;
+      rig.leftArm.rotation.x = -1.95 + w;
+      rig.rightArm.rotation.x = -1.95 - w;
+      rig.rightArm.rotation.z = 0;
+    } else {
+      rig.leftArm.rotation.x = -swing * 0.65;
+      rig.rightArm.rotation.x = swing * 0.65 - (u.charging ? 1.25 + Math.sin(t * 28) * 0.08 : 0);
+      rig.rightArm.rotation.z = 0;
+    }
+
+    // Charge ring glow
+    (rig.chargeGlow.material as THREE.MeshBasicMaterial).opacity = u.charging ? 0.25 + u.chargeRatio * 0.72 : 0;
+    rig.chargeGlow.scale.setScalar(0.85 + u.chargeRatio * 0.45);
+
+    // Hit / Heal / Ice tint flashes
+    for (const mat of rig.flashMaterials) {
+      const base = rig.baseColors.get(mat) ?? 0xffffff;
+      if (u.hitFlash > 0) mat.color.setHex(0xffffff);
+      else if (u.healFlash > 0) mat.color.setHex(0x80ffdb);
+      else if (u.slowTimer > 0) mat.color.setHex(0x90e0ef);
+      else mat.color.setHex(base);
+    }
+
+    // Priest heal / drain beam!
+    if (u.beamTimer > 0 && u.beamTargetId !== null) {
+      const tgt = state.units.find((x) => x.id === u.beamTargetId);
+      if (tgt && tgt.alive) {
+        let line = beamMeshes.get(u.id);
+        if (!line) {
+          const geo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(),
+            new THREE.Vector3(),
+          ]);
+          const mat = new THREE.LineBasicMaterial({ color: 0x80ffdb, linewidth: 3 });
+          line = new THREE.Line(geo, mat);
+          beamMeshes.set(u.id, line);
+          entitiesGroup.add(line);
+        }
+        line.visible = true;
+        (line.material as THREE.LineBasicMaterial).color.setHex(u.beamKind === 'drain' ? 0xff4d6d : 0x80ffdb);
+        const pos = line.geometry.attributes.position as THREE.BufferAttribute;
+        pos.setXYZ(0, u.x, u.y + 1.5, u.z);
+        pos.setXYZ(1, tgt.x, tgt.y + 1.3, tgt.z);
+        pos.needsUpdate = true;
+      }
+    } else {
+      const line = beamMeshes.get(u.id);
+      if (line) line.visible = false;
+    }
+  }
+
+  // Sync Princesses (dynamic weight tier scaling!)
+  for (const team of ['blue', 'red'] as Team[]) {
+    const p = state.princesses[team];
+    const rig = princessRigs[team];
+    const tierInfo = WEIGHT_TIERS[p.weightTier];
+
+    rig.root.position.set(p.x, p.y, p.z);
+    const bounce = p.eatAnim > 0 ? 1 + Math.sin(p.eatAnim * 24) * 0.16 : 1 + Math.sin(p.bobPhase) * 0.04;
+    rig.skirt.scale.set(tierInfo.scaleXZ * bounce, tierInfo.scaleY, tierInfo.scaleXZ * bounce);
+    rig.torso.scale.set(1 + (tierInfo.scaleXZ - 1) * 0.65, 1 + (tierInfo.scaleY - 1) * 0.5, 1 + (tierInfo.scaleXZ - 1) * 0.65);
+    const cheekBoost = 1 + p.weightTier * 0.22;
+    rig.cheeks.forEach((c) => c.scale.set(1.2 * cheekBoost, 0.78 * cheekBoost, 0.45));
+    rig.leftArm.position.x = -0.62 - (tierInfo.scaleXZ - 1) * 0.3;
+    rig.rightArm.position.x = 0.62 + (tierInfo.scaleXZ - 1) * 0.3;
+    // Expressive frantic waving when carried, happy bounce on throne!
+    if (p.carrierIds.length > 0) {
+      rig.leftArm.rotation.z = 0.9 + Math.sin(t * 14) * 0.45;
+      rig.rightArm.rotation.z = -0.9 - Math.sin(t * 14) * 0.45;
+      rig.crown.rotation.z = Math.sin(t * 10) * 0.22;
+      if (Math.random() < 0.16) {
+        particles.burst(p.x, p.y + 1.6, p.z, team === 'blue' ? 0x72b7ff : 0xff8fab, 1, {
+          speed: 2.2,
+          up: 3.5,
+          gravity: 3,
+        });
+      }
+    } else if (p.onOwnThrone) {
+      rig.leftArm.rotation.z = 0.4 + Math.sin(t * 6) * 0.25;
+      rig.rightArm.rotation.z = -0.4 - Math.sin(t * 6) * 0.25;
+      rig.crown.rotation.z = Math.sin(t * 4) * 0.1;
+      if (Math.random() < 0.08) particles.burst(p.x, p.y + 2.8, p.z, 0xffd166, 1, { speed: 2, up: 4, gravity: 3 });
+    } else {
+      rig.leftArm.rotation.z = 0.5;
+      rig.rightArm.rotation.z = -0.5;
+      rig.crown.rotation.z = 0;
+    }
+    rig.glowRing.scale.setScalar(0.95 + (tierInfo.scaleXZ - 1) * 0.45 + Math.sin(t * 3.5) * 0.06);
+  }
+
+  // Sync Cake Slices
+  const liveCakeIds = new Set<number>();
+  for (const c of state.cakeSlices) {
+    liveCakeIds.add(c.id);
+    let mesh = cakeMeshes.get(c.id);
+    if (!mesh) {
+      mesh = createCakeMesh();
+      cakeMeshes.set(c.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    mesh.position.set(c.x, c.y + Math.sin(c.bobPhase) * 0.08, c.z);
+    mesh.rotation.y += dt * 1.4;
+  }
+  for (const [id, mesh] of cakeMeshes) {
+    if (!liveCakeIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      cakeMeshes.delete(id);
+    }
+  }
+
+  // Sync Dropped Hats
+  const liveHatIds = new Set<number>();
+  for (const dh of state.droppedHats) {
+    liveHatIds.add(dh.id);
+    let mesh = hatMeshes.get(dh.id);
+    if (!mesh) {
+      mesh = createDroppedHatMesh(dh.hatClass);
+      hatMeshes.set(dh.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    mesh.position.set(dh.x, dh.y, dh.z);
+    mesh.rotation.y = dh.rotY;
+  }
+  for (const [id, mesh] of hatMeshes) {
+    if (!liveHatIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      hatMeshes.delete(id);
+    }
+  }
+
+  // Sync Projectiles
+  const liveProjIds = new Set<number>();
+  for (const pr of state.projectiles) {
+    liveProjIds.add(pr.id);
+    let mesh = projMeshes.get(pr.id);
+    if (!mesh) {
+      mesh = createProjectileMesh(pr.kind, pr.team);
+      projMeshes.set(pr.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    mesh.position.set(pr.x, pr.y, pr.z);
+    if (pr.kind === 'boulder' || pr.kind === 'bomb') {
+      mesh.rotation.x = pr.rotX;
+      mesh.rotation.z = pr.rotZ;
+    } else {
+      mesh.rotation.y = Math.atan2(pr.vx, pr.vz);
+    }
+  }
+  for (const [id, mesh] of projMeshes) {
+    if (!liveProjIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      projMeshes.delete(id);
+    }
+  }
+
+  // Sync AoE Rings
+  const liveRingIds = new Set<number>();
+  for (const r of state.aoeRings) {
+    liveRingIds.add(r.id);
+    let mesh = ringMeshes.get(r.id);
+    if (!mesh) {
+      mesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.6, 1.0, 28),
+        new THREE.MeshBasicMaterial({
+          color: r.color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.9,
+        })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      ringMeshes.set(r.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    const p = 1 - r.life / r.maxLife;
+    mesh.position.set(r.x, 0.14, r.z);
+    mesh.scale.setScalar(r.radius * (0.35 + p * 0.72));
+    (mesh.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.88;
+  }
+  for (const [id, mesh] of ringMeshes) {
+    if (!liveRingIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      ringMeshes.delete(id);
+    }
+  }
+}
+
+function updateCamera(dt: number): void {
+  if (state.phase === 'title') {
+    // Sweeping diorama orbit over the live 16v16 medieval battle!
+    const a = state.elapsed * 0.14;
+    const cx = Math.sin(a) * 32;
+    const cz = 36 + Math.cos(a) * 14;
+    camera.position.lerp(new THREE.Vector3(cx, 32, cz), Math.min(1, dt * 2.5));
+    camera.lookAt(Math.sin(a) * 8, 0, 0);
+    aimCursor.visible = false;
+    return;
+  }
+
+  const player = state.units.find((u) => u.id === state.playerId);
+  if (!player) return;
+
+  // Compute aim world point from mouse raycast
+  raycaster.setFromCamera(pointerNDC, camera);
+  raycaster.ray.intersectPlane(groundPlane, aimWorld);
+  aimCursor.visible = state.phase === 'playing' && player.alive;
+  aimCursor.position.set(aimWorld.x, 0.08, aimWorld.z);
+
+  const leadX = Math.max(-5, Math.min(5, (aimWorld.x - player.x) * 0.16));
+  const leadZ = Math.max(-3.5, Math.min(3.5, (aimWorld.z - player.z) * 0.16));
+  const shakeX = (Math.random() - 0.5) * state.screenShake * 1.4;
+  const shakeZ = (Math.random() - 0.5) * state.screenShake * 1.4;
+
+  const targetPos = new THREE.Vector3(
+    player.x + leadX + shakeX,
+    37,
+    player.z + leadZ + 37 + shakeZ
+  );
+  camera.position.lerp(targetPos, Math.min(1, dt * 7.5));
+  camera.lookAt(player.x + leadX * 0.85, 0.6, player.z + leadZ * 0.85);
+}
+
+// Main Animation Loop
+let lastTime = performance.now();
+
+function animate(now: number): void {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const gp = gamepad.poll();
+  if (state.phase === 'title' && gp.startJustPressed) {
+    resetMatch(true);
+  } else if (state.phase === 'victory' && gp.startJustPressed) {
+    resetMatch(true);
+  } else if (state.phase === 'playing') {
+    if (gp.pauseJustPressed) state.paused = !state.paused;
+    if (gp.toggleWeaponJustPressed) {
+      const player = state.units.find((u) => u.id === state.playerId);
+      if (player && player.hasUpgrade) {
+        player.useSecondary = !player.useSecondary;
+        audio.playTone(player.useSecondary ? 660 : 440, player.useSecondary ? 880 : 380, 0.09, 'triangle', 0.18);
+      }
+    }
+  }
+
+  let moveX = gp.moveX;
+  let moveZ = gp.moveZ;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) moveZ -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) moveZ += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) moveX += 1;
+
+  // Twin-stick right stick aim overrides mouse cursor when actively pushed
+  const playerObj = state.units.find((u) => u.id === state.playerId);
+  if (gp.hasAimInput && playerObj) {
+    aimWorld.x = playerObj.x + gp.aimX * 10;
+    aimWorld.z = playerObj.z + gp.aimZ * 10;
+  }
+
+  const playerInput: PlayerInput = {
+    moveX,
+    moveZ,
+    aimWorldX: aimWorld.x,
+    aimWorldZ: aimWorld.z,
+    attackHeld: mouseLeftDown || gp.attackHeld,
+    attackJustPressed: mouseLeftJustPressed || gp.attackJustPressed,
+    attackJustReleased: mouseLeftJustReleased || gp.attackJustReleased,
+    secondaryHeld: mouseRightDown || keys.has('ShiftLeft') || keys.has('ShiftRight') || gp.secondaryHeld,
+    secondaryJustPressed: mouseRightJustPressed || gp.secondaryJustPressed,
+    interactJustPressed: interactJustPressed || gp.interactJustPressed,
+    dodgeJustPressed: dodgeJustPressed || gp.dodgeJustPressed,
+    abilityJustPressed: abilityJustPressed || gp.abilityJustPressed,
+  };
+
+  mouseLeftJustPressed = false;
+  mouseLeftJustReleased = false;
+  mouseRightJustPressed = false;
+  interactJustPressed = false;
+  dodgeJustPressed = false;
+  abilityJustPressed = false;
+
+  const ctx: CombatContext = {
+    state,
+    particles,
+    audio,
+    onRumble: (intensity, durationMs) => gamepad.rumble(intensity, durationMs),
+  };
+  stepSimulation(ctx, dt, playerInput);
+  particles.update(dt);
+  syncVisuals(dt);
+  updateCamera(dt);
+
+  renderer.render(scene, camera);
+  overhead.update(state, camera, window.innerWidth, window.innerHeight, gp.connected, dt);
+  hud.update(state, audio.isMuted(), gp.connected, dt);
+}
+
+requestAnimationFrame(animate);

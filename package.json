@@ -1,0 +1,20 @@
+{
+  "name": "not-fat-princess",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A cel-shaded 2.5D isometric team-based Capture the Flag action-strategy game inspired by Fat Princess (2009).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}

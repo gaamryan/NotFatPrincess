@@ -1,0 +1,473 @@
+import {
+  CLASS_SPECS,
+  THRONE_WIN_SECONDS,
+  WEIGHT_TIERS,
+  WORLD_HALF_D,
+  WORLD_HALF_W,
+} from '../config';
+import { MatchState, Team } from '../types';
+import { CLASS_ABILITY_INFO } from '../game/dialogue';
+import { MAP_ORDER, MAP_THEMES, MapId } from '../maps';
+
+export interface HudCallbacks {
+  onStart: () => void;
+  onRestart: () => void;
+  onToggleMute: () => void;
+  onToggleHelp: () => void;
+  onTogglePause: () => void;
+  onSelectMap: (mapId: MapId) => void;
+  onExportCakeGLB: () => void;
+}
+
+export class HudUI {
+  private root: HTMLElement;
+  private cb: HudCallbacks;
+  private minimapCtx: CanvasRenderingContext2D | null = null;
+  private showHelp = false;
+  private lastPhase = '';
+  private minimapAccum = 0;
+  private lastBannerHtml = '';
+  private lastKillFeedHtml = '';
+  private lastChipsHtml = '';
+  private lastOpDotsHtml = '';
+  private lastRespawnHtml = '';
+  private lastLowHp = false;
+  private activeMap: MapId = 'meadow';
+
+  constructor(root: HTMLElement, cb: HudCallbacks) {
+    this.root = root;
+    this.cb = cb;
+  }
+
+  public setShowHelp(val: boolean): void {
+    this.showHelp = val;
+  }
+
+  public setActiveMap(mapId: MapId): void {
+    this.activeMap = mapId;
+    if (this.lastPhase === 'title') this.renderTitle();
+  }
+
+  public update(state: MatchState, muted: boolean, gamepadConnected = false, dt = 0.016): void {
+    if (state.phase === 'title') {
+      if (this.lastPhase !== 'title') {
+        this.lastPhase = 'title';
+        this.renderTitle();
+      }
+      return;
+    }
+
+    if (state.phase === 'victory') {
+      if (this.lastPhase !== 'victory') {
+        this.lastPhase = 'victory';
+        this.renderVictory(state);
+      }
+      return;
+    }
+
+    if (this.lastPhase !== 'playing') {
+      this.lastPhase = 'playing';
+      this.renderPlayingShell();
+      const mm = this.root.querySelector('#minimap') as HTMLCanvasElement | null;
+      this.minimapCtx = mm ? mm.getContext('2d') : null;
+      this.bindUtilityButtons();
+    }
+
+    this.updatePlayingValues(state, muted, gamepadConnected);
+    this.minimapAccum += dt;
+    if (this.minimapAccum >= 0.05) {
+      this.minimapAccum = 0;
+      this.drawMinimap(state);
+    }
+  }
+
+  private renderTitle(): void {
+    this.root.innerHTML = `
+      <div class="title-overlay">
+        <div class="title-crest">
+          <div class="title-badge">⚔️ 16v16 CEL-SHADED CTF • INSPIRED BY FAT PRINCESS ⚔️</div>
+          <div class="title-logo">ROYAL <span>CAKE</span><br/>RESCUE</div>
+          <div class="title-sub">Feed the enemy princess cake • Rescue your own • Hold the throne for 30s!</div>
+        </div>
+        <div class="title-actions">
+          <div class="map-picker">
+            ${MAP_ORDER.map((id) => {
+              const m = MAP_THEMES[id];
+              return `<button class="toon-btn map-btn ${this.activeMap === id ? 'selected' : ''}" data-map="${id}">${m.emoji} ${m.name}</button>`;
+            }).join('')}
+          </div>
+          <button id="btn-play" class="toon-btn play-btn">PLAY!</button>
+          <div class="toon-card controls-strip">
+            <span class="key-chip"><span class="key-cap">WASD</span> Move</span>
+            <span class="key-chip"><span class="key-cap">LMB</span> Attack / Charge</span>
+            <span class="key-chip"><span class="key-cap">RMB</span> Block / Special</span>
+            <span class="key-chip"><span class="key-cap">F</span> Class Ability</span>
+            <span class="key-chip"><span class="key-cap">E</span> Hat • Carry • Cake</span>
+            <span class="key-chip"><span class="key-cap">Q</span> Toggle Lv.2</span>
+            <span class="key-chip"><span class="key-cap">Space</span> Hop</span>
+          </div>
+        </div>
+      </div>
+    `;
+    this.root.querySelector('#btn-play')?.addEventListener('click', () => this.cb.onStart());
+    this.root.querySelectorAll('.map-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.map as MapId;
+        this.cb.onSelectMap(id);
+      });
+    });
+  }
+
+  private renderPlayingShell(): void {
+    this.root.innerHTML = `
+      <div class="toon-card top-bar" id="top-bar">
+        <div class="team-block blue">
+          <div class="team-emblem blue">💙</div>
+          <div class="team-meta">
+            <div class="team-name" style="color:#194d9e">BLUE TEAM</div>
+            <div class="team-weight" id="blue-status">Princess T0</div>
+          </div>
+        </div>
+        <div class="center-clock">
+          <div class="clock-label" id="clock-label">HOLD THRONE</div>
+          <div class="clock-value" id="clock-value">00:00</div>
+          <div class="outpost-dots" id="op-dots"></div>
+        </div>
+        <div class="team-block red">
+          <div class="team-emblem red">❤️</div>
+          <div class="team-meta">
+            <div class="team-name" style="color:#9e1b28">RED TEAM</div>
+            <div class="team-weight" id="red-status">Princess T0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right-tools">
+        <button id="btn-mute" class="toon-btn icon-btn" title="Mute / Unmute">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#261a1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#261a1e"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button id="btn-help" class="toon-btn icon-btn" title="Controls">?</button>
+        <button id="btn-pause" class="toon-btn icon-btn" title="Pause">⏸</button>
+      </div>
+
+      <div id="help-box" class="toon-card help-modal" style="display:none">
+        <h3>Quick Controls</h3>
+        <div><b>WASD / L-Stick</b> — Move</div>
+        <div><b>Mouse / R-Stick</b> — Aim direction</div>
+        <div><b>LMB / RT / X</b> — Attack / Charge</div>
+        <div><b>RMB / LT / LB</b> — Shield Block / Special</div>
+        <div><b>F / B</b> — Class Signature Ability</div>
+        <div><b>Q / Tab / RB</b> — Toggle Lv.2 Weapon</div>
+        <div><b>E / Y</b> — Hat, Carry, Cake, Upgrade, Catapult</div>
+        <div><b>Space / A</b> — Dodge Hop</div>
+        <div id="gp-status" style="margin-top:6px;font-weight:800;color:#194d9e"></div>
+        <button id="btn-export-glb" class="toon-btn" style="margin-top:8px;padding:4px 10px;font-size:12px;background:#ffd166;width:100%">📦 Export Cake .GLB (Blender)</button>
+      </div>
+
+      <div id="event-banner-slot"></div>
+      <div id="low-hp-slot"></div>
+      <div class="kill-feed" id="kill-feed"></div>
+      <div id="respawn-slot"></div>
+
+      <div class="toon-card player-card" id="player-card">
+        <div class="class-badge" id="p-badge">
+          <span id="p-icon">⚔️</span>
+          <div class="upgrade-star" id="p-star" style="display:none">★</div>
+        </div>
+        <div class="player-info">
+          <div class="player-class-name">
+            <span id="p-name">Warrior</span>
+            <span style="font-size:12px;color:#6c4d52" id="p-kda">0 KO</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill" id="p-hp-fill" style="width:100%"></div>
+            <div class="hp-text" id="p-hp-text">185 / 185</div>
+          </div>
+          <div class="player-chips" id="p-chips"></div>
+        </div>
+      </div>
+
+      <div class="bottom-right">
+        <div class="toon-card econ-bar">
+          <div class="econ-item">🪵 <span id="econ-wood">0</span></div>
+          <div class="econ-item">💎 <span id="econ-ore">0</span></div>
+          <div class="econ-item">🍰 <span id="econ-cake">0</span></div>
+        </div>
+        <div class="toon-card minimap-wrap">
+          <canvas id="minimap" width="210" height="138"></canvas>
+        </div>
+      </div>
+    `;
+  }
+
+  private bindUtilityButtons(): void {
+    this.root.querySelector('#btn-mute')?.addEventListener('click', () => this.cb.onToggleMute());
+    this.root.querySelector('#btn-help')?.addEventListener('click', () => this.cb.onToggleHelp());
+    this.root.querySelector('#btn-pause')?.addEventListener('click', () => this.cb.onTogglePause());
+    this.root.querySelector('#btn-export-glb')?.addEventListener('click', () => this.cb.onExportCakeGLB());
+  }
+
+  private updatePlayingValues(state: MatchState, muted: boolean, gamepadConnected: boolean): void {
+    const gpEl = this.root.querySelector('#gp-status');
+    if (gpEl) {
+      gpEl.textContent = gamepadConnected ? '🎮 Controller Connected!' : '⌨️ Keyboard & Mouse Active';
+    }
+    const muteBtn = this.root.querySelector('#btn-mute');
+    if (muteBtn) {
+      muteBtn.innerHTML = muted
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#261a1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#9e1b28"/><line x1="23" y1="9" x2="17" y2="15" stroke="#9e1b28"/><line x1="17" y1="9" x2="23" y2="15" stroke="#9e1b28"/></svg>`
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#261a1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#261a1e"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+    }
+    const pauseBtn = this.root.querySelector('#btn-pause');
+    if (pauseBtn) pauseBtn.textContent = state.paused ? '▶' : '⏸';
+    const helpBox = this.root.querySelector('#help-box') as HTMLElement | null;
+    if (helpBox) helpBox.style.display = this.showHelp ? 'block' : 'none';
+
+    const bp = state.princesses.blue;
+    const rp = state.princesses.red;
+    const bStatus = this.root.querySelector('#blue-status');
+    const rStatus = this.root.querySelector('#red-status');
+    if (bStatus) {
+      bStatus.textContent = `${bp.onOwnThrone ? 'ON THRONE!' : bp.carrierIds.length ? 'RESCUING!' : 'Captured'} • T${bp.weightTier} ${WEIGHT_TIERS[bp.weightTier].label}`;
+    }
+    if (rStatus) {
+      rStatus.textContent = `${rp.onOwnThrone ? 'ON THRONE!' : rp.carrierIds.length ? 'ESCAPING!' : 'Dungeon'} • T${rp.weightTier} ${WEIGHT_TIERS[rp.weightTier].label}`;
+    }
+
+    const cLabel = this.root.querySelector('#clock-label');
+    const cVal = this.root.querySelector('#clock-value');
+    if (cLabel && cVal) {
+      if (state.teams.blue.throneHoldTimer > 0.1) {
+        cLabel.textContent = 'BLUE WINS IN';
+        (cLabel as HTMLElement).style.color = '#194d9e';
+        cVal.textContent = `${Math.max(0, THRONE_WIN_SECONDS - state.teams.blue.throneHoldTimer).toFixed(1)}s`;
+      } else if (state.teams.red.throneHoldTimer > 0.1) {
+        cLabel.textContent = 'RED WINS IN';
+        (cLabel as HTMLElement).style.color = '#9e1b28';
+        cVal.textContent = `${Math.max(0, THRONE_WIN_SECONDS - state.teams.red.throneHoldTimer).toFixed(1)}s`;
+      } else {
+        cLabel.textContent = 'MATCH TIME';
+        (cLabel as HTMLElement).style.color = '#261a1e';
+        const m = Math.floor(state.elapsed / 60);
+        const s = Math.floor(state.elapsed % 60);
+        cVal.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+      }
+    }
+
+    const opDots = this.root.querySelector('#op-dots');
+    if (opDots) {
+      const nextOp = state.outposts
+        .map((o) => `<div class="op-dot ${o.owner}" title="${o.name}"></div>`)
+        .join('');
+      if (nextOp !== this.lastOpDotsHtml) {
+        this.lastOpDotsHtml = nextOp;
+        opDots.innerHTML = nextOp;
+      }
+    }
+
+    const bannerSlot = this.root.querySelector('#event-banner-slot');
+    if (bannerSlot) {
+      const nextBanner =
+        state.bannerTimer > 0 && state.bannerMessage
+          ? `<div class="event-banner ${state.bannerTeam}">${state.bannerMessage}</div>`
+          : '';
+      if (nextBanner !== this.lastBannerHtml) {
+        this.lastBannerHtml = nextBanner;
+        bannerSlot.innerHTML = nextBanner;
+      }
+    }
+
+    const kf = this.root.querySelector('#kill-feed');
+    if (kf) {
+      const nextKf = state.killFeed
+        .slice(0, 4)
+        .map((e) => `<div class="kf-item ${e.team}">${e.text}</div>`)
+        .join('');
+      if (nextKf !== this.lastKillFeedHtml) {
+        this.lastKillFeedHtml = nextKf;
+        kf.innerHTML = nextKf;
+      }
+    }
+
+    // Player stats card
+    const player = state.units.find((u) => u.id === state.playerId);
+    if (player) {
+      const spec = CLASS_SPECS[player.unitClass];
+      const badge = this.root.querySelector('#p-badge') as HTMLElement | null;
+      if (badge) badge.style.background = spec.cssColor;
+      const icon = this.root.querySelector('#p-icon');
+      if (icon) icon.textContent = spec.icon;
+      const star = this.root.querySelector('#p-star') as HTMLElement | null;
+      if (star) star.style.display = player.hasUpgrade ? 'flex' : 'none';
+      const name = this.root.querySelector('#p-name');
+      if (name) name.textContent = spec.name;
+      const kda = this.root.querySelector('#p-kda');
+      if (kda) kda.textContent = `${player.kills} KO`;
+      const fill = this.root.querySelector('#p-hp-fill') as HTMLElement | null;
+      if (fill) fill.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+      const hpText = this.root.querySelector('#p-hp-text');
+      if (hpText) hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+
+      const chips: string[] = [];
+      const ab = CLASS_ABILITY_INFO[player.unitClass];
+      if (player.abilityCooldown > 0.05) {
+        chips.push(`<span class="mini-pill">[F] ${ab.icon} ${player.abilityCooldown.toFixed(1)}s</span>`);
+      } else {
+        chips.push(`<span class="mini-pill active">[F] ${ab.icon} ${ab.name}</span>`);
+      }
+      if (player.hasUpgrade) {
+        chips.push(`<span class="mini-pill ${player.useSecondary ? 'active' : ''}">[Q] ${spec.upgradeName}</span>`);
+      } else {
+        chips.push(`<span class="mini-pill">Lv.1 • 8W 6O</span>`);
+      }
+      if (player.carryingCakeId !== null) chips.push(`<span class="mini-pill carry">🍰 Carrying Cake!</span>`);
+      if (player.carryingPrincessTeam) chips.push(`<span class="mini-pill active">👑 Carrying Princess!</span>`);
+      if (player.charging) chips.push(`<span class="mini-pill active">⚡ Charge ${Math.round(player.chargeRatio * 100)}%</span>`);
+      const chipsEl = this.root.querySelector('#p-chips');
+      if (chipsEl) {
+        const nextChips = chips.join('');
+        if (nextChips !== this.lastChipsHtml) {
+          this.lastChipsHtml = nextChips;
+          chipsEl.innerHTML = nextChips;
+        }
+      }
+
+      const resp = this.root.querySelector('#respawn-slot');
+      if (resp) {
+        const nextResp = !player.alive
+          ? `<div class="respawn-pill">Respawning in ${player.respawnTimer.toFixed(1)}s...</div>`
+          : '';
+        if (nextResp !== this.lastRespawnHtml) {
+          this.lastRespawnHtml = nextResp;
+          resp.innerHTML = nextResp;
+        }
+      }
+
+      const lowHpSlot = this.root.querySelector('#low-hp-slot');
+      if (lowHpSlot) {
+        const low = player.alive && player.hp / player.maxHp < 0.32;
+        if (low !== this.lastLowHp) {
+          this.lastLowHp = low;
+          lowHpSlot.innerHTML = low ? `<div class="low-hp-vignette"></div>` : '';
+        }
+      }
+    }
+
+    const wood = this.root.querySelector('#econ-wood');
+    const ore = this.root.querySelector('#econ-ore');
+    const cake = this.root.querySelector('#econ-cake');
+    if (wood) wood.textContent = `${state.teams.blue.wood}`;
+    if (ore) ore.textContent = `${state.teams.blue.ore}`;
+    if (cake) cake.textContent = `${state.teams.blue.cakesFed}`;
+  }
+
+  private drawMinimap(state: MatchState): void {
+    const ctx = this.minimapCtx;
+    if (!ctx) return;
+    const W = 210;
+    const H = 138;
+    const tx = (x: number) => ((x + WORLD_HALF_W) / (WORLD_HALF_W * 2)) * W;
+    const tz = (z: number) => ((z + WORLD_HALF_D) / (WORLD_HALF_D * 2)) * H;
+
+    const theme = MAP_THEMES[state.mapId] ?? MAP_THEMES.meadow;
+    ctx.fillStyle = theme.groundBase;
+    ctx.fillRect(0, 0, W, H);
+
+    // River / Magma / Ice
+    ctx.fillStyle = theme.waterBase;
+    ctx.fillRect(tx(-5.4), 0, tx(5.4) - tx(-5.4), H);
+
+    // Bridges
+    for (const st of state.structures) {
+      if (st.kind === 'bridge' && st.built) {
+        ctx.fillStyle = '#b87943';
+        ctx.fillRect(tx(st.x - st.width / 2), tz(st.z - st.depth / 2), tx(st.width / 2) - tx(-st.width / 2), tz(st.depth / 2) - tz(-st.depth / 2));
+      }
+    }
+
+    // Castle blocks
+    ctx.fillStyle = 'rgba(47, 136, 255, 0.35)';
+    ctx.fillRect(0, tz(-20), tx(-27.5), tz(20) - tz(-20));
+    ctx.fillStyle = 'rgba(239, 62, 74, 0.35)';
+    ctx.fillRect(tx(27.5), tz(-20), W - tx(27.5), tz(20) - tz(-20));
+
+    // Outposts
+    for (const o of state.outposts) {
+      ctx.beginPath();
+      ctx.arc(tx(o.x), tz(o.z), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = o.owner === 'blue' ? '#2f88ff' : o.owner === 'red' ? '#ef3e4a' : '#fff';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Units
+    for (const u of state.units) {
+      if (!u.alive || u.isPlayer) continue;
+      ctx.beginPath();
+      ctx.arc(tx(u.x), tz(u.z), 2.3, 0, Math.PI * 2);
+      ctx.fillStyle = u.team === 'blue' ? '#1e6df0' : '#d62839';
+      ctx.fill();
+    }
+
+    // Player directional chevron marker on top
+    const pl = state.units.find((u) => u.id === state.playerId);
+    if (pl && pl.alive) {
+      const px = tx(pl.x);
+      const pz = tz(pl.z);
+      ctx.save();
+      ctx.translate(px, pz);
+      ctx.rotate(-pl.facing + Math.PI / 2);
+      ctx.fillStyle = 'rgba(255, 224, 102, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 12, -0.45, 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(px, pz, 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe066';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Princesses
+    for (const team of ['blue', 'red'] as Team[]) {
+      const p = state.princesses[team];
+      ctx.beginPath();
+      ctx.arc(tx(p.x), tz(p.z), 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = team === 'blue' ? '#80d8ff' : '#ff8fab';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+  }
+
+  private renderVictory(state: MatchState): void {
+    const won = state.winner === 'blue';
+    const player = state.units.find((u) => u.id === state.playerId)!;
+    this.root.innerHTML = `
+      <div class="victory-overlay">
+        <div class="toon-card victory-card">
+          <div style="font-size:52px">${won ? '👑🎉' : '🍰💔'}</div>
+          <div class="victory-title" style="color:${won ? '#194d9e' : '#9e1b28'}">${won ? 'VICTORY!' : 'DEFEAT!'}</div>
+          <div style="font-weight:800;font-size:15px">${won ? 'The Blue Princess reclaimed her throne!' : 'The Red Team held the throne for 30 seconds!'}</div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-val">${player.kills}</div><div class="stat-lbl">ENEMY KOs</div></div>
+            <div class="stat-box"><div class="stat-val">${player.cakesFed}</div><div class="stat-lbl">CAKES FED</div></div>
+            <div class="stat-box"><div class="stat-val">${player.rescues}</div><div class="stat-lbl">RESCUES</div></div>
+            <div class="stat-box"><div class="stat-val">${Math.round(player.healingDone)}</div><div class="stat-lbl">HEALING DONE</div></div>
+          </div>
+          <button id="btn-replay" class="toon-btn play-btn" style="font-size:24px;padding:12px 44px">PLAY AGAIN!</button>
+        </div>
+      </div>
+    `;
+    this.root.querySelector('#btn-replay')?.addEventListener('click', () => this.cb.onRestart());
+  }
+}

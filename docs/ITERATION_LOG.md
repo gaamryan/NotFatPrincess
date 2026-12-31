@@ -1,0 +1,83 @@
+# Iteration & Playtest Log
+
+## Iteration 1 — Full Playable Vertical Slice
+Built the complete playable game from scratch with Vite + TypeScript + Three.js + procedural Web Audio API:
+- Custom stepped cel-shading gradient maps (`3-band` environment / `4-band` characters) + warm dark `#261a1e` inverted-hull ink outlines.
+- Procedural 2D canvas textures for painted grass, castle masonry, courtyard cobblestones, wooden planks, and animated sparkling river foam.
+- Articulated chunky chibi rigs for Villager + 5 classes (swappable hats & weapons, golden upgrade halo, hit/heal/ice flashes, squash-and-stretch) and dynamic weight-scaled Princess rigs (Tiers 0–4).
+- Symmetric 96×64 valley with Blue & Red castles, destructible/repairable front gates, 3 river bridges (center built, north/south buildable), flank wall siege ladders, buildable siege catapults, 2 neutral Outposts, regenerating Wood & Ore nodes, and cake spawners.
+- 16v16 AI bot backfill with bridge/gate pathing, role behaviors, cake feeding, rescue/carry cooperation, healing beams, and skirmish combat.
+- Storybook comic HUD, overhead world-space health/prompt tags, live minimap, title screen diorama orbit, and victory/defeat stats overlay.
+- **Verification**: `npm run build` passed cleanly (`0` errors, `679ms`).
+
+## Iteration 2 — Live Browser Playtest & AAA Visual/UX Polish
+Tested live in the browser (`http://127.0.0.1:5173/`). Zero console/runtime errors!
+Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in this pass:
+1. **Top Scoreboard Wrapping**: Widened `.top-bar` to `min-width: 600px` and added `white-space: nowrap` to `.team-weight` so `Captured • T4 Royal Feast` never wraps to a second line.
+2. **Event Banner Occlusion**: Moved `.event-banner` clearly below the top bar with `z-index: 25` and `white-space: nowrap` so announcements never peek underneath the scoreboard.
+3. **Audio Button Contrast**: Replaced the washed-out `🔊` emoji with crisp dark-ink SVG speaker icons matching the bold weight of `?` and `⏸`.
+4. **Title Screen Subtitle Readability**: Added a rounded dark translucent ink-bordered pill backdrop behind `.title-sub` for high contrast over sunlit paths and foliage.
+5. **Minimap Player Readability**: Added a directional golden sight cone and bold ink-ringed dot for the player so you spot yourself immediately.
+6. **Consistent Overhead Health Bar**: Color-coded the player's overhead bar from green → gold → red to read clearly alongside the HUD HP bar.
+7. **Hat Machines & Prop Texture Detail**:
+   - Upgraded Hat Machine pedestals from colored diamonds to **real rotating miniature 3D class hats**!
+   - Applied the painted wood plank texture to the **Catapult** frame.
+   - Added golden heraldic trim strips & ink outlines to the castle wall banners.
+## Iteration 3 — Performance, Controller Support, AAA Cel-Shaded VFX & Multi-Phase Animations
+- **Zero-Allocation Pooled VFX Engine (`src/engine/particles.ts`)**: Pre-allocated pools for 280 particles, 64 crimson ground splatter decals, 36 sweeping comic **crescent slash arcs**, and 32 cartoon **impact starbursts** — eliminating runtime GC churn & material allocations.
+- **UI & Render Performance**:
+  - Throttled world-space overhead UI projection (~30 Hz) with string-diff guard so DOM nodes only update when content changes.
+  - Throttled minimap canvas redraws (~20 Hz) and diff-guarded HUD pills (banner, kill feed, outpost dots, weapon chips, respawn timer).
+  - Added `visibilitychange` auto-pause safety so tab-switching never causes simulation jumps.
+- **Full Gamepad / Controller Support (`src/engine/gamepad.ts`)**:
+  - Plug-and-play HTML5 Gamepad API (Xbox / PlayStation / Switch Pro): Left stick / D-pad move with deadzone smoothing, Right stick twin-stick aim, `RT`/`X` attack & hold charge, `LT`/`LB` shield block & special, `Y` interact, `A` dodge hop / start, `RB` toggle Lv. 2 weapon, `Start` pause.
+  - Dual-rumble haptics on hits, heavy cleaves, KOs, bombs, and catapult boulders.
+  - Dynamic overhead prompt icons switching between `[E]` and `[Y]` automatically when a controller connects.
+- **Bug Fixes & Visual Polish**:
+  - Replaced flat blue castle gate arch with textured **stone masonry + team trim + golden heraldic crest**.
+  - Clamped dungeon princess overhead pill safely away from the bottom-left screen edge / HUD card.
+  - Capped simultaneous floating damage texts to prevent noisy stack-ups on heavy bridge brawls.
+  - Fixed clicking `PLAY!` to always reset to a fresh `0:00` match.
+- **AAA Cel-Shaded VFX & Multi-Phase Animations**:
+  - Comic crescent sword/hammer/360°-spin slash arcs, cartoon impact starbursts, billowing toon smoke puffs on explosions, footstep/dodge/landing dust puffs, and river splash droplets.
+  - Added idle breathing, expressive head-bob tilt, multi-phase anticipation → slam → follow-through melee swings, bow recoil, dramatic staff casting raises, slapstick airborne tumble, frantic waving princess arms when carried, and golden crown sparkles when on the throne!
+
+## Iteration 4 — Storybook World Details, Carrier Ring Formation & Hit-Combo Juice
+- **Rich Environmental Storytelling (`src/engine/world.ts`)**:
+  - Drifting fluffy **cel-shaded clouds** along the bright sky horizon.
+  - Flickering **courtyard torch braziers** flanking both castles' Gatehouses and Throne Rooms.
+  - Textured wooden **barrels & supply crates** in both castle courtyards.
+  - Bobbing **river lily pads with pink lotus flowers** floating in the turquoise river.
+- **Princess Carrier Ring Formation (`src/game/simulation.ts`)**: Multiple allies carrying a heavy princess (Tier 2–4) now automatically arrange into a visible ring around her, emitting a shimmering heart/sparkle trail while escaping!
+- **Hit-Combo System & Rising Chimes (`src/game/combat.ts`, `src/engine/audio.ts`)**: Consecutive player hits trigger a rising-pitch cartoon chime and floating `2x HIT!` / `3x HIT!` popups.
+- **Diff-Guarded Low-HP Vignette (`src/ui/hud.ts`, `src/ui/styles.css`)**: Subtle pulsing crimson screen-edge border when the player drops below 32% HP.
+
+## Iteration 5 — Class Abilities, 3 Selectable Maps, Funny Dialogue & GLB Pipeline
+- **3 Selectable Themed Maps (`src/maps.ts`, `src/engine/world.ts`, `src/engine/textures.ts`)**:
+  - **Meadow River** — Bright storybook green valley with sparkling turquoise river & lotus lily pads.
+  - **Sunset Canyon** — Golden sandstone mesa with fiery magma gorge river & warm sunset lighting.
+  - **Frostfang Pass** — Crisp snowy alpine pass with frozen icy crossings & frosted pine trees.
+  - Switching maps on the Title Screen instantly rebuilds the live orbiting 3D battle diorama!
+- **6 Signature Class Abilities (`[F]` / Gamepad `B`) (`src/game/combat.ts`, `src/game/dialogue.ts`, `src/game/ai.ts`)**:
+  - **Villager:** *Panic Dash* (speed burst + dust puff)
+  - **Worker:** *Repair Wave* (AoE repair for nearby gates, bridges & catapults)
+  - **Warrior:** *Royal Warcry* (knockback shockwave + brief shield burst)
+  - **Ranger:** *Arrow Volley* (rains 7 arrows from the sky onto aim point)
+  - **Mage:** *Chicken Poof!* (polymorphs nearby enemies into tiny bouncing clucking chickens!)
+  - **Priest:** *Sanctuary* (golden AoE heal + cleanse)
+- **Funny Speech Bubbles & Slapstick Audio (`src/ui/overhead.ts`, `src/engine/audio.ts`)**:
+  - Classic *Fat Princess* comic speech bubbles (`NOM NOM NOM!`, `She's heavy!!`, `CLUCK?! 🐔`, `CHAAAARGE!`, `Freedom at last!`, `Hammer time!`) plus warcry, chicken cluck, dash whoosh, repair wave, and sanctuary chime SFX.
+- **GLB / Blender Asset Pipeline (`src/engine/gltfModels.ts`)**:
+  - Added `GLTFLoader` + `GLTFExporter` pipeline with optional `/models/*.glb` loading and a **one-click `Export Cake .GLB (Blender)` button** inside the Help panel so any procedural prop can be exported directly into Blender for further sculpting!
+
+## Iteration 6 — 13 Maps, Traps, 4 Flags, 4-Voice Soundtrack & Major Visual Upgrade
+- **13 Playable Maps (`src/maps.ts`)**: Added *Sakura Blossom*, *Mossy Bayou*, *Amber Woods*, *Emerald Ruins*, *Twilight Hollow*, *Coral Coast*, *Obsidian Caldera*, *Sky Citadel*, *Fungal Glade*, and *Royal Gardens* alongside *Meadow River*, *Sunset Canyon*, and *Frostfang Pass*.
+- **Expansive Economy & Strategy (`src/game/state.ts`, `src/game/simulation.ts`)**:
+  - 4 captureable Outpost flags (*North Hill*, *South Knoll*, *West Watch*, *East Watch*).
+  - 26 regenerating Wood & Ore nodes and 8 cake spawners.
+  - 4 buildable **Snap Traps** guarding choke points (deals 30 dmg, launches sky-high, plays metallic snap SFX, shows `"SNAP! OUCH! 🪤"` speech bubble).
+- **Rich Visual Upgrade (`src/engine/world.ts`)**:
+  - Glowing warm arched **window slits** on all 8 castle towers.
+  - Biome-matched hero foliage: **multi-puff storybook oak/sakura/autumn trees**, **desert cacti**, **giant glowing mushrooms**, and **pines**.
+  - Biome-matched minimap colors and river props (lotus lily pads / basalt lava rocks / ice floes).
+- **4-Voice Medieval Soundtrack (`src/engine/audio.ts`)**: Flute lead + harmony countermelody + plucked lute bass + frame drum & tambourine with per-map pitch transposition and trap snap SFX.
