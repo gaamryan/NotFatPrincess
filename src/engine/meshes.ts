@@ -174,7 +174,7 @@ export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): 
   } else if (hatClass === 'priest') {
     const mitre = new THREE.Mesh(
       new THREE.CylinderGeometry(0.42, 0.52, 0.72, 8),
-      toonMat(0xf8f9fa)
+      toonMat(upgraded ? 0x2b1d2e : 0xf8f9fa)
     );
     mitre.position.y = 0.32;
     addOutline(mitre, 1.07);
@@ -183,7 +183,7 @@ export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): 
 
     const stripe = new THREE.Mesh(
       new THREE.BoxGeometry(0.14, 0.62, 0.96),
-      toonMat(upgraded ? 0xffd166 : teamCol)
+      toonMat(upgraded ? 0xe63946 : teamCol)
     );
     stripe.position.y = 0.32;
     g.add(stripe);
@@ -604,7 +604,7 @@ export function createPrincessRig(team: Team): PrincessRig {
   addOutline(skirt, 1.07);
   body.add(skirt);
 
-  // White lace trim
+  // White lace trim & iconic front royal bow!
   const trim = new THREE.Mesh(
     new THREE.TorusGeometry(0.88, 0.09, 6, 18),
     toonMat(0xffffff)
@@ -612,6 +612,21 @@ export function createPrincessRig(team: Team): PrincessRig {
   trim.rotation.x = Math.PI / 2;
   trim.position.y = 0.08;
   skirt.add(trim);
+
+  const bowGroup = new THREE.Group();
+  bowGroup.position.set(0, 0.44, 0.56);
+  const bowMat = toonMat(0xffffff);
+  for (const s of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), bowMat);
+    loop.position.set(s * 0.2, 0, 0);
+    loop.scale.set(1.25, 0.85, 0.55);
+    addOutline(loop, 1.1);
+    bowGroup.add(loop);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), bowMat);
+  addOutline(knot, 1.12);
+  bowGroup.add(knot);
+  skirt.add(bowGroup);
 
   // Torso
   const torso = new THREE.Mesh(

@@ -225,3 +225,8 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - Golden-cream hand-inked courtyard flagstones with sunlit bevels and crisp dark mortar lines.
   - Colorful outlined wildflowers (red, blue, yellow, pink, white) across meadow turf.
   - Upgraded wooden bridges with tall timber posts, sagging **rope handrails**, and rope knob finials!
+
+## Iteration 25 — Giant Potion Mode (1.72×), Dramatic Princess Weight Tiers & White Bow, Dark Priest Upgrade
+- **Giant Potion Scaling (`src/main.ts`)**: Picking up *Fury / Titan Juice / Dragon Chili / War Drum / Horn of Cake* now physically grows your chibi hero to **`1.72×` GIANT size** with a fierce `angry` expression!
+- **Dramatic Princess Weight Progression & Iconic White Bow (`src/config.ts`, `src/engine/meshes.ts`)**: Widened `WEIGHT_TIERS` (`1.0 → 1.32 → 1.65 → 1.98 → 2.35`) and added the iconic **front white ribbon bow** onto the princess gown!
+- **Upgraded Dark Priest Hat (`src/engine/meshes.ts`)**: Lv. 2 Priests now wear the unmistakable **dark plum mitre with crimson cross stripe**!

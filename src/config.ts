@@ -23,10 +23,10 @@ export const WEIGHT_TIERS: Array<{
   scaleY: number;
 }> = [
   { tier: 0, label: 'Slim', requiredCarriers: 1, speedMult: 0.94, scaleXZ: 1.0, scaleY: 1.0 },
-  { tier: 1, label: 'Plump', requiredCarriers: 1, speedMult: 0.78, scaleXZ: 1.24, scaleY: 1.04 },
-  { tier: 2, label: 'Chubby', requiredCarriers: 2, speedMult: 0.64, scaleXZ: 1.48, scaleY: 1.08 },
-  { tier: 3, label: 'Chunky', requiredCarriers: 3, speedMult: 0.50, scaleXZ: 1.72, scaleY: 1.12 },
-  { tier: 4, label: 'Royal Feast', requiredCarriers: 4, speedMult: 0.38, scaleXZ: 1.98, scaleY: 1.16 },
+  { tier: 1, label: 'Plump', requiredCarriers: 1, speedMult: 0.78, scaleXZ: 1.32, scaleY: 1.05 },
+  { tier: 2, label: 'Chubby', requiredCarriers: 2, speedMult: 0.64, scaleXZ: 1.65, scaleY: 1.1 },
+  { tier: 3, label: 'Chunky', requiredCarriers: 3, speedMult: 0.50, scaleXZ: 1.98, scaleY: 1.15 },
+  { tier: 4, label: 'Royal Feast', requiredCarriers: 4, speedMult: 0.38, scaleXZ: 2.35, scaleY: 1.2 },
 ];
 
 export const TEAM_COLORS: Record<

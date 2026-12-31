@@ -222,6 +222,7 @@ function getUnitEmotion(u: typeof state.units[number]): FaceEmotion {
   if (u.hitFlash > 0 || u.burnTimer > 0) return 'hurt';
   if (u.polymorphTimer > 0) return 'scared';
   if (u.carryingPrincessTeam && state.princesses[u.carryingPrincessTeam].weightTier >= 2) return 'scared';
+  if ((u.furyBuffTimer ?? 0) > 0) return 'angry';
   if (u.attackAnim > 0 || u.charging) return 'angry';
   if (u.blocking) return 'smug';
   if (u.healFlash > 0) return 'happy';
@@ -742,7 +743,7 @@ function syncVisuals(dt: number): void {
     }
     rig.bodyPivot.rotation.y = u.facing;
 
-    // Squash & stretch + lively idle breathing + hilarious chicken polymorph shrink!
+    // Squash & stretch + lively idle breathing + hilarious chicken polymorph shrink + GIANT POTION mode!
     const breathe = Math.sin(t * 3.8 + u.id * 0.7) * 0.032;
     const runSquash = moving ? Math.cos(u.walkPhase * 2) * 0.055 * runFactor : 0;
     const sq = u.squash + breathe + runSquash;
@@ -750,6 +751,9 @@ function syncVisuals(dt: number): void {
     if (u.polymorphTimer > 0) {
       const hop = 1 + Math.abs(Math.sin(t * 18 + u.id)) * 0.28;
       rig.bodyPivot.scale.set(0.56 * inv, 0.56 * sq * hop, 0.56 * inv);
+    } else if ((u.furyBuffTimer ?? 0) > 0) {
+      // Giant Potion! Tower over the battlefield with fierce brows!
+      rig.bodyPivot.scale.set(1.72 * inv, 1.72 * sq, 1.72 * inv);
     } else {
       rig.bodyPivot.scale.set(inv, sq, inv);
     }
