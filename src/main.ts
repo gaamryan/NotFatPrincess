@@ -112,6 +112,83 @@ const hatMeshes = new Map<number, THREE.Group>();
 const projMeshes = new Map<number, THREE.Group>();
 const ringMeshes = new Map<number, THREE.Mesh>();
 const beamMeshes = new Map<number, THREE.Line>();
+const powerUpMeshes = new Map<number, THREE.Group>();
+const bossMeshes = new Map<number, THREE.Group>();
+
+function createPowerUpMesh(kind: string): THREE.Group {
+  const g = new THREE.Group();
+  const col =
+    kind === 'speed' ? 0x00f5d4 : kind === 'shield' ? 0x4cc9f0 : kind === 'fury' ? 0xff595e : kind === 'golden_cake' ? 0xffd166 : 0xc77dff;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.65, 0.92, 18),
+    new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  g.add(ring);
+
+  const core = new THREE.Mesh(
+    kind === 'golden_cake' ? new THREE.CylinderGeometry(0.55, 0.55, 0.5, 6) : new THREE.OctahedronGeometry(0.52, 0),
+    new THREE.MeshToonMaterial({ color: col, emissive: col, emissiveIntensity: 0.55 })
+  );
+  core.position.y = 1.05;
+  core.castShadow = true;
+  g.add(core);
+  return g;
+}
+
+function createBossMesh(kind: 'golem' | 'ufo', team: Team): THREE.Group {
+  const g = new THREE.Group();
+  const tCol = TEAM_COLORS[team].primary;
+  if (kind === 'ufo') {
+    const saucer = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.9, 3.3, 0.85, 16),
+      new THREE.MeshToonMaterial({ color: 0xcbd5e1 })
+    );
+    saucer.castShadow = true;
+    g.add(saucer);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      new THREE.MeshToonMaterial({ color: 0x00f5d4, emissive: 0x00bbf9, emissiveIntensity: 0.65, transparent: true, opacity: 0.88 })
+    );
+    dome.position.y = 0.35;
+    g.add(dome);
+    const beam = new THREE.Mesh(
+      new THREE.ConeGeometry(2.8, 6.4, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    beam.position.y = -3.4;
+    g.add(beam);
+  } else {
+    // Giant Rampaging Cake Golem Boss!
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 3.2, 2.4),
+      new THREE.MeshToonMaterial({ color: 0xffe194 })
+    );
+    torso.position.y = 2.6;
+    torso.castShadow = true;
+    g.add(torso);
+    const icing = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.85, 2.6),
+      new THREE.MeshToonMaterial({ color: 0xff8fab })
+    );
+    icing.position.y = 4.25;
+    g.add(icing);
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 1.5, 1.8),
+      new THREE.MeshToonMaterial({ color: tCol })
+    );
+    head.position.y = 5.3;
+    g.add(head);
+    const cherry = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 8, 8),
+      new THREE.MeshToonMaterial({ color: 0xe63946, emissive: 0xa11d2b, emissiveIntensity: 0.4 })
+    );
+    cherry.position.y = 6.35;
+    g.add(cherry);
+  }
+  return g;
+}
 
 const entitiesGroup = new THREE.Group();
 scene.add(entitiesGroup);
@@ -239,6 +316,10 @@ function resetMatch(startImmediately: boolean): void {
   ringMeshes.clear();
   for (const [, l] of beamMeshes) entitiesGroup.remove(l);
   beamMeshes.clear();
+  for (const [, m] of powerUpMeshes) entitiesGroup.remove(m);
+  powerUpMeshes.clear();
+  for (const [, m] of bossMeshes) entitiesGroup.remove(m);
+  bossMeshes.clear();
   scene.remove(world.group);
 
   state = createInitialMatchState();
@@ -854,6 +935,46 @@ function syncVisuals(dt: number): void {
       ringMeshes.delete(id);
     }
   }
+
+  // Sync Power-Up & Relic Orb Pickups
+  const livePuIds = new Set<number>();
+  for (const pu of state.powerUps) {
+    livePuIds.add(pu.id);
+    let mesh = powerUpMeshes.get(pu.id);
+    if (!mesh) {
+      mesh = createPowerUpMesh(pu.kind);
+      powerUpMeshes.set(pu.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    mesh.position.set(pu.x, Math.sin(pu.bobPhase) * 0.22, pu.z);
+    mesh.rotation.y += dt * 1.8;
+  }
+  for (const [id, mesh] of powerUpMeshes) {
+    if (!livePuIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      powerUpMeshes.delete(id);
+    }
+  }
+
+  // Sync Summoned Bosses (Cake Golem / UFO!)
+  const liveBossIds = new Set<number>();
+  for (const b of state.bosses) {
+    liveBossIds.add(b.id);
+    let mesh = bossMeshes.get(b.id);
+    if (!mesh) {
+      mesh = createBossMesh(b.kind, b.team);
+      bossMeshes.set(b.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    mesh.position.set(b.x, b.y + (b.kind === 'ufo' ? Math.sin(t * 3) * 0.4 : Math.abs(Math.sin(t * 5)) * 0.25), b.z);
+    mesh.rotation.y = b.kind === 'ufo' ? t * 2.2 : b.facing;
+  }
+  for (const [id, mesh] of bossMeshes) {
+    if (!liveBossIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      bossMeshes.delete(id);
+    }
+  }
 }
 
 function updateCamera(dt: number): void {
@@ -913,13 +1034,16 @@ function updateCamera(dt: number): void {
   camera.lookAt(cx + leadX * 0.85, 0.6, cz + leadZ * 0.85);
 }
 
-// Main Animation Loop
+// Main Animation Loop + smoothed FPS meter
 let lastTime = performance.now();
+let smoothFps = 60;
 
 function animate(now: number): void {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const rawDt = Math.max(0.001, (now - lastTime) / 1000);
+  const dt = Math.min(0.05, rawDt);
   lastTime = now;
+  smoothFps += (1 / rawDt - smoothFps) * 0.08;
 
   const gp = gamepad.poll();
   if (state.phase === 'title' && gp.startJustPressed) {
@@ -1021,7 +1145,7 @@ function animate(now: number): void {
   const playerMoodEmoji = playerForMood ? EMOTION_EMOJI[getUnitEmotion(playerForMood)] : '😊';
   renderer.render(scene, camera);
   overhead.update(state, camera, window.innerWidth, window.innerHeight, gp.connected, dt);
-  hud.update(state, audio.isMuted(), gp.connected, dt, playerMoodEmoji);
+  hud.update(state, audio.isMuted(), gp.connected, dt, playerMoodEmoji, Math.round(smoothFps));
 }
 
 requestAnimationFrame(animate);

@@ -11,7 +11,9 @@ export type MapId =
   | 'volcano'
   | 'cloud'
   | 'mushroom'
-  | 'royal';
+  | 'royal'
+  | 'cyber'
+  | 'mars';
 
 export type FoliageKind = 'pine' | 'puff' | 'cactus' | 'mushroom';
 export type AmbientParticleKind = 'firefly' | 'snow' | 'petal' | 'ember' | 'sparkle';
@@ -203,9 +205,34 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     musicTranspose: 1.0, sunColor: 0xfff8e1, sunIntensity: 1.95, hemiSky: 0xdbf4ff, hemiGround: 0x40916c,
     description: 'Grand palace gardens with trimmed hedges & golden canals.',
   },
+  cyber: {
+    id: 'cyber', name: 'Neon Cyberia', emoji: '🛸',
+    skyColor: 0x1e2245, fogColor: 0x2b3163,
+    groundBase: '#2a2e52', groundPatches: ['#343966', '#232645', '#3c4273', '#2d3259'],
+    bladeDark: '#1b1d36', bladeLight: '#00f5d4', roadColor: 0x3f467a,
+    hillColors: [0x262a4d, 0x363b6e, 0x1d203d],
+    waterBase: '#00bbf9', waterRipple: '#00f5d4', riverBed: 0x101326,
+    treeFoliage1: 0x9b5de5, treeFoliage2: 0x00f5d4, bushColor: 0xf15bb5,
+    foliageKind: 'mushroom', ambientKind: 'wind', ambientFx: 'sparkle', ambientColor: 0x00f5d4,
+    musicTranspose: 1.15, sunColor: 0xb8f2ff, sunIntensity: 1.75, hemiSky: 0x9b5de5, hemiGround: 0x1e2245,
+    description: 'Future sci-fi citadel with plasma river & UFO summons!',
+  },
+  mars: {
+    id: 'mars', name: 'Starbase Mars', emoji: '🚀',
+    skyColor: 0xc46b4b, fogColor: 0xd9805d,
+    groundBase: '#b85d3d', groundPatches: ['#c96a47', '#9e4c30', '#d17552', '#a85234'],
+    bladeDark: '#7d3922', bladeLight: '#e8956f', roadColor: 0x7a6f75,
+    hillColors: [0x99442a, 0xb05336, 0x823721],
+    waterBase: '#4cc9f0', waterRipple: '#b5e2fa', riverBed: 0x4a2015,
+    treeFoliage1: 0x4cc9f0, treeFoliage2: 0xf72585, bushColor: 0x6c757d,
+    foliageKind: 'cactus', ambientKind: 'wind', ambientFx: 'ember', ambientColor: 0xffb703,
+    musicTranspose: 0.87, sunColor: 0xffcfb3, sunIntensity: 2.0, hemiSky: 0xe8a58c, hemiGround: 0x6e311d,
+    description: 'Futuristic Martian colony with alien plasma canal & UFO drops!',
+  },
 };
 
 export const MAP_ORDER: MapId[] = [
   'meadow', 'canyon', 'frost', 'sakura', 'swamp', 'autumn',
   'jungle', 'twilight', 'coral', 'volcano', 'cloud', 'mushroom', 'royal',
+  'cyber', 'mars',
 ];

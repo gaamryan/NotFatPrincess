@@ -517,6 +517,7 @@ export function createInitialMatchState(): MatchState {
         throneHoldTimer: 0,
         kills: 0,
         cakesFed: 0,
+        relics: 0,
         hatLevels: makeHatLevels(),
       },
       red: {
@@ -526,6 +527,7 @@ export function createInitialMatchState(): MatchState {
         throneHoldTimer: 0,
         kills: 0,
         cakesFed: 0,
+        relics: 0,
         hatLevels: makeHatLevels(),
       },
     },
@@ -559,5 +561,13 @@ export function createInitialMatchState(): MatchState {
     playerComboTimer: 0,
     mapId: 'meadow',
     speechBubbles: [],
+    powerUps: [
+      { id: nextId++, kind: 'relic', x: 0, z: -6, bobPhase: 0.4 },
+      { id: nextId++, kind: 'speed', x: -16, z: 12, bobPhase: 1.5 },
+      { id: nextId++, kind: 'fury', x: 16, z: -12, bobPhase: 2.3 },
+      { id: nextId++, kind: 'golden_cake', x: 0, z: 19, bobPhase: 3.1 },
+    ],
+    bosses: [],
+    powerUpTimer: 9,
   };
 }

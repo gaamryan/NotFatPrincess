@@ -224,6 +224,9 @@ export interface Unit {
   squash: number; // 1 = normal, >1 stretched tall, <1 squashed flat
   walkPhase: number;
   invulnTimer: number;
+  speedBuffTimer?: number;
+  furyBuffTimer?: number;
+  shoutCooldown?: number;
   kills: number;
   deaths: number;
   cakesFed: number;
@@ -288,6 +291,30 @@ export interface AoeRing {
   color: number;
 }
 
+export type PowerUpKind = 'speed' | 'shield' | 'fury' | 'golden_cake' | 'relic';
+
+export interface PowerUp {
+  id: number;
+  kind: PowerUpKind;
+  x: number;
+  z: number;
+  bobPhase: number;
+}
+
+export interface BossEntity {
+  id: number;
+  kind: 'golem' | 'ufo';
+  team: Team;
+  x: number;
+  y: number;
+  z: number;
+  hp: number;
+  maxHp: number;
+  life: number;
+  attackCooldown: number;
+  facing: number;
+}
+
 export interface TeamState {
   team: Team;
   wood: number;
@@ -295,6 +322,7 @@ export interface TeamState {
   throneHoldTimer: number;
   kills: number;
   cakesFed: number;
+  relics: number;
   hatLevels: Record<HatClass, 1 | 2>;
 }
 
@@ -348,7 +376,11 @@ export interface MatchState {
   playerComboTimer: number;
   mapId:
     | 'meadow' | 'canyon' | 'frost' | 'sakura' | 'swamp' | 'autumn'
-    | 'jungle' | 'twilight' | 'coral' | 'volcano' | 'cloud' | 'mushroom' | 'royal';
+    | 'jungle' | 'twilight' | 'coral' | 'volcano' | 'cloud' | 'mushroom' | 'royal'
+    | 'cyber' | 'mars';
+  powerUps: PowerUp[];
+  bosses: BossEntity[];
+  powerUpTimer: number;
   speechBubbles: Array<{
     id: number;
     unitId: number;

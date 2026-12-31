@@ -11,7 +11,7 @@ import {
   Team,
   Unit,
 } from '../types';
-import { CLASS_ABILITY_INFO, pickLine } from './dialogue';
+import { CLASS_ABILITY_INFO, pickFunnyKO, pickLine } from './dialogue';
 
 export interface CombatContext {
   state: MatchState;
@@ -249,14 +249,16 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   if (attacker) {
     attacker.kills++;
     ctx.state.teams[attacker.team].kills++;
-    if (attacker.isPlayer || target.isPlayer) {
-      pushKillFeed(ctx.state, `${attacker.name} bonked ${target.name}!`, attacker.team);
+    if (attacker.isPlayer || target.isPlayer || Math.random() < 0.35) {
+      pushKillFeed(ctx.state, pickFunnyKO(attacker.name, target.name), attacker.team);
     }
-    if (Math.random() < 0.35) {
+    if (attacker.localPlayerSlot !== null && (attacker.shoutCooldown ?? 0) <= 0) {
+      attacker.shoutCooldown = 2.6;
       spawnSpeechBubble(ctx.state, attacker.id, pickLine('bonk'), '#fff6e0', 1.6);
+      ctx.audio.playerShout(1.1);
     }
   } else {
-    pushKillFeed(ctx.state, `${target.name} went splat!`, target.team === 'blue' ? 'red' : 'blue');
+    pushKillFeed(ctx.state, pickFunnyKO(null, target.name), target.team === 'blue' ? 'red' : 'blue');
   }
 
   if (target.isPlayer || attacker?.isPlayer) {
@@ -833,6 +835,17 @@ export function workerInteractHit(ctx: CombatContext, u: Unit): boolean {
       if (u.isPlayer) {
         node.kind === 'wood' ? audio.chopWood() : audio.mineOre();
       }
+      if (u.localPlayerSlot !== null && (u.shoutCooldown ?? 0) <= 0) {
+        u.shoutCooldown = 2.8;
+        spawnSpeechBubble(
+          state,
+          u.id,
+          pickLine(node.kind === 'wood' ? 'chopTree' : 'mineOre'),
+          node.kind === 'wood' ? '#ffe8a3' : '#ccf2ff',
+          1.9
+        );
+        audio.playerShout(node.kind === 'wood' ? 0.95 : 1.18);
+      }
       if (node.hp <= 0) {
         node.depleted = true;
         node.regenTimer = 18;
@@ -929,6 +942,10 @@ export function fireCatapult(ctx: CombatContext, st: Structure, shooter: Unit): 
     rotZ: 0,
   });
   ctx.audio.catapultFire();
+  if (shooter.localPlayerSlot !== null) {
+    spawnSpeechBubble(ctx.state, shooter.id, pickLine('catapult'), '#ffd166', 2.2);
+    ctx.audio.playerShout(0.88);
+  }
   pushBanner(ctx.state, `${shooter.team.toUpperCase()} CATAPULT INCOMING!`, shooter.team, 2.2);
   return true;
 }

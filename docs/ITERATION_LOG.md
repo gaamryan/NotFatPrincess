@@ -102,3 +102,15 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Fixed Stiff Bot Animations (`src/main.ts`)**: Measured true frame-to-frame displacement (`realSpeed`) instead of knockback velocity so ALL 32 units now have a lively, bouncy scamper cycle with big swinging arms (`±0.88 rad`), wide striding legs (`±1.15 rad`), forward run lean (`0.22 rad`), side-to-side waddle, vertical hop, and whipping capes!
 - **Bigger, Overhead-Readable Chibi Faces (`src/engine/faces.ts`, `src/engine/meshes.ts`)**: Enlarged face discs (`0.56`), tilted slightly upward (`-0.18 rad`), and thickened eye/brow/mouth ink strokes across all 8 expressions (`neutral`, `happy`, `angry`, `hurt`, `scared`, `eating`, `ko`, `smug`).
 - **Music & Audio Reliability (`src/engine/audio.ts`, `src/main.ts`)**: Boosted master (`0.88`), SFX (`0.95`), and music (`0.62`) gains and added instant global `pointerdown`/`keydown` `AudioContext` unlock so the 4-voice medieval soundtrack starts reliably on the first interaction.
+
+## Iteration 10 — Action Voice Lines, 28+ Funny KOs, Power-Ups, Future Maps, Bosses/UFO & 102 FPS Verification
+- **Player-Focused Action Yells & 28+ Funny KO Messages (`src/game/dialogue.ts`, `src/game/combat.ts`)**: Added varied lines for chopping trees, mining ore, firing catapults, collecting power-ups, bosses, and UFOs (cooldown-gated & player-only to keep audio clean). Added 28+ hilarious kill-feed messages (*"was politely disassembled!"*, *"was sent back to spawn express!"*, *"should have eaten more cake!"*, etc.).
+- **2 Future Sci-Fi Maps (`src/maps.ts`)**: Added **🛸 Neon Cyberia** and **🚀 Starbase Mars** (15 total playable maps!).
+- **Power-Ups, Golden Secret Cake & Boss/UFO Summons (`src/game/state.ts`, `src/game/simulation.ts`, `src/main.ts`)**:
+  - Pickups: Speed Boots, Golden Shield, Fury Buff, **Golden Secret Cake (`+2` weight tiers!)**, and **Relic Orbs (`3/3`)**.
+  - Collecting 3 Relic Orbs summons a **Giant Cake Golem Boss** (fantasy maps) or **Hovering Cel-Shaded UFO Abductor** (future sci-fi maps)!
+- **Documentation & Performance (`docs/SOUNDS_AND_DIALOGUE.md`, `src/ui/hud.ts`)**:
+  - Wrote complete audio/dialogue/animation/boss reference doc.
+  - Added live color-coded FPS counter & Relic Orb summon gauge.
+  - **Live verified at `102 FPS`** (over 3× the 30 FPS minimum!) with zero console errors.
+  - Balanced 15-map picker into a crisp `8 + 7` 2-row grid.

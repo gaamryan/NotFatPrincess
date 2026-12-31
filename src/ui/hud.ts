@@ -66,7 +66,8 @@ export class HudUI {
     muted: boolean,
     gamepadConnected = false,
     dt = 0.016,
-    moodEmoji = '😊'
+    moodEmoji = '😊',
+    fps = 60
   ): void {
     if (state.phase === 'title') {
       if (this.lastPhase !== 'title') {
@@ -92,7 +93,7 @@ export class HudUI {
       this.bindUtilityButtons();
     }
 
-    this.updatePlayingValues(state, muted, gamepadConnected, moodEmoji);
+    this.updatePlayingValues(state, muted, gamepadConnected, moodEmoji, fps);
     this.minimapAccum += dt;
     if (this.minimapAccum >= 0.05) {
       this.minimapAccum = 0;
@@ -249,6 +250,8 @@ export class HudUI {
           <div class="econ-item">🪵 <span id="econ-wood">0</span></div>
           <div class="econ-item">💎 <span id="econ-ore">0</span></div>
           <div class="econ-item">🍰 <span id="econ-cake">0</span></div>
+          <div class="econ-item" title="Collect 3 Relic Orbs to summon a Cake Golem or UFO!">🔮 <span id="econ-relic">0/3</span></div>
+          <div class="econ-item" id="fps-badge" style="font-size:12px;color:#2f9e44">60 FPS</div>
         </div>
         <div class="toon-card minimap-wrap">
           <canvas id="minimap" width="210" height="138"></canvas>
@@ -268,7 +271,8 @@ export class HudUI {
     state: MatchState,
     muted: boolean,
     gamepadConnected: boolean,
-    moodEmoji = '😊'
+    moodEmoji = '😊',
+    fps = 60
   ): void {
     const gpEl = this.root.querySelector('#gp-status');
     if (gpEl) {
@@ -461,9 +465,16 @@ export class HudUI {
     const wood = this.root.querySelector('#econ-wood');
     const ore = this.root.querySelector('#econ-ore');
     const cake = this.root.querySelector('#econ-cake');
+    const relic = this.root.querySelector('#econ-relic');
+    const fpsEl = this.root.querySelector('#fps-badge') as HTMLElement | null;
     if (wood) wood.textContent = `${state.teams.blue.wood}`;
     if (ore) ore.textContent = `${state.teams.blue.ore}`;
     if (cake) cake.textContent = `${state.teams.blue.cakesFed}`;
+    if (relic) relic.textContent = `${state.teams.blue.relics}/3`;
+    if (fpsEl) {
+      fpsEl.textContent = `${fps} FPS`;
+      fpsEl.style.color = fps >= 50 ? '#2f9e44' : fps >= 30 ? '#c98a00' : '#c9182b';
+    }
   }
 
   private drawMinimap(state: MatchState): void {

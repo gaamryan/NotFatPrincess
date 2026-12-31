@@ -326,6 +326,27 @@ export class AudioEngine {
     this.playTone(320, 90, 0.22, 'sawtooth', 0.2);
   }
 
+  public pickupPowerup(): void {
+    [523.3, 659.3, 784.0, 1046.5, 1318.5].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, f * 1.06, 0.14, 'triangle', 0.2), i * 45);
+    });
+  }
+
+  public summonHorn(): void {
+    this.playTone(130.8, 130.8, 0.65, 'sawtooth', 0.28, 'horn');
+    this.playTone(196.0, 196.0, 0.65, 'sawtooth', 0.22);
+    setTimeout(() => this.playTone(261.6, 261.6, 0.5, 'triangle', 0.24), 220);
+  }
+
+  public ufoHum(): void {
+    this.playTone(440, 880, 0.28, 'sine', 0.18, 'ufo');
+    setTimeout(() => this.playTone(880, 330, 0.26, 'sine', 0.16), 180);
+  }
+
+  public playerShout(pitch = 1.0): void {
+    this.playTone(380 * pitch, 540 * pitch, 0.08, 'triangle', 0.14, 'shout');
+  }
+
   public catapultFire(): void {
     this.playTone(130, 390, 0.18, 'sawtooth', 0.25, 'cata');
     setTimeout(() => this.playTone(200, 65, 0.26, 'square', 0.2), 100);

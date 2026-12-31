@@ -335,6 +335,9 @@ export function stepSimulation(
     u.invulnTimer = Math.max(0, u.invulnTimer - dt);
     u.slowTimer = Math.max(0, u.slowTimer - dt);
     u.beamTimer = Math.max(0, u.beamTimer - dt);
+    u.speedBuffTimer = Math.max(0, (u.speedBuffTimer ?? 0) - dt);
+    u.furyBuffTimer = Math.max(0, (u.furyBuffTimer ?? 0) - dt);
+    u.shoutCooldown = Math.max(0, (u.shoutCooldown ?? 0) - dt);
     u.squash += (1 - u.squash) * Math.min(1, dt * 14);
 
     if (u.burnTimer > 0) {
@@ -424,6 +427,7 @@ export function stepSimulation(
     // Calculate speed (slowed in water, ice-chilled, blocking, or carrying heavy princess!)
     const spec = CLASS_SPECS[u.unitClass];
     let speed = spec.speed;
+    if ((u.speedBuffTimer ?? 0) > 0) speed *= 1.48;
     if (u.slowTimer > 0) speed *= 0.56;
     if (u.blocking) speed *= 0.52;
     if (u.charging) speed *= 0.72;
@@ -809,5 +813,123 @@ export function stepSimulation(
   for (let i = state.speechBubbles.length - 1; i >= 0; i--) {
     state.speechBubbles[i].timer -= dt;
     if (state.speechBubbles[i].timer <= 0) state.speechBubbles.splice(i, 1);
+  }
+
+  // Spawn periodic Secret Power-Ups & Relic Orbs!
+  state.powerUpTimer -= dt;
+  if (state.powerUpTimer <= 0 && state.powerUps.length < 6) {
+    state.powerUpTimer = 11.5;
+    const kinds: Array<'speed' | 'shield' | 'fury' | 'golden_cake' | 'relic'> = [
+      'speed', 'shield', 'fury', 'golden_cake', 'relic', 'relic',
+    ];
+    state.powerUps.push({
+      id: state.nextId++,
+      kind: kinds[Math.floor(Math.random() * kinds.length)],
+      x: (Math.random() - 0.5) * 44,
+      z: (Math.random() - 0.5) * 42,
+      bobPhase: Math.random() * 6,
+    });
+  }
+
+  // Handle Power-Up & Relic Orb collection!
+  for (let i = state.powerUps.length - 1; i >= 0; i--) {
+    const pu = state.powerUps[i];
+    pu.bobPhase += dt * 3.5;
+    for (const u of state.units) {
+      if (!u.alive) continue;
+      if (Math.hypot(u.x - pu.x, u.z - pu.z) < 2.1) {
+        if (pu.kind === 'speed') {
+          u.speedBuffTimer = 8;
+        } else if (pu.kind === 'shield') {
+          u.invulnTimer = Math.max(u.invulnTimer, 6);
+        } else if (pu.kind === 'fury') {
+          u.furyBuffTimer = 8;
+          u.hp = Math.min(u.maxHp, u.hp + 45);
+        } else if (pu.kind === 'golden_cake') {
+          const ep = state.princesses[u.team === 'blue' ? 'red' : 'blue'];
+          ep.weightPoints = Math.min(4, ep.weightPoints + 2);
+          ep.weightTier = Math.floor(ep.weightPoints) as 0 | 1 | 2 | 3 | 4;
+          ep.eatAnim = 0.7;
+          spawnSpeechBubble(state, -1, 'GOLDEN CAKE!! +2 TIERS! 🍰', '#ffd166', 2.6, ep.team);
+        } else if (pu.kind === 'relic') {
+          const ts = state.teams[u.team];
+          ts.relics++;
+          if (ts.relics >= 3) {
+            ts.relics = 0;
+            const isSciFi = state.mapId === 'cyber' || state.mapId === 'mars';
+            const bossKind = isSciFi ? 'ufo' : 'golem';
+            state.bosses.push({
+              id: state.nextId++,
+              kind: bossKind,
+              team: u.team,
+              x: u.team === 'blue' ? -24 : 24,
+              y: bossKind === 'ufo' ? 6.5 : 0,
+              z: 0,
+              hp: 420,
+              maxHp: 420,
+              life: 24,
+              attackCooldown: 1.0,
+              facing: u.team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
+            });
+            pushBanner(
+              state,
+              isSciFi
+                ? `${u.team.toUpperCase()} SUMMONED A UFO!! 🛸`
+                : `${u.team.toUpperCase()} SUMMONED A CAKE GOLEM!! 🗿`,
+              u.team,
+              3.8
+            );
+            audio.summonHorn();
+            if (isSciFi) audio.ufoHum();
+          }
+        }
+        particles.burst(pu.x, 1.4, pu.z, 0xffd166, 14, { speed: 7, up: 7 });
+        if (u.localPlayerSlot !== null) {
+          audio.pickupPowerup();
+          spawnSpeechBubble(state, u.id, pickLine('powerup'), '#ffd166', 1.9);
+        }
+        state.powerUps.splice(i, 1);
+        break;
+      }
+    }
+  }
+
+  // Update Summoned Bosses (Giant Cake Golem / Hovering UFO!)
+  for (let i = state.bosses.length - 1; i >= 0; i--) {
+    const b = state.bosses[i];
+    b.life -= dt;
+    b.attackCooldown -= dt;
+    const dir = b.team === 'blue' ? 1 : -1;
+    const targetX = b.team === 'blue' ? 28 : -28;
+    b.x += Math.sign(targetX - b.x) * (b.kind === 'ufo' ? 5.2 : 3.4) * dt;
+    b.z = Math.sin(state.elapsed * 0.9 + b.id) * 10;
+    b.facing = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+    if (b.attackCooldown <= 0) {
+      b.attackCooldown = b.kind === 'ufo' ? 1.4 : 1.7;
+      particles.starburst(b.x, b.y + 1.5, b.z, b.kind === 'ufo' ? 0x00f5d4 : 0xffd166, 2.2);
+      particles.smokePuff(b.x, 0.8, b.z, b.kind === 'ufo' ? 0x00bbf9 : 0xffeedd, 7, 1.9);
+      for (const foe of state.units) {
+        if (!foe.alive || foe.team === b.team) continue;
+        if (Math.hypot(foe.x - b.x, foe.z - b.z) < 7.5) {
+          applyDamage(ctx, foe, 26, null, (foe.x - b.x) * 3, (foe.z - b.z) * 3, { isHeavy: true });
+          foe.vy = b.kind === 'ufo' ? 13 : 9.5;
+          spawnSpeechBubble(
+            state,
+            foe.id,
+            pickLine(b.kind === 'ufo' ? 'ufo' : 'golem'),
+            b.kind === 'ufo' ? '#ccf2ff' : '#ffe8a3',
+            2.0
+          );
+        }
+      }
+      if (b.kind === 'ufo') audio.ufoHum();
+      else audio.boom();
+    }
+
+    if (b.life <= 0 || b.hp <= 0) {
+      particles.smokePuff(b.x, 1.5, b.z, 0xffffff, 12, 2.2);
+      state.bosses.splice(i, 1);
+    }
   }
 }
