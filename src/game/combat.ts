@@ -269,20 +269,18 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   // Every defeated character screams/yells/cusses comically despite their cute chibi face!
   const pitch = 0.86 + ((target.id * 37) % 30) * 0.012;
   ctx.audio.deathScream(pitch);
-  if (target.isPlayer || attacker?.isPlayer || Math.random() < 0.55) {
-    if (ctx.state.speechBubbles.length >= 6) ctx.state.speechBubbles.shift();
-    ctx.state.speechBubbles.push({
-      id: ctx.state.nextId++,
-      unitId: target.id,
-      x: target.x,
-      y: Math.max(1.8, target.y) + 2.2,
-      z: target.z,
-      text: pickLine('deathYell'),
-      timer: 1.55,
-      maxTimer: 1.55,
-      color: target.team === 'blue' ? '#e3f2fd' : '#ffebee',
-    });
-  }
+  if (ctx.state.speechBubbles.length >= 12) ctx.state.speechBubbles.shift();
+  ctx.state.speechBubbles.push({
+    id: ctx.state.nextId++,
+    unitId: target.id,
+    x: target.x,
+    y: Math.max(2.1, target.y) + 2.4,
+    z: target.z,
+    text: pickLine('deathYell'),
+    timer: 1.85,
+    maxTimer: 1.85,
+    color: '#ffe066',
+  });
 }
 
 export function healUnit(
@@ -310,11 +308,14 @@ export function spawnSpeechBubble(
   duration = 2.1,
   princessTeam?: Team
 ): void {
-  // Keep screen crisp & funny during dense 16v16 bridge brawls!
-  if (state.speechBubbles.length >= 4) state.speechBubbles.shift();
-  // Replace existing bubble from same unit/princess
+  // Keep non-death bubbles sparse so death yells stay bold & unmistakable!
+  const activeCount = state.speechBubbles.filter((b) => b.x === undefined).length;
+  if (activeCount >= 3) {
+    const idx = state.speechBubbles.findIndex((b) => b.x === undefined);
+    if (idx !== -1) state.speechBubbles.splice(idx, 1);
+  }
   state.speechBubbles = state.speechBubbles.filter((b) =>
-    princessTeam ? b.princessTeam !== princessTeam : b.unitId !== unitId
+    princessTeam ? b.princessTeam !== princessTeam : (b.x !== undefined || b.unitId !== unitId)
   );
   state.speechBubbles.push({
     id: state.nextId++,

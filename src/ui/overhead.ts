@@ -217,9 +217,13 @@ export class OverheadUI {
       const pt = project(wx, wy, wz);
       if (!pt) continue;
       const alpha = sb.timer < 0.4 ? Math.max(0, sb.timer / 0.4) : 1;
+      const isDeathYell = sb.x !== undefined;
+      const borderStyle = isDeathYell
+        ? 'border:3px solid #d62839;font-size:14px;font-weight:900;color:#261a1e;transform:scale(1.08);box-shadow:0 3px 0 #261a1e'
+        : '';
       fragments.push(
-        `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px;opacity:${alpha.toFixed(2)}">
-          <div class="ov-speech" style="background:${sb.color}">${sb.text}</div>
+        `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px;opacity:${alpha.toFixed(2)};z-index:${isDeathYell ? 9 : 4}">
+          <div class="ov-speech" style="background:${sb.color};${borderStyle}">${sb.text}</div>
         </div>`
       );
     }

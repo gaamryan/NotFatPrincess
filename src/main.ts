@@ -842,7 +842,7 @@ function syncVisuals(dt: number): void {
       else mat.color.setHex(base);
     }
 
-    // Priest heal / drain thick glowing 3D energy beam!
+    // Priest heal / drain MASSIVE glowing crackling 3D electric beam!
     if (u.beamTimer > 0 && u.beamTargetId !== null) {
       const tgt = state.units.find((x) => x.id === u.beamTargetId);
       if (tgt && tgt.alive) {
@@ -850,32 +850,48 @@ function syncVisuals(dt: number): void {
         if (!beamGrp) {
           beamGrp = new THREE.Group();
           const outer = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.16, 0.16, 1, 8, 1, true),
-            new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.48, depthWrite: false })
+            new THREE.CylinderGeometry(0.38, 0.38, 1, 10, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.58, depthWrite: false })
           );
           const core = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.065, 0.065, 1, 6, 1, true),
-            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false })
+            new THREE.CylinderGeometry(0.18, 0.18, 1, 8, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.96, depthWrite: false })
           );
-          beamGrp.add(outer, core);
+          const endOrb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.55, 10, 10),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })
+          );
+          const startOrb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.36, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })
+          );
+          beamGrp.add(outer, core, endOrb, startOrb);
           beamMeshes.set(u.id, beamGrp);
           entitiesGroup.add(beamGrp);
         }
         beamGrp.visible = true;
-        const start = new THREE.Vector3(u.x, u.y + 1.55, u.z);
+        const start = new THREE.Vector3(u.x, u.y + 1.65, u.z);
         const end = new THREE.Vector3(tgt.x, tgt.y + 1.35, tgt.z);
         const diff = end.clone().sub(start);
-        const len = Math.max(0.05, diff.length());
+        const len = Math.max(0.1, diff.length());
         beamGrp.position.copy(start).addScaledVector(diff, 0.5);
         beamGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
-        const pulse = 1 + Math.sin(state.elapsed * 32 + u.id) * 0.28;
+        const pulse = 1 + Math.sin(state.elapsed * 38 + u.id) * 0.32;
         const outer = beamGrp.children[0] as THREE.Mesh;
         const core = beamGrp.children[1] as THREE.Mesh;
+        const endOrb = beamGrp.children[2] as THREE.Mesh;
+        const startOrb = beamGrp.children[3] as THREE.Mesh;
         outer.scale.set(pulse, len, pulse);
-        core.scale.set(pulse * 0.9, len, pulse * 0.9);
+        core.scale.set(pulse * 0.88, len, pulse * 0.88);
+        endOrb.position.set(0, len * 0.5, 0);
+        endOrb.scale.setScalar(0.85 + Math.sin(state.elapsed * 42) * 0.25);
+        startOrb.position.set(0, -len * 0.5, 0);
+        startOrb.scale.setScalar(0.9 + Math.cos(state.elapsed * 36) * 0.2);
         const isDrain = u.beamKind === 'drain';
-        (outer.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff2a6d : 0x64dfdf);
-        (core.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xc77dff : 0xfff3b0);
+        (outer.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff1e56 : 0x00f5d4);
+        (core.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xd07bff : 0xffe066);
+        (endOrb.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xff1e56 : 0x80ffdb);
+        (startOrb.material as THREE.MeshBasicMaterial).color.setHex(isDrain ? 0xd07bff : 0xffe066);
       } else {
         const grp = beamMeshes.get(u.id);
         if (grp) grp.visible = false;

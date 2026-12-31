@@ -321,7 +321,7 @@ export class AudioEngine {
       lfoGain.gain.value = 5;
       lfo.connect(lfoGain).connect(osc.frequency);
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.055, t + 0.06);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.28 : 0.14, t + 0.05);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(g).connect(this.sfxGain);
       osc.start(t);
@@ -351,7 +351,7 @@ export class AudioEngine {
       lfoGain.gain.value = 14;
       lfo.connect(lfoGain).connect(osc.frequency);
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.045, t + 0.03);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.32 : 0.15, t + 0.03);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(g).connect(this.sfxGain);
       osc.start(t);
@@ -379,13 +379,13 @@ export class AudioEngine {
     lfoGain.gain.value = 22;
     lfo.connect(lfoGain).connect(osc.frequency);
     g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.14, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    g.gain.linearRampToValueAtTime(0.38, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
     osc.connect(g).connect(this.sfxGain);
     osc.start(t);
     lfo.start(t);
-    osc.stop(t + 0.4);
-    lfo.stop(t + 0.4);
+    osc.stop(t + 0.44);
+    lfo.stop(t + 0.44);
   }
 
   public chopWood(): void {
