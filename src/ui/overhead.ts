@@ -158,6 +158,23 @@ export class OverheadUI {
         }
       }
 
+      // Nearby Rideable Mount prompt!
+      if (!player.mountId) {
+        for (const m of state.mounts) {
+          if (m.riderId !== null) continue;
+          if (Math.hypot(m.x - player.x, m.z - player.z) < 3.6) {
+            const pt = project(m.x, 2.5, m.z);
+            if (!pt) continue;
+            const icon = m.kind === 'hoverbike' ? '🏍️' : m.kind === 'boar' ? '🐗' : m.kind === 'llama' ? '🦙' : '🐴';
+            fragments.push(
+              `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px">
+                <div class="ov-prompt">${btnLabel} ${icon} Mount!</div>
+              </div>`
+            );
+          }
+        }
+      }
+
       // Nearby Catapult prompt
       for (const st of state.structures) {
         if (st.kind === 'catapult' && st.team === player.team && st.built && st.cooldown <= 0) {

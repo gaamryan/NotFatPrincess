@@ -204,6 +204,34 @@ export function handleInteract(ctx: CombatContext, u: Unit): void {
       }
     }
   }
+
+  // 8. Hop ON / OFF a rideable mount!
+  if (u.mountId) {
+    const oldM = state.mounts.find((m) => m.id === u.mountId);
+    if (oldM) oldM.riderId = null;
+    u.mountId = null;
+    u.vy = 5.2;
+    return;
+  }
+  for (const m of state.mounts) {
+    if (m.riderId !== null) continue;
+    if (Math.hypot(m.x - u.x, m.z - u.z) < 2.8) {
+      m.riderId = u.id;
+      u.mountId = m.id;
+      u.vy = 5.0;
+      if (u.localPlayerSlot !== null) {
+        audio.hop();
+        spawnSpeechBubble(
+          state,
+          u.id,
+          m.kind === 'hoverbike' ? 'VROOM VROOM! 🏍️' : 'YEEHAW! GIDDY UP! 🐴',
+          '#ffd166',
+          1.9
+        );
+      }
+      return;
+    }
+  }
 }
 
 function isOnBuiltBridge(state: MatchState, x: number, z: number): boolean {
@@ -429,6 +457,10 @@ export function stepSimulation(
     // Calculate speed (slowed in water, ice-chilled, blocking, or carrying heavy princess!)
     const spec = CLASS_SPECS[u.unitClass];
     let speed = spec.speed;
+    if (u.mountId) {
+      const m = state.mounts.find((x) => x.id === u.mountId);
+      if (m) speed *= m.kind === 'hoverbike' ? 1.82 : m.kind === 'pony' ? 1.65 : 1.56;
+    }
     if ((u.speedBuffTimer ?? 0) > 0) speed *= 1.48;
     if (u.slowTimer > 0) speed *= 0.56;
     if (u.blocking) speed *= 0.52;
@@ -868,7 +900,7 @@ export function stepSimulation(
             const sum = pickSummon(isSciFi);
             state.bosses.push({
               id: state.nextId++,
-              kind: sum.kind === 'ufo' ? 'ufo' : 'golem',
+              kind: sum.kind,
               team: u.team,
               x: u.team === 'blue' ? -24 : 24,
               y: sum.flying ? 6.5 : 0,
@@ -900,7 +932,22 @@ export function stepSimulation(
     }
   }
 
-  // Update Summoned Bosses (Giant Cake Golem / Hovering UFO!)
+  // Sync Rideable Mount positions to their rider
+  for (const m of state.mounts) {
+    m.bobPhase += dt * 7;
+    if (m.riderId !== null) {
+      const rider = state.units.find((u) => u.id === m.riderId);
+      if (!rider || !rider.alive) {
+        m.riderId = null;
+      } else {
+        m.x = rider.x;
+        m.z = rider.z;
+        m.facing = rider.facing;
+      }
+    }
+  }
+
+  // Update Summoned Bosses (All 12 Unique Giants!)
   for (let i = state.bosses.length - 1; i >= 0; i--) {
     const b = state.bosses[i];
     b.life -= dt;

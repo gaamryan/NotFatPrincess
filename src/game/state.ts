@@ -568,6 +568,13 @@ export function createInitialMatchState(): MatchState {
       { id: nextId++, kind: 'golden_cake', x: 0, z: 19, bobPhase: 3.1 },
     ],
     bosses: [],
+    mounts: [
+      { id: nextId++, kind: 'pony', x: -21, z: 5.5, facing: Math.PI / 2, riderId: null, bobPhase: 0 },
+      { id: nextId++, kind: 'boar', x: -21, z: -5.5, facing: Math.PI / 2, riderId: null, bobPhase: 1.4 },
+      { id: nextId++, kind: 'pony', x: 21, z: 5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 2.1 },
+      { id: nextId++, kind: 'llama', x: 21, z: -5.5, facing: -Math.PI / 2, riderId: null, bobPhase: 0.7 },
+    ],
     powerUpTimer: 9,
+    mapScale: 1.0,
   };
 }

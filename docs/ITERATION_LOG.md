@@ -122,3 +122,10 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
 - **Persistent Settings & Controller Modal (`src/game/settings.ts`, `src/ui/hud.ts`)**: Added `localStorage`-saved sliders (*Master Vol, Music Vol, Camera Zoom, Screen Shake, Pad Deadzone*) and toggles (*Speech, FPS, Rumble, FX*) with a crisp dark-ink SVG gear icon.
 - **Storybook Village Cottages (`src/engine/world.ts`)**: Added colorful cottages with glowing windows and doors flanking both castle valleys.
 - **Live Verification**: **`134–147 FPS`**, zero console errors, balanced `8 + 7` 15-map grid.
+
+## Iteration 12 — Rideable Mounts & 12 Unique 3D Cel-Shaded Boss Meshes
+- **4 Rideable Mounts (`src/engine/mounts.ts`, `src/game/simulation.ts`, `src/ui/overhead.ts`)**:
+  - **🐴 Royal Pony** (`1.65×` speed), **🐗 War Boar** (`1.55×` speed), **🦙 Battle Llama** (`1.58×` speed), and **🏍️ Hover Bike** (`1.82×` speed on *Neon Cyberia* & *Starbase Mars*!).
+  - Press **`E`** / Gamepad **`Y`** near any mount to hop on/off with overhead `[E] Mount!` prompts, elevated saddle riding bob, and funny speech bubbles (*"YEEHAW! GIDDY UP! 🐴"*, *"VROOM VROOM! 🏍️"*).
+- **12 Unique 3D Boss Rigs (`src/engine/bossMeshes.ts`)**: Replaced the generic boss fallback with bespoke outlined cel-shaded 3D models for every summon (*Cake Golem, UFO Abductor, Fire Dragon, Frost Yeti, Giant Rubber Duck, Siege Mech, Thunder Cloud, Stampede Boar, Pirate Airship, Disco Golem, Mega Chicken, Royal Titan*).
+- **Expanded Map Scale Metadata (`src/main.ts`, `src/types.ts`)**: Added `mapScale` (`1.0` for *Meadow River*, `2.0` for the other 14 maps) to support upcoming multi-zone terrain/wall layout scaling.

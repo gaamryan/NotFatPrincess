@@ -227,6 +227,7 @@ export interface Unit {
   speedBuffTimer?: number;
   furyBuffTimer?: number;
   shoutCooldown?: number;
+  mountId?: number | null;
   kills: number;
   deaths: number;
   cakesFed: number;
@@ -301,9 +302,22 @@ export interface PowerUp {
   bobPhase: number;
 }
 
+import { SummonKind } from './game/summons';
+import { MountKind } from './engine/mounts';
+
+export interface MountEntity {
+  id: number;
+  kind: MountKind;
+  x: number;
+  z: number;
+  facing: number;
+  riderId: number | null;
+  bobPhase: number;
+}
+
 export interface BossEntity {
   id: number;
-  kind: 'golem' | 'ufo';
+  kind: SummonKind;
   team: Team;
   x: number;
   y: number;
@@ -380,7 +394,9 @@ export interface MatchState {
     | 'cyber' | 'mars';
   powerUps: PowerUp[];
   bosses: BossEntity[];
+  mounts: MountEntity[];
   powerUpTimer: number;
+  mapScale: number;
   speechBubbles: Array<{
     id: number;
     unitId: number;

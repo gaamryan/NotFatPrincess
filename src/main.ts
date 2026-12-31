@@ -5,6 +5,8 @@ import { AudioEngine } from './engine/audio';
 import { EMOTION_EMOJI, FaceEmotion, getFaceTexture } from './engine/faces';
 import { GamepadManager } from './engine/gamepad';
 import { exportObjectToGLB } from './engine/gltfModels';
+import { createUniqueBossMesh } from './engine/bossMeshes';
+import { createMountMesh } from './engine/mounts';
 import { MAP_THEMES, MapId } from './maps';
 import { LocalPlayerConfig, PLAYER_SLOT_COLORS, createInitialLocalPlayers, cycleClass } from './game/multiplayer';
 import { SettingsState, loadSettings, saveSettings } from './game/settings';
@@ -110,6 +112,7 @@ const ringMeshes = new Map<number, THREE.Mesh>();
 const beamMeshes = new Map<number, THREE.Line>();
 const powerUpMeshes = new Map<number, THREE.Group>();
 const bossMeshes = new Map<number, THREE.Group>();
+const mountMeshes = new Map<number, THREE.Group>();
 
 function createPowerUpMesh(kind: string): THREE.Group {
   const g = new THREE.Group();
@@ -317,10 +320,17 @@ function resetMatch(startImmediately: boolean): void {
   powerUpMeshes.clear();
   for (const [, m] of bossMeshes) entitiesGroup.remove(m);
   bossMeshes.clear();
+  for (const [, m] of mountMeshes) entitiesGroup.remove(m);
+  mountMeshes.clear();
   scene.remove(world.group);
 
   state = createInitialMatchState();
   state.mapId = selectedMapId;
+  // Classic Meadow River = 1x compact; all other 14 maps = expansive 2x+ multi-zone arenas (4x+ area!)
+  state.mapScale = selectedMapId === 'meadow' ? 1.0 : 2.0;
+  if (selectedMapId === 'cyber' || selectedMapId === 'mars') {
+    state.mounts.forEach((m) => (m.kind = 'hoverbike'));
+  }
   applyMapLighting(selectedMapId);
   world = buildWorld(
     scene,
@@ -670,9 +680,10 @@ function syncVisuals(dt: number): void {
     const moving = realSpeed > 0.55;
     const runFactor = Math.min(1.25, realSpeed / 8.0);
 
-    // Expressive bouncy Fat Princess scamper hop + side-to-side waddle + forward run lean!
-    const hopY = moving && u.y <= 0.05 ? Math.abs(Math.sin(u.walkPhase)) * 0.24 * runFactor : 0;
-    rig.root.position.set(u.x, u.y + hopY, u.z);
+    // Expressive bouncy Fat Princess scamper hop + mounted saddle elevation!
+    const mounted = !!u.mountId;
+    const hopY = moving && u.y <= 0.05 && !mounted ? Math.abs(Math.sin(u.walkPhase)) * 0.24 * runFactor : 0;
+    rig.root.position.set(u.x, u.y + hopY + (mounted ? 1.15 : 0), u.z);
 
     // Exaggerated slapstick airborne tumble when launched upward!
     if (u.y > 0.35 && u.dodgeTimer <= 0) {
@@ -961,18 +972,39 @@ function syncVisuals(dt: number): void {
     }
   }
 
-  // Sync Summoned Bosses (Cake Golem / UFO!)
+  // Sync Rideable Mounts
+  const liveMountIds = new Set<number>();
+  for (const m of state.mounts) {
+    liveMountIds.add(m.id);
+    let mesh = mountMeshes.get(m.id);
+    if (!mesh) {
+      mesh = createMountMesh(m.kind);
+      mountMeshes.set(m.id, mesh);
+      entitiesGroup.add(mesh);
+    }
+    const bob = m.riderId !== null ? Math.abs(Math.sin(m.bobPhase)) * 0.2 : Math.sin(t * 2.5 + m.id) * 0.05;
+    mesh.position.set(m.x, bob, m.z);
+    mesh.rotation.y = m.facing;
+  }
+  for (const [id, mesh] of mountMeshes) {
+    if (!liveMountIds.has(id)) {
+      entitiesGroup.remove(mesh);
+      mountMeshes.delete(id);
+    }
+  }
+
+  // Sync Summoned Bosses (ALL 12 Unique 3D Cel-Shaded Rigs!)
   const liveBossIds = new Set<number>();
   for (const b of state.bosses) {
     liveBossIds.add(b.id);
     let mesh = bossMeshes.get(b.id);
     if (!mesh) {
-      mesh = createBossMesh(b.kind, b.team);
+      mesh = createUniqueBossMesh(b.kind, b.team);
       bossMeshes.set(b.id, mesh);
       entitiesGroup.add(mesh);
     }
-    mesh.position.set(b.x, b.y + (b.kind === 'ufo' ? Math.sin(t * 3) * 0.4 : Math.abs(Math.sin(t * 5)) * 0.25), b.z);
-    mesh.rotation.y = b.kind === 'ufo' ? t * 2.2 : b.facing;
+    mesh.position.set(b.x, b.y + (b.kind === 'ufo' || b.kind === 'dragon' || b.kind === 'cloud' || b.kind === 'airship' ? Math.sin(t * 3) * 0.45 : Math.abs(Math.sin(t * 5)) * 0.28), b.z);
+    mesh.rotation.y = b.kind === 'ufo' || b.kind === 'disco' ? t * 2.2 : b.facing;
   }
   for (const [id, mesh] of bossMeshes) {
     if (!liveBossIds.has(id)) {
