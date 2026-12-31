@@ -185,7 +185,7 @@ export class OverheadUI {
             if (!pt) continue;
             fragments.push(
               `<div class="ov-tag" style="left:${pt.sx.toFixed(0)}px;top:${pt.sy.toFixed(0)}px">
-                <div class="ov-prompt">${btnLabel} Fire Catapult!</div>
+                <div class="ov-prompt">${btnLabel} Boulder • [G] Launch ME!</div>
               </div>`
             );
           }

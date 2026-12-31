@@ -369,6 +369,10 @@ const hud = new HudUI(hudEl, {
   onTogglePause: () => {
     state.paused = !state.paused;
   },
+  onQuitToTitle: () => {
+    state.paused = false;
+    resetMatch(false);
+  },
   onSelectMap: (mapId: MapId) => {
     selectedMapId = mapId;
     hud.setActiveMap(mapId);
@@ -452,6 +456,31 @@ window.addEventListener('keydown', (e) => {
   if (state.phase === 'playing') {
     if (code === 'KeyE') interactJustPressed = true;
     if (code === 'KeyF') abilityJustPressed = true;
+    // Human Catapult Launch! Press G near any built friendly catapult to FLING YOURSELF across the map!
+    if (code === 'KeyG') {
+      const p1 = state.units.find((u) => u.id === state.playerId && u.alive);
+      if (p1) {
+        const cat = state.structures.find((s) => s.kind === 'catapult' && s.team === p1.team && s.built && Math.hypot(s.x - p1.x, s.z - p1.z) < 4.5);
+        if (cat) {
+          const dir = p1.team === 'blue' ? 1 : -1;
+          p1.vx = dir * 32;
+          p1.vy = 16.5;
+          p1.vz = (Math.random() - 0.5) * 8;
+          p1.dodgeTimer = 1.25;
+          cat.shakeTimer = 0.4;
+          audio.catapultFire();
+          particles.smokePuff(cat.x, 1.8, cat.z, 0xffffff, 8, 1.8);
+          state.speechBubbles.push({
+            id: state.nextId++,
+            unitId: p1.id,
+            text: 'WOOOOOAHH! HUMAN CANNONBALL! 🚀',
+            timer: 2.2,
+            maxTimer: 2.2,
+            color: '#ffd166',
+          });
+        }
+      }
+    }
     // Quick-swap class on death with 1–5 keys!
     if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code)) {
       const idx = Number(code.replace('Digit', '')) - 1;

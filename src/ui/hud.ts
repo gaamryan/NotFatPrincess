@@ -20,6 +20,7 @@ export interface HudCallbacks {
   onToggleMute: () => void;
   onToggleHelp: () => void;
   onTogglePause: () => void;
+  onQuitToTitle: () => void;
   onSelectMap: (mapId: MapId) => void;
   onExportCakeGLB: () => void;
   onToggleSlot: (slot: 1 | 2 | 3 | 4) => void;
@@ -42,6 +43,8 @@ export class HudUI {
   private lastOpDotsHtml = '';
   private lastRespawnHtml = '';
   private lastLowHp = false;
+  private lastPaused = false;
+  private lastSpeedLines = false;
   private activeMap: MapId = 'meadow';
   private localPlayers: LocalPlayerConfig[] = [];
   private lastPartyHtml = '';
@@ -380,7 +383,9 @@ export class HudUI {
       </div>
 
       <div id="event-banner-slot"></div>
+      <div id="speed-lines-slot"></div>
       <div id="low-hp-slot"></div>
+      <div id="pause-slot"></div>
       <div class="kill-feed" id="kill-feed"></div>
       <div id="respawn-slot"></div>
       <div class="ingame-party" id="ingame-party"></div>
@@ -569,6 +574,11 @@ export class HudUI {
       if (hpText) hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
 
       const chips: string[] = [];
+      if (player.dodgeCooldown > 0.05) {
+        chips.push(`<span class="mini-pill">[Space] 💨 ${player.dodgeCooldown.toFixed(1)}s</span>`);
+      } else {
+        chips.push(`<span class="mini-pill active">[Space] 💨 Dash</span>`);
+      }
       const ab = CLASS_ABILITY_INFO[player.unitClass];
       if (player.abilityCooldown > 0.05) {
         chips.push(`<span class="mini-pill">[F] ${ab.icon} ${player.abilityCooldown.toFixed(1)}s</span>`);
@@ -646,6 +656,45 @@ export class HudUI {
         if (low !== this.lastLowHp) {
           this.lastLowHp = low;
           lowHpSlot.innerHTML = low ? `<div class="low-hp-vignette"></div>` : '';
+        }
+      }
+
+      const speedSlot = this.root.querySelector('#speed-lines-slot');
+      if (speedSlot) {
+        const fast = player.alive && (player.dodgeTimer > 0 || (player.speedBuffTimer ?? 0) > 0 || player.y > 4.5);
+        if (fast !== this.lastSpeedLines) {
+          this.lastSpeedLines = fast;
+          speedSlot.innerHTML = fast ? `<div class="speed-lines"></div>` : '';
+        }
+      }
+
+      const pauseSlot = this.root.querySelector('#pause-slot');
+      if (pauseSlot && state.paused !== this.lastPaused) {
+        this.lastPaused = state.paused;
+        if (state.paused) {
+          pauseSlot.innerHTML = `
+            <div class="pause-overlay">
+              <div class="toon-card pause-card">
+                <h2 style="font-family:'Fredoka',sans-serif;font-size:28px">PAUSED • ${MAP_THEMES[state.mapId].emoji} ${MAP_THEMES[state.mapId].name}</h2>
+                <canvas id="full-map-canvas" width="500" height="240"></canvas>
+                <div class="pause-actions">
+                  <button id="pm-resume" class="toon-btn play-btn" style="font-size:18px;padding:8px 26px">▶ Resume</button>
+                  <button id="pm-restart" class="toon-btn" style="font-size:16px;padding:8px 20px;background:#72efdd">🔄 Restart</button>
+                  <button id="pm-quit" class="toon-btn" style="font-size:16px;padding:8px 20px;background:#ff8fab">🏠 Quit to Title</button>
+                </div>
+              </div>
+            </div>
+          `;
+          pauseSlot.querySelector('#pm-resume')?.addEventListener('click', () => this.cb.onTogglePause());
+          pauseSlot.querySelector('#pm-restart')?.addEventListener('click', () => this.cb.onRestart());
+          pauseSlot.querySelector('#pm-quit')?.addEventListener('click', () => this.cb.onQuitToTitle());
+          const fm = pauseSlot.querySelector('#full-map-canvas') as HTMLCanvasElement | null;
+          if (fm) {
+            const fctx = fm.getContext('2d');
+            if (fctx) this.drawFullMap(state, fctx, 500, 240);
+          }
+        } else {
+          pauseSlot.innerHTML = '';
         }
       }
     }
@@ -751,6 +800,44 @@ export class HudUI {
       ctx.fill();
       ctx.strokeStyle = '#261a1e';
       ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+  }
+
+  private drawFullMap(state: MatchState, ctx: CanvasRenderingContext2D, W: number, H: number): void {
+    const theme = MAP_THEMES[state.mapId] ?? MAP_THEMES.meadow;
+    const ms = state.mapScale || 1;
+    const tx = (x: number) => ((x + WORLD_HALF_W * ms) / (WORLD_HALF_W * 2 * ms)) * W;
+    const tz = (z: number) => ((z + WORLD_HALF_D * ms) / (WORLD_HALF_D * 2 * ms)) * H;
+
+    ctx.fillStyle = theme.groundBase;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = theme.waterBase;
+    ctx.fillRect(tx(-5.4), 0, tx(5.4) - tx(-5.4), H);
+    for (const o of state.outposts) {
+      ctx.beginPath();
+      ctx.arc(tx(o.x), tz(o.z), 9, 0, Math.PI * 2);
+      ctx.fillStyle = o.owner === 'blue' ? '#2f88ff' : o.owner === 'red' ? '#ef3e4a' : '#fff';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    for (const u of state.units) {
+      if (!u.alive) continue;
+      ctx.beginPath();
+      ctx.arc(tx(u.x), tz(u.z), u.localPlayerSlot ? 6.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = u.localPlayerSlot ? '#ffe066' : u.team === 'blue' ? '#1e6df0' : '#d62839';
+      ctx.fill();
+    }
+    for (const team of ['blue', 'red'] as Team[]) {
+      const p = state.princesses[team];
+      ctx.beginPath();
+      ctx.arc(tx(p.x), tz(p.z), 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = team === 'blue' ? '#80d8ff' : '#ff8fab';
+      ctx.fill();
+      ctx.strokeStyle = '#261a1e';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
   }

@@ -30,16 +30,21 @@ export function createGrassTexture(theme?: MapTheme): THREE.CanvasTexture {
   ctx.fillStyle = theme?.groundBase ?? '#6ec94b';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Soft painterly patches
+  // Seamless wrapped painterly patches (zero tile seams on huge maps!)
   const patches = theme?.groundPatches ?? ['#7bd455', '#5db83f', '#66c246', '#85dc5c'];
   for (let i = 0; i < 160; i++) {
     ctx.fillStyle = patches[i % patches.length];
     const x = (i * 97) % 512;
     const y = (i * 151) % 512;
     const r = 18 + (i % 5) * 10;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.72, (i % 6) * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    for (const ox of [-512, 0, 512]) {
+      for (const oy of [-512, 0, 512]) {
+        if (x + ox + r < 0 || x + ox - r > 512 || y + oy + r < 0 || y + oy - r > 512) continue;
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y + oy, r, r * 0.72, (i % 6) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   // Stylized grass / sand / snow tufts
@@ -177,14 +182,18 @@ export function createWaterTexture(theme?: MapTheme): THREE.CanvasTexture {
   ctx.fillStyle = theme?.waterBase ?? '#29b6f6';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Ripples
+  // Seamless wrapped ripples
   ctx.fillStyle = theme?.waterRipple ?? '#4fc3f7';
   for (let i = 0; i < 24; i++) {
     const x = (i * 53) % 256;
     const y = (i * 89) % 256;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 24, 9, 0.2, 0, Math.PI * 2);
-    ctx.fill();
+    for (const ox of [-256, 0, 256]) {
+      for (const oy of [-256, 0, 256]) {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y + oy, 24, 9, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   // Crisp cartoon white sparkles / wave crests

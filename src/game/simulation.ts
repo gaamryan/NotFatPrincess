@@ -443,7 +443,7 @@ export function stepSimulation(
         u.dodgeCooldown = 1.05;
         u.squash = 1.3;
         particles.dustPuff(u.x, u.z, 5, 1.0);
-        audio.hop();
+        audio.dashWhoosh();
       }
 
       // Shield block / secondary attack
@@ -495,8 +495,10 @@ export function stepSimulation(
     if (u.carryingPrincessTeam) {
       const p = state.princesses[u.carryingPrincessTeam];
       const tierInfo = WEIGHT_TIERS[p.weightTier];
-      const ratio = Math.min(1.2, p.carrierIds.length / tierInfo.requiredCarriers);
-      speed *= tierInfo.speedMult * Math.max(0.45, ratio);
+      // Multiple carriers work together — hitting required carriers unlocks a brisk escape boost!
+      const ratio = p.carrierIds.length / tierInfo.requiredCarriers;
+      const teamBonus = p.carrierIds.length >= 4 ? 1.38 : ratio >= 1 ? 1.15 : Math.max(0.45, ratio);
+      speed *= tierInfo.speedMult * teamBonus;
     }
 
     const mLen = Math.hypot(moveX, moveZ);

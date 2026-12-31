@@ -857,6 +857,61 @@ body,
 }
 
 /* Pulsing low-HP edge vignette */
+/* Comic speed-lines overlay when dashing or launched! */
+.speed-lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.24) 0deg 2deg,
+    transparent 2deg 14deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 46%, #000 84%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 46%, #000 84%);
+  animation: speedPulse 0.22s linear infinite alternate;
+}
+
+@keyframes speedPulse {
+  from { opacity: 0.45; transform: scale(1); }
+  to { opacity: 0.9; transform: scale(1.04); }
+}
+
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 14, 18, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  pointer-events: auto;
+}
+
+.pause-card {
+  width: min(92vw, 560px);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+#full-map-canvas {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+}
+
+.pause-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .low-hp-vignette {
   position: fixed;
   inset: 0;

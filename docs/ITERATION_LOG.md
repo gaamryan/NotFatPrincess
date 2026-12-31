@@ -208,3 +208,10 @@ Screenshot inspection surfaced 7 high-value polish opportunities, all fixed in t
   - *Sunset Canyon (Twin-Mesa Rift)*: **`2.6×` linear → `6.8×` playable area!** (`250 × 166`)
   - *Obsidian Caldera (Caldera Crucible)*: **`3.1×` linear → `9.6×` playable area!** (`298 × 198`)
 - **Minimap Projection Scaled (`src/ui/hud.ts`)**: In-game minimap now scales cleanly to match each level's true `mapScale`!
+
+## Iteration 23 — Human Catapult, Pause Menu + Full Tactical Map, Dash Speed Lines & Seamless Textures
+- **Human Catapult (`[G]`) (`src/main.ts`, `src/ui/overhead.ts`)**: Walk near any built friendly catapult and press **`G`** to fling your own character sky-high across the map with smoke puffs, catapult launch SFX, comic speed lines, and `"WOOOOOAHH! HUMAN CANNONBALL! 🚀"`!
+- **Pause Menu & Full Tactical Map (`src/ui/hud.ts`, `src/ui/styles.css`)**: Pressing `P` / `Esc` / `⏸` opens a full storybook pause screen with a live **full-size tactical canvas map**, **▶ Resume**, **🔄 Restart**, and **🏠 Quit to Title**.
+- **Dash Cooldown Pill, Comic Speed Lines & Whoosh SFX (`src/ui/hud.ts`, `src/game/simulation.ts`, `src/ui/styles.css`)**: Live `[Space] 💨 Dash` cooldown readout, radial comic speed-lines overlay when dashing/speed-boosted/airborne, and crisp dash whoosh audio!
+- **Team-Carry Speed Boost (`src/game/simulation.ts`)**: Having the required carriers boosts carry speed (`1.15×`), and a full 4-player carry hits a **`1.38×` turbo escape boost**!
+- **Seamless Repeating Textures (`src/engine/textures.ts`)**: Wrapped grass patches and water ripples cleanly across all canvas edges to eliminate visible tiling seams on massive `4×`–`9.6×` maps.
