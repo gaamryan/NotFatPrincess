@@ -122,7 +122,7 @@ export function applyDamage(
     kx *= 0.35;
     kz *= 0.35;
     ctx.particles.burst(target.x, 1.2, target.z, 0xffe066, 6, { speed: 5, up: 5 });
-    if (target.isPlayer || attacker?.isPlayer) ctx.audio.shieldBlock();
+    if (target.isPlayer || attacker?.isPlayer || isNearPlayer(ctx, target.x, target.z, 20)) ctx.audio.shieldBlock();
     spawnFloatingText(ctx.state, 'BLOCK!', target.x, 2.5, target.z, '#ffe066', 0.9);
   }
 
@@ -231,16 +231,18 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
     });
   }
 
-  // Big slapstick KO burst!
-  ctx.particles.burst(target.x, 1.0, target.z, 0xc9182b, 18, { speed: 9, up: 8.5, scale: 1.25 });
-  ctx.particles.burst(target.x, 1.0, target.z, TEAM_COLORS[target.team].primary, 8, {
-    speed: 7,
-    up: 7,
+  // Big slapstick KO burst + shockwave ring + flying comic confetti!
+  ctx.particles.burst(target.x, 1.0, target.z, 0xc9182b, 20, { speed: 9.5, up: 9, scale: 1.3 });
+  ctx.particles.burst(target.x, 1.0, target.z, TEAM_COLORS[target.team].primary, 10, {
+    speed: 8,
+    up: 8,
     box: true,
   });
-  ctx.particles.smokePuff(target.x, 0.85, target.z, 0xfff8e7, 5, 1.5);
-  ctx.particles.starburst(target.x, 1.7, target.z, 0xffd166, 1.65);
-  ctx.particles.splatterDecal(target.x, target.z, 0xba1222, 1.5);
+  ctx.particles.burst(target.x, 1.2, target.z, 0xffe066, 6, { speed: 7, up: 10, scale: 0.9, box: true });
+  ctx.particles.smokePuff(target.x, 0.85, target.z, 0xfff8e7, 6, 1.65);
+  ctx.particles.starburst(target.x, 1.8, target.z, 0xffd166, 1.9);
+  ctx.particles.splatterDecal(target.x, target.z, 0xba1222, 1.65);
+  spawnAoeRing(ctx.state, 'dust', target.x, target.z, 2.8, 0xffe066, 0.38);
 
   if (target.isPlayer || attacker?.isPlayer) {
     ctx.onRumble?.(0.85, 220);
@@ -506,7 +508,7 @@ export function performAttack(
   if (u.unitClass === 'villager') {
     u.attackType = isCharged ? 'charge' : 'primary';
     meleeConeHit(ctx, u, spec.range + 0.3, spec.damage * (isCharged ? 1.65 : 1), spec.knockback * (isCharged ? 1.4 : 1), 1.4, isCharged);
-    if (u.isPlayer) ctx.audio.swordSwing(isCharged);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 18)) ctx.audio.swordSwing(isCharged);
     return;
   }
 
@@ -573,7 +575,7 @@ export function performAttack(
         }
       }
       damageNearbyEnemyStructures(ctx, u, 3.8, 36);
-      if (u.isPlayer) ctx.audio.swordSwing(true);
+      if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 18)) ctx.audio.swordSwing(true);
       return;
     }
 
@@ -593,7 +595,7 @@ export function performAttack(
       isCharged ? 1.45 : 1.05
     );
     meleeConeHit(ctx, u, spec.range + (isCharged ? 0.9 : 0), spec.damage * (isCharged ? 1.85 : 1), spec.knockback * (isCharged ? 1.6 : 1), isCharged ? 2.2 : 1.55, isCharged);
-    if (u.isPlayer) ctx.audio.swordSwing(isCharged);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 18)) ctx.audio.swordSwing(isCharged);
     return;
   }
 
@@ -867,7 +869,7 @@ export function workerInteractHit(ctx: CombatContext, u: Unit): boolean {
       node.shakeTimer = 0.22;
       const col = node.kind === 'wood' ? 0x9c6644 : 0x64dfdf;
       particles.burst(node.x, 1.4, node.z, col, 6, { speed: 5, up: 5, box: true });
-      if (u.isPlayer) {
+      if (u.isPlayer || isNearPlayer(ctx, node.x, node.z, 20)) {
         node.kind === 'wood' ? audio.chopWood() : audio.mineOre();
       }
       if (u.localPlayerSlot !== null && (u.shoutCooldown ?? 0) <= 0) {

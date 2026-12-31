@@ -814,6 +814,12 @@ function syncVisuals(dt: number): void {
         rig.rightArm.rotation.x = armX;
         rig.rightArm.rotation.z = u.unitClass === 'warrior' ? Math.sin(p * Math.PI) * 0.48 : 0;
       }
+    } else if (u.unitClass === 'priest' && u.beamTimer > 0) {
+      // Hold staff proudly raised forward while channeling glowing heal/drain beam!
+      rig.rightArm.rotation.x = 1.48 + Math.sin(t * 28 + u.id) * 0.1;
+      rig.rightArm.rotation.z = 0.08;
+      rig.leftArm.rotation.x = 0.65;
+      rig.bodyPivot.rotation.x = 0.1;
     } else if (u.blocking) {
       rig.leftArm.rotation.x = 1.25;
       rig.rightArm.rotation.x = 0.45;
@@ -827,6 +833,15 @@ function syncVisuals(dt: number): void {
       rig.leftArm.rotation.x = -swing * 0.88;
       rig.rightArm.rotation.x = swing * 0.88 - (u.charging ? 1.55 + Math.sin(t * 28) * 0.1 : 0);
       rig.rightArm.rotation.z = moving ? -0.18 : 0;
+    }
+
+    // Juicy cartoon squash-and-stretch on hits & snappy attack bursts!
+    if (u.hitFlash > 0) {
+      rig.bodyPivot.scale.set(1.26, 0.78, 1.26);
+    } else if (u.attackAnim > 0.14) {
+      rig.bodyPivot.scale.set(0.92, 1.12, 1.08);
+    } else {
+      rig.bodyPivot.scale.set(1, 1, 1);
     }
 
     // Charge ring glow

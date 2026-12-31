@@ -1364,11 +1364,13 @@ export function buildWorld(
     lilyPads.push({ mesh: pad, phase: i * 1.1, baseY: theme.id === 'canyon' ? 0.02 : 0.12 });
   });
 
-  // Drifting fluffy cel-shaded storybook clouds framing the horizon
+  // Drifting fluffy cel-shaded storybook clouds framing the horizon (expanded for huge Graybox maps!)
   const cloudMat = toonMat(0xffffff, { bands: 3 });
   const cloudCoords = [
     [-38, 22, -46], [-12, 26, -50], [22, 24, -48], [46, 21, -44],
     [-56, 23, -12], [58, 25, -8],
+    [-82, 28, -58], [0, 30, -72], [82, 27, -56], [-94, 24, 22], [94, 26, 18],
+    [-42, 29, 64], [40, 27, 62],
   ];
   cloudCoords.forEach(([cx, cy, cz], i) => {
     const cg = new THREE.Group();
