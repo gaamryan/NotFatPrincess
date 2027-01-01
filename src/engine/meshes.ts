@@ -198,6 +198,56 @@ export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): 
     halo.rotation.x = Math.PI / 2;
     halo.position.y = 0.82;
     g.add(halo);
+  } else if (hatClass === 'ninja') {
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.62, 0.24, 12),
+      toonMat(0x22223b)
+    );
+    band.position.y = 0.14;
+    addOutline(band, 1.08);
+    g.add(band);
+    const knot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.14, 0.42),
+      toonMat(upgraded ? 0xffd166 : 0xef233c)
+    );
+    knot.position.set(0, 0.14, -0.66);
+    g.add(knot);
+  } else if (hatClass === 'pirate') {
+    const tricorn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.78, 0.48, 3),
+      toonMat(0x2b1d1d)
+    );
+    tricorn.position.y = 0.26;
+    tricorn.rotation.y = Math.PI / 6;
+    addOutline(tricorn, 1.08);
+    g.add(tricorn);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), toonMat(0xffffff));
+    skull.position.set(0, 0.26, 0.56);
+    g.add(skull);
+  } else if (hatClass === 'barbarian') {
+    const helm = new THREE.Mesh(
+      new THREE.SphereGeometry(0.58, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      toonMat(0x7f4f24)
+    );
+    helm.position.y = 0.08;
+    addOutline(helm, 1.08);
+    g.add(helm);
+    for (const s of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.65, 6), toonMat(0xf4e4c1));
+      horn.position.set(s * 0.56, 0.46, 0);
+      horn.rotation.z = -s * 0.75;
+      addOutline(horn, 1.1);
+      g.add(horn);
+    }
+  } else if (hatClass === 'thief') {
+    const hood = new THREE.Mesh(
+      new THREE.ConeGeometry(0.68, 0.85, 8),
+      toonMat(0x5e548e)
+    );
+    hood.position.set(0, 0.34, -0.06);
+    hood.rotation.x = -0.22;
+    addOutline(hood, 1.08);
+    g.add(hood);
   }
 
   return g;
@@ -342,6 +392,52 @@ function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
     crossBar.position.y = 1.62;
     addOutline(crossBar, 1.1);
     g.add(crossBar);
+  } else if (unitClass === 'ninja') {
+    // Sleek oversized curved katana!
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 2.35, 0.26),
+      toonMat(upgraded ? 0xef233c : 0xe2e8f0)
+    );
+    blade.position.y = 1.25;
+    addOutline(blade, 1.12);
+    g.add(blade);
+    const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.28), toonMat(0xffd166));
+    hilt.position.y = 0.18;
+    g.add(hilt);
+  } else if (unitClass === 'pirate') {
+    // Giant chunky cutlass blade!
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 2.15, 0.44),
+      toonMat(upgraded ? 0xffd166 : 0xcbd5e1)
+    );
+    blade.position.y = 1.18;
+    addOutline(blade, 1.12);
+    g.add(blade);
+    const guard = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), toonMat(0xffb703));
+    guard.position.y = 0.22;
+    g.add(guard);
+  } else if (unitClass === 'barbarian') {
+    // Colossal double-sided greataxe!
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.35, 7), toonMat(0x6f4518));
+    shaft.position.y = 1.05;
+    addOutline(shaft, 1.12);
+    g.add(shaft);
+    const axeHead = new THREE.Mesh(
+      new THREE.BoxGeometry(1.45, 0.85, 0.18),
+      toonMat(upgraded ? 0xff595e : 0xadb5bd)
+    );
+    axeHead.position.y = 1.98;
+    addOutline(axeHead, 1.1);
+    g.add(axeHead);
+  } else if (unitClass === 'thief') {
+    // Oversized gleaming rogue dagger!
+    const blade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 1.55, 4),
+      toonMat(upgraded ? 0x80ffdb : 0xe9ecef)
+    );
+    blade.position.y = 0.92;
+    addOutline(blade, 1.12);
+    g.add(blade);
   }
 
   return g;
@@ -483,15 +579,16 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
     head.add(ear);
   }
 
-  // Oversized expressive cartoon face disc tilted slightly upward for top-down clarity!
+  // Oversized expressive cartoon face disc pushed CLEARLY OUTSIDE the sphere head (r=0.68 -> z=0.71)!
   const faceMat = new THREE.MeshBasicMaterial({
     map: getFaceTexture('neutral', false),
     transparent: false,
+    depthTest: true,
   });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.56, 22), faceMat);
-  facePlane.position.set(0, 0.04, 0.56);
-  facePlane.rotation.x = -0.18;
-  facePlane.scale.set(1.06, 0.96, 1);
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), faceMat);
+  facePlane.position.set(0, 0.06, 0.71);
+  facePlane.rotation.x = -0.26;
+  facePlane.scale.set(1.08, 0.98, 1);
   head.add(facePlane);
 
   const hatAnchor = new THREE.Group();
@@ -722,12 +819,12 @@ export function createPrincessRig(team: Team): PrincessRig {
     head.add(curl);
   }
 
-  // Expressive Princess Face Patch tilted slightly upward so it pops from overhead!
+  // Expressive Princess Face Patch pushed CLEARLY OUTSIDE her sphere head (r=0.72 -> z=0.76)!
   const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture('neutral', true) });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.58, 22), faceMat);
-  facePlane.position.set(0, 0.04, 0.6);
-  facePlane.rotation.x = -0.18;
-  facePlane.scale.set(1.06, 0.96, 1);
+  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.64, 24), faceMat);
+  facePlane.position.set(0, 0.06, 0.76);
+  facePlane.rotation.x = -0.26;
+  facePlane.scale.set(1.08, 0.98, 1);
   head.add(facePlane);
 
   const cheeks: THREE.Mesh[] = [];

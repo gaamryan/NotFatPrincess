@@ -617,6 +617,13 @@ export class AudioEngine {
     setTimeout(() => this.playTone(1320, 1760, 0.18, 'sine', 0.2), 60);
   }
 
+  public chargedRelease(): void {
+    if (!this.canPlay('charge_rel', 160)) return;
+    this.playTone(220, 65, 0.28, 'sawtooth', 0.3);
+    this.playTone(640, 140, 0.22, 'triangle', 0.24);
+    setTimeout(() => this.playTone(140, 48, 0.2, 'square', 0.22), 55);
+  }
+
   public sanctuaryChime(): void {
     [523.3, 659.3, 784.0, 987.8, 1046.5].forEach((f, i) => {
       setTimeout(() => this.playTone(f, f * 1.02, 0.26, 'sine', 0.14), i * 55);

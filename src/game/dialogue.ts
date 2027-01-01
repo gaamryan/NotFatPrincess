@@ -196,10 +196,14 @@ export const CLASS_ABILITY_INFO: Record<
   UnitClass,
   { name: string; cooldown: number; icon: string; desc: string }
 > = {
-  villager: { name: 'Panic Dash', cooldown: 4.5, icon: '💨', desc: 'Burst of speed to grab hats or dodge danger!' },
-  worker: { name: 'Repair Wave', cooldown: 8.0, icon: '🛠️', desc: 'Repairs nearby friendly gates, bridges & catapults!' },
-  warrior: { name: 'Royal Warcry', cooldown: 7.5, icon: '📯', desc: 'Knockback roar shockwave + brief shield burst!' },
-  ranger: { name: 'Arrow Volley', cooldown: 8.5, icon: '🌧️', desc: 'Rains 7 arrows from the sky at your aim point!' },
-  mage: { name: 'Chicken Poof!', cooldown: 10.0, icon: '🐔', desc: 'Polymorphs nearby foes into tiny clucking chickens!' },
-  priest: { name: 'Sanctuary', cooldown: 9.5, icon: '🌟', desc: 'Golden AoE burst that heals every nearby ally!' },
+  villager:  { name: 'Panic Dash', cooldown: 4.5, icon: '💨', desc: 'Burst of speed to grab hats or dodge danger!' },
+  worker:    { name: 'Repair Wave', cooldown: 8.0, icon: '🛠️', desc: 'Repairs nearby friendly gates, bridges & catapults!' },
+  warrior:   { name: 'Royal Warcry', cooldown: 7.5, icon: '📯', desc: 'Knockback roar shockwave + brief shield burst!' },
+  ranger:    { name: 'Arrow Volley', cooldown: 8.5, icon: '🌧️', desc: 'Rains 7 arrows from the sky at your aim point!' },
+  mage:      { name: 'Chicken Poof!', cooldown: 10.0, icon: '🐔', desc: 'Polymorphs nearby foes into tiny clucking chickens!' },
+  priest:    { name: 'Sanctuary', cooldown: 9.5, icon: '🌟', desc: 'Golden AoE burst that heals every nearby ally!' },
+  ninja:     { name: 'Smoke Dash', cooldown: 5.5, icon: '🥷', desc: 'Blazing shadow dash that slices through enemies!' },
+  pirate:    { name: 'Boom Volley', cooldown: 8.0, icon: '💣', desc: 'Blasts nearby foes with explosive cannon fire!' },
+  barbarian: { name: 'Ground Slam', cooldown: 8.5, icon: '🪓', desc: 'Seismic axe slam launching whole squads skyward!' },
+  thief:     { name: 'Loot Sprint', cooldown: 5.0, icon: '🗝️', desc: 'Super-speed getaway burst for princess rescues!' },
 };

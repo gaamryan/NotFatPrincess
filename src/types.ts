@@ -6,7 +6,11 @@ export type UnitClass =
   | 'warrior'
   | 'ranger'
   | 'mage'
-  | 'priest';
+  | 'priest'
+  | 'ninja'
+  | 'pirate'
+  | 'barbarian'
+  | 'thief';
 
 export type HatClass = Exclude<UnitClass, 'villager'>;
 

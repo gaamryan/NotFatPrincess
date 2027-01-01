@@ -64,7 +64,17 @@ export const TEAM_COLORS: Record<
   },
 };
 
-export const HAT_CLASSES: HatClass[] = ['worker', 'warrior', 'ranger', 'mage', 'priest'];
+export const HAT_CLASSES: HatClass[] = [
+  'worker',
+  'warrior',
+  'ranger',
+  'mage',
+  'priest',
+  'ninja',
+  'pirate',
+  'barbarian',
+  'thief',
+];
 
 export const CLASS_SPECS: Record<UnitClass, ClassSpec> = {
   villager: {
@@ -181,6 +191,82 @@ export const CLASS_SPECS: Record<UnitClass, ClassSpec> = {
     description: 'Heals nearby teammates with radiant beams; upgraded drains enemy HP.',
     icon: '✨',
   },
+  ninja: {
+    id: 'ninja',
+    name: 'Ninja',
+    shortName: 'NIN',
+    color: 0x2b2d42,
+    cssColor: '#2b2d42',
+    accentColor: 0xef233c,
+    maxHp: 105,
+    speed: 12.2,
+    attackCooldown: 0.3,
+    chargeTime: 0.48,
+    damage: 27,
+    range: 3.1,
+    knockback: 7.5,
+    upgradeName: 'Shuriken Fan',
+    secondaryName: 'Throw Shurikens',
+    description: 'Blazing-fast shadow assassin! Strikes with a katana & dashes through danger.',
+    icon: '🥷',
+  },
+  pirate: {
+    id: 'pirate',
+    name: 'Pirate',
+    shortName: 'PIR',
+    color: 0x6f1d1b,
+    cssColor: '#6f1d1b',
+    accentColor: 0xffd166,
+    maxHp: 145,
+    speed: 9.3,
+    attackCooldown: 0.48,
+    chargeTime: 0.66,
+    damage: 30,
+    range: 3.2,
+    knockback: 11.5,
+    upgradeName: 'Blunderbuss',
+    secondaryName: 'Cannon Blast',
+    description: 'Rowdy sea-dog with a giant cutlass & explosive knockback cannon volley!',
+    icon: '🏴‍☠️',
+  },
+  barbarian: {
+    id: 'barbarian',
+    name: 'Barbarian',
+    shortName: 'BAR',
+    color: 0xb5651d,
+    cssColor: '#b5651d',
+    accentColor: 0xff9f1c,
+    maxHp: 215,
+    speed: 9.0,
+    attackCooldown: 0.52,
+    chargeTime: 0.72,
+    damage: 36,
+    range: 3.4,
+    knockback: 14.0,
+    upgradeName: 'Whirlwind Axe',
+    secondaryName: 'Spin Cleave',
+    description: 'Colossal HP & massive greataxe! Sends whole squads flying with raw power.',
+    icon: '🪓',
+  },
+  thief: {
+    id: 'thief',
+    name: 'Thief',
+    shortName: 'THF',
+    color: 0x5e548e,
+    cssColor: '#5e548e',
+    accentColor: 0xffd166,
+    maxHp: 98,
+    speed: 12.6,
+    attackCooldown: 0.28,
+    chargeTime: 0.44,
+    damage: 21,
+    range: 2.5,
+    knockback: 6.0,
+    upgradeName: 'Backstab Crit',
+    secondaryName: 'Quick Daggers',
+    description: 'Fastest class in the realm! Ideal for snatching the princess & raiding cake.',
+    icon: '🗝️',
+  },
 };
 
 export const CASTLE_POSITIONS = {
@@ -212,6 +298,10 @@ export const HAT_MACHINE_OFFSETS: Record<HatClass, { dx: number; dz: number }> =
   ranger: { dx: 1.5, dz: 0.0 },
   mage: { dx: 1.5, dz: 6.0 },
   priest: { dx: 1.5, dz: 12.0 },
+  ninja: { dx: 4.2, dz: -9.0 },
+  pirate: { dx: 4.2, dz: -3.0 },
+  barbarian: { dx: 4.2, dz: 3.0 },
+  thief: { dx: 4.2, dz: 9.0 },
 };
 
 export const BOT_NAMES_BLUE = [
@@ -225,9 +315,11 @@ export const BOT_NAMES_RED = [
 ];
 
 export const AI_ROLE_DISTRIBUTION: HatClass[] = [
-  'worker', 'worker', 'worker',
-  'warrior', 'warrior', 'warrior', 'warrior',
-  'ranger', 'ranger', 'ranger',
-  'mage', 'mage', 'mage',
-  'priest', 'priest', 'priest',
+  'worker', 'worker',
+  'warrior', 'warrior', 'warrior',
+  'ranger', 'ranger',
+  'mage', 'mage',
+  'priest', 'priest',
+  'ninja', 'ninja',
+  'pirate', 'barbarian', 'thief',
 ];

@@ -540,6 +540,69 @@ export function performClassAbility(
     return true;
   }
 
+  if (u.unitClass === 'ninja') {
+    u.vx += fx * 26;
+    u.vz += fz * 26;
+    u.invulnTimer = Math.max(u.invulnTimer, 0.65);
+    particles.smokePuff(u.x, 1.0, u.z, 0x2b2d42, 12, 1.8);
+    spawnAoeRing(state, 'spin', u.x, u.z, 5.2, 0xef233c, 0.45);
+    meleeConeHit(ctx, u, 4.4, 34, 12, 1.2, true);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) audio.dashWhoosh();
+    if (u.isPlayer) state.screenShake = Math.max(state.screenShake, 0.35);
+    return true;
+  }
+
+  if (u.unitClass === 'pirate') {
+    spawnAoeRing(state, 'bomb', u.x, u.z, 6.2, 0xff6b35, 0.6);
+    particles.smokePuff(u.x, 1.1, u.z, 0x4a4e69, 12, 2.0);
+    particles.starburst(u.x, 1.9, u.z, 0xffd166, 2.4);
+    for (const other of state.units) {
+      if (!other.alive || other.team === u.team) continue;
+      const dx = other.x - u.x;
+      const dz = other.z - u.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 6.4) {
+        applyDamage(ctx, other, 32, u, (dx / (d || 1)) * 18, (dz / (d || 1)) * 18, { isHeavy: true });
+      }
+    }
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 28)) audio.boom();
+    if (u.isPlayer) state.screenShake = Math.max(state.screenShake, 0.55);
+    return true;
+  }
+
+  if (u.unitClass === 'barbarian') {
+    spawnAoeRing(state, 'fire', u.x, u.z, 7.2, 0xff9f1c, 0.62);
+    spawnAoeRing(state, 'spin', u.x, u.z, 4.8, 0xffe066, 0.45);
+    particles.burst(u.x, 1.2, u.z, 0xff9f1c, 24, { speed: 11, up: 11, box: true });
+    particles.starburst(u.x, 2.1, u.z, 0xffd166, 2.8);
+    for (const other of state.units) {
+      if (!other.alive || other.team === u.team) continue;
+      const dx = other.x - u.x;
+      const dz = other.z - u.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 7.0) {
+        applyDamage(ctx, other, 42, u, (dx / (d || 1)) * 22, (dz / (d || 1)) * 22, { isHeavy: true });
+        other.vy = 8.5;
+      }
+    }
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 28)) {
+      audio.warcry();
+      audio.boom();
+    }
+    if (u.isPlayer) state.screenShake = Math.max(state.screenShake, 0.68);
+    return true;
+  }
+
+  if (u.unitClass === 'thief') {
+    u.speedBuffTimer = Math.max(u.speedBuffTimer ?? 0, 3.5);
+    u.vx += fx * 22;
+    u.vz += fz * 22;
+    particles.dustPuff(u.x, u.z, 10, 1.4);
+    spawnAoeRing(state, 'heal', u.x, u.z, 4.2, 0xc77dff, 0.42);
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) audio.dashWhoosh();
+    return true;
+  }
+
   return false;
 }
 
@@ -561,6 +624,26 @@ export function performAttack(
   u.attackCooldown = spec.attackCooldown * (isCharged ? 1.18 : 1.0);
   u.attackAnim = 0.26;
   u.squash = 1.24;
+
+  // EVERY charged move gets a dramatic starburst + shockwave ring + charged release SFX!
+  if (isCharged) {
+    spawnAoeRing(ctx.state, 'spin', u.x, u.z, 4.4, 0xffe066, 0.44);
+    ctx.particles.starburst(u.x, 1.85, u.z, 0xffd166, 2.2);
+    ctx.particles.burst(u.x, 1.2, u.z, 0xffb703, 14, { speed: 8.5, up: 8, box: true });
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) ctx.audio.chargedRelease();
+    if (u.isPlayer) ctx.state.screenShake = Math.max(ctx.state.screenShake, 0.36);
+  }
+
+  // Handle new agile/brawler classes (Ninja, Pirate, Barbarian, Thief)!
+  if (u.unitClass === 'ninja' || u.unitClass === 'pirate' || u.unitClass === 'barbarian' || u.unitClass === 'thief') {
+    const dmg = spec.damage * (isCharged ? 1.75 : 1) * (upgraded ? 1.25 : 1);
+    const kb = spec.knockback * (isCharged ? 1.55 : 1);
+    const cone = u.unitClass === 'barbarian' || u.unitClass === 'pirate' ? 1.45 : 1.05;
+    u.attackType = isCharged ? 'charge' : 'primary';
+    meleeConeHit(ctx, u, spec.range + (isCharged ? 1.0 : 0), dmg, kb, cone, isCharged || u.unitClass === 'barbarian');
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 20)) ctx.audio.swordSwing(isCharged || u.unitClass === 'barbarian');
+    return;
+  }
 
   // --- VILLAGER ---
   if (u.unitClass === 'villager') {

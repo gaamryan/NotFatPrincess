@@ -47,11 +47,15 @@ export class HudUI {
   private lastPaused = false;
   private lastSpeedLines = false;
   private static readonly CLASS_STATS: Record<string, { speed: number; strength: number; range: number }> = {
-    worker:  { speed: 78, strength: 58, range: 35 },
-    warrior: { speed: 62, strength: 92, range: 40 },
-    ranger:  { speed: 74, strength: 76, range: 96 },
-    mage:    { speed: 66, strength: 88, range: 86 },
-    priest:  { speed: 72, strength: 64, range: 82 },
+    worker:    { speed: 78, strength: 58, range: 35 },
+    warrior:   { speed: 62, strength: 92, range: 40 },
+    ranger:    { speed: 74, strength: 76, range: 96 },
+    mage:      { speed: 66, strength: 88, range: 86 },
+    priest:    { speed: 72, strength: 64, range: 82 },
+    ninja:     { speed: 94, strength: 84, range: 46 },
+    pirate:    { speed: 68, strength: 89, range: 52 },
+    barbarian: { speed: 64, strength: 99, range: 50 },
+    thief:     { speed: 98, strength: 72, range: 34 },
   };
   private static readonly CLASS_TIPS: Record<string, string[]> = {
     worker: [
@@ -78,6 +82,26 @@ export class HudUI {
       'Hold LMB near injured allies to connect a golden healing beam!',
       'Hold RMB near enemies (even at Lv.1!) to siphon their health with a lightning beam.',
       'Press [F] Sanctuary to drop a giant healing dome that clears freeze & burn.',
+    ],
+    ninja: [
+      'Fast melee bursts + [F] Smoke Dash let you slip right past bridge brawls!',
+      'Hold LMB for a blazing charged katana lunge with huge starburst knockback.',
+      'Sneak behind enemy mages and priests for instant eliminations.',
+    ],
+    pirate: [
+      'Giant cutlass sweeps send clustered bridge defenders flying into the water!',
+      'Press [F] Boom Volley to blast nearby enemies with cannon fire.',
+      'Great brawling durability when contesting outposts & cake spawns.',
+    ],
+    barbarian: [
+      'Highest HP and raw damage in the game — built to smash castle gates!',
+      'Press [F] Ground Slam to launch whole squads skyward in a shockwave.',
+      'Pair with a Priest behind you to become an unstoppable siege juggernaut.',
+    ],
+    thief: [
+      'Fastest movement speed in the game — perfect for princess rescues!',
+      'Press [F] Loot Sprint to escape with the princess or steal cake slices.',
+      'Weave in and out with rapid dagger flurries and dodge hops.',
     ],
   };
   private activeMap: MapId = 'meadow';
@@ -287,7 +311,9 @@ export class HudUI {
             }).join('')}
           </div>
           <div style="display:flex;gap:14px;width:100%;align-items:center;flex-wrap:wrap;justify-content:center">
-            <img src="/art/portrait-${cls}.png" alt="${sp.name}" style="width:112px;height:112px;border-radius:16px;border:3px solid #261a1e;object-fit:cover;box-shadow:0 4px 0 #261a1e;flex-shrink:0" />
+            ${['worker', 'warrior', 'ranger', 'mage', 'priest'].includes(cls)
+              ? `<img src="/art/portrait-${cls}.png" alt="${sp.name}" style="width:112px;height:112px;border-radius:16px;border:3px solid #261a1e;object-fit:cover;box-shadow:0 4px 0 #261a1e;flex-shrink:0" />`
+              : `<div style="width:112px;height:112px;border-radius:16px;border:3px solid #261a1e;background:${sp.cssColor};display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 4px 0 #261a1e;flex-shrink:0">${sp.icon}</div>`}
             <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span style="font-size:20px;font-weight:900">${sp.icon} ${sp.name}</span>
@@ -864,7 +890,7 @@ export class HudUI {
       if (badge) badge.style.background = spec.cssColor;
       const icon = this.root.querySelector('#p-icon');
       if (icon) {
-        if (player.unitClass === 'villager') {
+        if (!['worker', 'warrior', 'ranger', 'mage', 'priest'].includes(player.unitClass)) {
           icon.textContent = spec.icon;
         } else {
           const wantSrc = `/art/portrait-${player.unitClass}.png`;

@@ -44,6 +44,10 @@ export function createInitialMatchState(
     ranger: 1,
     mage: 1,
     priest: 1,
+    ninja: 1,
+    pirate: 1,
+    barbarian: 1,
+    thief: 1,
   });
 
   // Hat Machines inside both castles (uses TRUE custom Graybox coordinates when active!)
