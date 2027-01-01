@@ -62,6 +62,18 @@ export function createGrassTexture(theme?: MapTheme): THREE.CanvasTexture {
     ctx.stroke();
   }
 
+  // Hand-drawn subtle storybook stepping cell outlines (Fat Princess grassy hex-patch vibe!)
+  ctx.strokeStyle = 'rgba(38, 26, 30, 0.10)';
+  ctx.lineWidth = 2.4;
+  for (let gy = 0; gy < 512; gy += 64) {
+    for (let gx = 0; gx < 512; gx += 64) {
+      const off = (gy / 64) % 2 === 0 ? 0 : 32;
+      ctx.beginPath();
+      ctx.roundRect(gx + off + 4, gy + 4, 56, 56, 18);
+      ctx.stroke();
+    }
+  }
+
   // Hand-inked colorful wildflowers (red, blue, yellow, white — Fat Princess style!)
   const flowers =
     theme?.id === 'frost'
