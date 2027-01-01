@@ -243,9 +243,9 @@ export const CLASS_SPECS: Record<UnitClass, ClassSpec> = {
     damage: 36,
     range: 3.4,
     knockback: 14.0,
-    upgradeName: 'Whirlwind Blade',
+    upgradeName: 'Whirlwind Axe',
     secondaryName: 'Spin Cleave',
-    description: 'Colossal HP & massive two-handed longsword! Sends whole squads flying.',
+    description: 'Colossal HP & massive double-sided two-handed battleaxe! Sends whole squads flying.',
     icon: '🪓',
   },
   thief: {

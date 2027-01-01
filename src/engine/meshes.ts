@@ -463,34 +463,49 @@ function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
     guard.position.y = 0.22;
     g.add(guard);
   } else if (unitClass === 'barbarian') {
-    // Colossal TWO-HANDED LONGSWORD (massive forged steel slab, long grip, heavy pommel!)
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.85, 7), toonMat(0x5c3d2e));
-    grip.position.y = 0.25;
-    addOutline(grip, 1.1);
-    g.add(grip);
-    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 8), toonMat(0xffd166));
-    pommel.position.y = -0.16;
+    // Colossal DOUBLE-SIDED TWO-HANDED BATTLEAXE (twin curved crescent blades + top spike!)
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.125, 2.95, 8),
+      toonMat(0x5c3d2e)
+    );
+    shaft.position.y = 1.25;
+    addOutline(shaft, 1.1);
+    g.add(shaft);
+    // Heavy gold pommel & iron collar
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), toonMat(0xffd166));
+    pommel.position.y = -0.22;
     addOutline(pommel, 1.1);
     g.add(pommel);
-    const cross = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.28), toonMat(upgraded ? 0xffd166 : 0x6c757d));
-    cross.position.y = 0.72;
-    addOutline(cross, 1.08);
-    g.add(cross);
-    const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(upgraded ? 0.62 : 0.5, 2.75, 0.15),
-      toonMat(upgraded ? 0xff7b00 : 0xcbd5e1)
-    );
-    blade.position.y = 2.08;
-    addOutline(blade, 1.1);
-    g.add(blade);
-    const tip = new THREE.Mesh(
-      new THREE.ConeGeometry(upgraded ? 0.36 : 0.3, 0.65, 4),
-      toonMat(upgraded ? 0xffd166 : 0xe9ecef)
-    );
-    tip.position.y = 3.68;
-    tip.rotation.y = Math.PI / 4;
-    addOutline(tip, 1.1);
-    g.add(tip);
+    const hub = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 0.34), toonMat(0x495057));
+    hub.position.y = 2.25;
+    addOutline(hub, 1.08);
+    g.add(hub);
+    // Twin curved double-sided axe blades!
+    const bladeColor = upgraded ? 0xff6b35 : 0xdbe2e8;
+    const edgeColor = upgraded ? 0xffd166 : 0xffffff;
+    for (const s of [-1, 1]) {
+      const blade = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 0.72, 0.16, 12, 1, false, 0, Math.PI),
+        toonMat(bladeColor)
+      );
+      blade.rotation.x = Math.PI / 2;
+      blade.rotation.z = s < 0 ? Math.PI : 0;
+      blade.position.set(s * 0.28, 2.25, 0);
+      blade.scale.set(1.18, 1.0, 1.0);
+      addOutline(blade, 1.08);
+      g.add(blade);
+      const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 1.32, 0.1),
+        toonMat(edgeColor)
+      );
+      edge.position.set(s * 1.02, 2.25, 0);
+      g.add(edge);
+    }
+    // Top spear spike!
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.65, 6), toonMat(edgeColor));
+    spike.position.y = 2.86;
+    addOutline(spike, 1.1);
+    g.add(spike);
   } else if (unitClass === 'thief') {
     // Oversized gleaming rogue dagger!
     const blade = new THREE.Mesh(
