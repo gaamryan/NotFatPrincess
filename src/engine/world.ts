@@ -1336,20 +1336,111 @@ export function buildWorld(
     group.add(cg);
   });
 
-  // Decorative perimeter bushes & storybook trees
+  // Multi-lobe tufted hand-drawn cartoon bushes (inspired by Fat Princess reference art!)
   const decoPositions = [
     [-20, -29], [-12, -29], [12, -29], [20, -29],
     [-20, 29], [-12, 29], [12, 29], [20, 29],
     [-16, -9], [16, -9], [-16, 9], [16, 9],
+    [-9.5, -13], [9.5, -13], [-9.5, 13], [9.5, 13],
+    [-22, -5.8], [22, -5.8], [-22, 5.8], [22, 5.8],
   ];
   const bushMat = toonMat(theme.bushColor, { bands: 3 });
   for (const [bx, bz] of decoPositions) {
-    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), bushMat);
-    bush.position.set(bx, 0.65, bz);
-    bush.scale.set(1.25, 0.85, 1.1);
-    bush.castShadow = true;
-    addOutline(bush, 1.07);
-    group.add(bush);
+    const bg = new THREE.Group();
+    bg.position.set(bx, 0, bz);
+    for (const [ox, oy, oz, r] of [
+      [0, 0.72, 0, 0.92],
+      [-0.68, 0.52, 0.25, 0.68],
+      [0.68, 0.54, -0.18, 0.72],
+    ]) {
+      const lobe = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), bushMat);
+      lobe.position.set(ox, oy, oz);
+      lobe.scale.set(1.12, 0.82, 1.05);
+      lobe.castShadow = true;
+      addOutline(lobe, 1.08);
+      bg.add(lobe);
+    }
+    group.add(bg);
+  }
+
+  // Hand-drawn chunky River Boulders jutting out of the water (exact Fat Princess vibe!)
+  const boulderMat = toonMat(theme.id === 'frost' ? 0xc2d8eb : theme.id === 'volcano' ? 0x3b3133 : 0x8b948c, { bands: 3 });
+  const boulderSpots: Array<[number, number, number]> = [
+    [-2.8, -7.2, 1.55], [2.4, -8.8, 1.35],
+    [-2.2, 7.6, 1.45], [2.6, 8.2, 1.65],
+    [-1.4, -15.5, 1.15], [2.1, -21.0, 1.5],
+    [-2.5, 15.2, 1.25], [1.6, 21.8, 1.4],
+  ];
+  for (const [rx, rz, rs] of boulderSpots) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), boulderMat);
+    rock.position.set(rx, rs * 0.35, rz);
+    rock.scale.set(1.25, 0.78, 1.05);
+    rock.rotation.set(0.2, rx * 0.9, 0.15);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    addOutline(rock, 1.07);
+    group.add(rock);
+  }
+
+  // Warm Storybook Irregular Cobblestone Stepping Stones leading from both castles to the bridge!
+  const cobbleMat = toonMat(theme.id === 'cyber' ? 0x4cc9f0 : theme.id === 'frost' ? 0xd0e4f2 : 0xdccaa5, { bands: 3 });
+  for (const side of [-1, 1]) {
+    for (let x = 7; x <= 26; x += 2.6) {
+      const st = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9 + Math.sin(x) * 0.35, 0.12, 1.55 + Math.cos(x * 1.4) * 0.25),
+        cobbleMat
+      );
+      st.position.set(side * x, 0.05, Math.sin(x * 0.65) * 0.85);
+      st.rotation.y = Math.sin(x * 2.1) * 0.2;
+      st.receiveShadow = true;
+      addOutline(st, 1.04);
+      group.add(st);
+    }
+    // Flanking chunky stepped stone stairways along the castle hill terrace!
+    const stairMat = toonMat(theme.id === 'frost' ? 0xb8d4e8 : theme.id === 'volcano' ? 0x524542 : 0xc2b393, { bands: 3 });
+    for (let step = 0; step < 5; step++) {
+      const stair = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28 + step * 0.22, 0.95), stairMat);
+      stair.position.set(side * 24.5, (0.28 + step * 0.22) * 0.5, -13.5 - step * 0.85);
+      stair.castShadow = true;
+      stair.receiveShadow = true;
+      addOutline(stair, 1.04);
+      group.add(stair);
+    }
+  }
+
+  // Lush Clustered Wildflowers (Blue, Red, Yellow, White) dotting the valley floor!
+  const flowerColors = [0x3b82f6, 0xef4444, 0xfacc15, 0xffffff, 0xff8fab];
+  const centerMat = toonMat(0xffd166);
+  for (let i = 0; i < 64; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const fx = side * (7.2 + ((i * 19.7) % 19.5));
+    const fz = ((i * 29.3) % 54) - 27;
+    if (Math.abs(fz) < 3.6) continue; // Keep main road clean
+    const fg = new THREE.Group();
+    fg.position.set(fx, 0.08, fz);
+    const petalCol = flowerColors[i % flowerColors.length];
+    const pMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), toonMat(petalCol));
+    pMesh.scale.set(1.2, 0.55, 1.2);
+    addOutline(pMesh, 1.16);
+    fg.add(pMesh);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 5), centerMat);
+    dot.position.y = 0.14;
+    fg.add(dot);
+    group.add(fg);
+  }
+
+  // Grassy Stepped Cliff Banks lining both river edges!
+  const bankMat = toonMat(theme.id === 'frost' ? 0xe3f2fd : theme.id === 'canyon' ? 0xd99b66 : 0x56ab3e, { bands: 3 });
+  for (const side of [-1, 1]) {
+    for (let z = -28; z <= 28; z += 5.6) {
+      if (Math.abs(z) < 4.4 || Math.abs(Math.abs(z) - 18) < 3.6) continue;
+      const bank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 5.2), bankMat);
+      bank.position.set(side * 5.85, 0.22, z);
+      bank.receiveShadow = true;
+      bank.castShadow = true;
+      addOutline(bank, 1.05);
+      group.add(bank);
+    }
   }
 
   // Biome-specific river props (lily pads / obsidian basalt rocks / icy floes!)
