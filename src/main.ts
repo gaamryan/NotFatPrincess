@@ -670,27 +670,89 @@ function syncVisuals(dt: number): void {
     }
   }
 
-  // Resource nodes
+  // Resource nodes — dramatic timber topple, crumble & bouncy regen pop-in!
   for (const node of state.resourceNodes) {
     const v = world.resourceMeshes.get(node.id);
     if (!v) continue;
-    v.full.visible = !node.depleted;
-    if (node.shakeTimer > 0) {
-      const s = Math.sin(t * 50) * 0.18;
-      v.group.rotation.z = s;
+    if (node.kind === 'wood') {
+      if (node.depleted) {
+        // Tree TIMBER topple sideways (0 → 1.48 rad) & sink gently into stump!
+        v.full.rotation.z += (1.48 - v.full.rotation.z) * Math.min(1, dt * 6.5);
+        v.full.scale.y += (0.01 - v.full.scale.y) * Math.min(1, dt * 2.8);
+        v.full.visible = v.full.scale.y > 0.08;
+      } else {
+        // Bouncy regrowth pop-in + snappy chop wobble!
+        v.full.visible = true;
+        v.full.rotation.z += (0 - v.full.rotation.z) * Math.min(1, dt * 8);
+        v.full.scale.x += (1 - v.full.scale.x) * Math.min(1, dt * 8);
+        v.full.scale.y += (1 - v.full.scale.y) * Math.min(1, dt * 8);
+        v.full.scale.z += (1 - v.full.scale.z) * Math.min(1, dt * 8);
+      }
+      if (node.shakeTimer > 0 && !node.depleted) {
+        v.group.rotation.z = Math.sin(t * 52) * 0.22;
+        v.full.scale.set(1.09, 0.92, 1.09);
+      } else {
+        v.group.rotation.z = 0;
+      }
     } else {
-      v.group.rotation.z = 0;
+      // Ore rock crumble on deplete + bouncy regen + pickaxe jitter!
+      if (node.depleted) {
+        v.full.scale.y += (0.01 - v.full.scale.y) * Math.min(1, dt * 7);
+        v.full.scale.x += (0.2 - v.full.scale.x) * Math.min(1, dt * 7);
+        v.full.scale.z += (0.2 - v.full.scale.z) * Math.min(1, dt * 7);
+        v.full.visible = v.full.scale.y > 0.06;
+      } else {
+        v.full.visible = true;
+        v.full.scale.x += (1 - v.full.scale.x) * Math.min(1, dt * 8);
+        v.full.scale.y += (1 - v.full.scale.y) * Math.min(1, dt * 8);
+        v.full.scale.z += (1 - v.full.scale.z) * Math.min(1, dt * 8);
+      }
+      if (node.shakeTimer > 0 && !node.depleted) {
+        v.group.position.x = node.x + Math.sin(t * 62) * 0.14;
+        v.full.scale.set(1.12, 0.88, 1.12);
+      } else {
+        v.group.position.x = node.x;
+      }
     }
   }
 
-  // Structures
+  // Structures — smooth elastic build, sink/collapse destruction & damage wobble!
   for (const st of state.structures) {
     const v = world.structureMeshes.get(st.id);
     if (!v) continue;
-    v.built.visible = st.built;
-    v.ghost.visible = !st.built;
+    const progress = st.built ? 1 : Math.max(0, st.buildProgress ?? 0);
+    if (st.built) {
+      v.built.visible = true;
+      v.ghost.visible = false;
+      v.built.scale.x += (1 - v.built.scale.x) * Math.min(1, dt * 9);
+      v.built.scale.y += (1 - v.built.scale.y) * Math.min(1, dt * 9);
+      v.built.scale.z += (1 - v.built.scale.z) * Math.min(1, dt * 9);
+      v.built.position.y += (0 - v.built.position.y) * Math.min(1, dt * 9);
+      v.built.rotation.z += (0 - v.built.rotation.z) * Math.min(1, dt * 9);
+      v.built.rotation.x += (0 - v.built.rotation.x) * Math.min(1, dt * 9);
+    } else if (progress > 0.05) {
+      // Rising construction progress animation!
+      v.built.visible = true;
+      v.ghost.visible = true;
+      v.built.scale.set(1, Math.max(0.15, progress), 1);
+      v.built.position.y = (progress - 1) * 1.4;
+      v.built.rotation.z = Math.sin(t * 14) * 0.03 * (1 - progress);
+    } else {
+      // Crumbling / sinking collapse when destroyed!
+      v.ghost.visible = true;
+      if (st.kind === 'bridge') {
+        v.built.position.y += (-1.8 - v.built.position.y) * Math.min(1, dt * 5.5);
+        v.built.rotation.x += (0.38 - v.built.rotation.x) * Math.min(1, dt * 5.5);
+      } else {
+        v.built.scale.y += (0.01 - v.built.scale.y) * Math.min(1, dt * 6.5);
+        v.built.rotation.z += (0.45 - v.built.rotation.z) * Math.min(1, dt * 5.5);
+      }
+      v.built.visible = v.built.scale.y > 0.06 && v.built.position.y > -1.65;
+    }
+
     if (st.shakeTimer > 0) {
-      v.group.position.x = st.x + Math.sin(t * 60) * 0.16;
+      v.group.position.x = st.x + Math.sin(t * 60) * 0.18;
+      if (st.built) v.built.rotation.z = Math.sin(t * 48) * 0.06;
     } else {
       v.group.position.x = st.x;
     }
