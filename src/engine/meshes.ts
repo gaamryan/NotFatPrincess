@@ -199,27 +199,53 @@ export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): 
     halo.position.y = 0.82;
     g.add(halo);
   } else if (hatClass === 'ninja') {
-    const band = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.62, 0.62, 0.24, 12),
-      toonMat(0x22223b)
-    );
-    band.position.y = 0.14;
-    addOutline(band, 1.08);
-    g.add(band);
-    const knot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.14, 0.42),
-      toonMat(upgraded ? 0xffd166 : 0xef233c)
-    );
-    knot.position.set(0, 0.14, -0.66);
-    g.add(knot);
-    // Actual Ninja lower-face cloth mask — covers mouth/chin while fierce eyes stay CLEARLY outside & above!
-    const mask = new THREE.Mesh(
-      new THREE.SphereGeometry(0.56, 16, 10, Math.PI * 0.5 - 0.85, 1.7, Math.PI * 0.56, Math.PI * 0.34),
+    // Full-head Ninja cloth cowl covering almost the entire head!
+    const cowl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.71, 18, 14),
       toonMat(0x1b1d36)
     );
-    mask.position.set(0, -0.27, 0.04);
-    addOutline(mask, 1.05);
-    g.add(mask);
+    cowl.position.y = -0.22;
+    addOutline(cowl, 1.05);
+    g.add(cowl);
+    // Crimson/gold headband tied above the eyes with flowing knot!
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.69, 0.69, 0.18, 14),
+      toonMat(upgraded ? 0xffd166 : 0xef233c)
+    );
+    band.position.y = 0.08;
+    addOutline(band, 1.06);
+    g.add(band);
+    const knot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.14, 0.48),
+      toonMat(upgraded ? 0xffd166 : 0xef233c)
+    );
+    knot.position.set(0, 0.08, -0.78);
+    g.add(knot);
+    // Bright WHITE expressive cartoon eyes with crisp BLACK pupils clearly OUTSIDE the mask!
+    for (const s of [-1, 1]) {
+      const eyeWhite = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 12, 10),
+        toonMat(0xffffff)
+      );
+      eyeWhite.position.set(s * 0.25, -0.14, 0.65);
+      eyeWhite.scale.set(1.22, 0.72, 0.55);
+      addOutline(eyeWhite, 1.12);
+      g.add(eyeWhite);
+      const pupil = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 10, 8),
+        toonMat(0x111111)
+      );
+      pupil.position.set(s * 0.24, -0.14, 0.75);
+      g.add(pupil);
+      // Fierce slanted ninja brow!
+      const brow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.075, 0.08),
+        toonMat(0x111111)
+      );
+      brow.position.set(s * 0.25, -0.01, 0.74);
+      brow.rotation.z = -s * 0.28;
+      g.add(brow);
+    }
   } else if (hatClass === 'pirate') {
     const tricorn = new THREE.Mesh(
       new THREE.CylinderGeometry(0.55, 0.78, 0.48, 3),
@@ -401,17 +427,29 @@ function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
     addOutline(crossBar, 1.1);
     g.add(crossBar);
   } else if (unitClass === 'ninja') {
-    // Sleek oversized curved katana!
-    const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 2.35, 0.26),
-      toonMat(upgraded ? 0xef233c : 0xe2e8f0)
-    );
-    blade.position.y = 1.25;
-    addOutline(blade, 1.12);
-    g.add(blade);
-    const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.28), toonMat(0xffd166));
-    hilt.position.y = 0.18;
+    // Sleek slightly-curved Katana blade with wrapped hilt & round gold tsuba guard!
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.65, 6), toonMat(0x1b1d36));
+    hilt.position.y = 0.2;
     g.add(hilt);
+    const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 12), toonMat(0xffd166));
+    tsuba.position.y = 0.54;
+    addOutline(tsuba, 1.12);
+    g.add(tsuba);
+    const lowerBlade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 1.25, 0.18),
+      toonMat(upgraded ? 0xef233c : 0xeef2f6)
+    );
+    lowerBlade.position.set(0, 1.15, 0.02);
+    addOutline(lowerBlade, 1.12);
+    g.add(lowerBlade);
+    const upperBlade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.065, 1.15, 0.14),
+      toonMat(upgraded ? 0xff4d6d : 0xffffff)
+    );
+    upperBlade.position.set(0, 2.26, -0.06);
+    upperBlade.rotation.x = -0.14;
+    addOutline(upperBlade, 1.12);
+    g.add(upperBlade);
   } else if (unitClass === 'pirate') {
     // Giant chunky cutlass blade!
     const blade = new THREE.Mesh(
@@ -425,18 +463,34 @@ function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
     guard.position.y = 0.22;
     g.add(guard);
   } else if (unitClass === 'barbarian') {
-    // Colossal double-sided greataxe!
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.35, 7), toonMat(0x6f4518));
-    shaft.position.y = 1.05;
-    addOutline(shaft, 1.12);
-    g.add(shaft);
-    const axeHead = new THREE.Mesh(
-      new THREE.BoxGeometry(1.45, 0.85, 0.18),
-      toonMat(upgraded ? 0xff595e : 0xadb5bd)
+    // Colossal TWO-HANDED LONGSWORD (massive forged steel slab, long grip, heavy pommel!)
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.85, 7), toonMat(0x5c3d2e));
+    grip.position.y = 0.25;
+    addOutline(grip, 1.1);
+    g.add(grip);
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 8), toonMat(0xffd166));
+    pommel.position.y = -0.16;
+    addOutline(pommel, 1.1);
+    g.add(pommel);
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.28), toonMat(upgraded ? 0xffd166 : 0x6c757d));
+    cross.position.y = 0.72;
+    addOutline(cross, 1.08);
+    g.add(cross);
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(upgraded ? 0.62 : 0.5, 2.75, 0.15),
+      toonMat(upgraded ? 0xff7b00 : 0xcbd5e1)
     );
-    axeHead.position.y = 1.98;
-    addOutline(axeHead, 1.1);
-    g.add(axeHead);
+    blade.position.y = 2.08;
+    addOutline(blade, 1.1);
+    g.add(blade);
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(upgraded ? 0.36 : 0.3, 0.65, 4),
+      toonMat(upgraded ? 0xffd166 : 0xe9ecef)
+    );
+    tip.position.y = 3.68;
+    tip.rotation.y = Math.PI / 4;
+    addOutline(tip, 1.1);
+    g.add(tip);
   } else if (unitClass === 'thief') {
     // Oversized gleaming rogue dagger!
     const blade = new THREE.Mesh(

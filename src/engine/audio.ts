@@ -624,6 +624,34 @@ export class AudioEngine {
     setTimeout(() => this.playTone(140, 48, 0.2, 'square', 0.22), 55);
   }
 
+  public katanaSwing(): void {
+    // Crisp high-pitched razor katana slice ("SHING!")
+    if (!this.canPlay('katana', 95)) return;
+    this.playTone(1650, 580, 0.14, 'sawtooth', 0.22);
+    this.playTone(2400, 1100, 0.11, 'triangle', 0.18);
+  }
+
+  public shurikenThrow(): void {
+    // Fast whistling Chinese throwing star zip!
+    if (!this.canPlay('shuriken', 110)) return;
+    this.playTone(1200, 2600, 0.08, 'sine', 0.18);
+    setTimeout(() => this.playTone(1800, 920, 0.09, 'triangle', 0.16), 40);
+  }
+
+  public greatswordSwing(): void {
+    // Deep, heavy two-handed longsword air whoosh!
+    if (!this.canPlay('greatsword', 130)) return;
+    this.playTone(165, 48, 0.28, 'sawtooth', 0.32);
+    this.playTone(260, 72, 0.24, 'triangle', 0.24);
+  }
+
+  public greatswordHit(): void {
+    // Heavy metallic clang + seismic thud on impact!
+    if (!this.canPlay('gs_hit', 110)) return;
+    this.playTone(140, 38, 0.24, 'square', 0.32);
+    this.playTone(540, 180, 0.16, 'triangle', 0.22);
+  }
+
   public sanctuaryChime(): void {
     [523.3, 659.3, 784.0, 987.8, 1046.5].forEach((f, i) => {
       setTimeout(() => this.playTone(f, f * 1.02, 0.26, 'sine', 0.14), i * 55);

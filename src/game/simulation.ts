@@ -508,6 +508,12 @@ export function stepSimulation(
         if (activeInput.attackHeld && u.attackCooldown <= 0) {
           performAttack(ctx, u, 0, false);
         }
+      } else if (u.unitClass === 'ninja') {
+        u.blocking = false;
+        // Ninja throws spinning Chinese stars on RMB at ANY level!
+        if (activeInput.secondaryJustPressed && u.attackCooldown <= 0) {
+          performAttack(ctx, u, 0, true);
+        }
       } else {
         u.blocking = false;
         if (activeInput.secondaryJustPressed && u.hasUpgrade) {

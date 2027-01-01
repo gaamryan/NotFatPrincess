@@ -635,13 +635,51 @@ export function performAttack(
   }
 
   // Handle new agile/brawler classes (Ninja, Pirate, Barbarian, Thief)!
+  if (u.unitClass === 'ninja' && useSec) {
+    // Throw a spinning 3-star fan of Chinese throwing stars (shurikens)!
+    u.attackType = 'secondary';
+    u.attackCooldown = 0.36;
+    const count = upgraded ? 5 : 3;
+    const spread = 0.24;
+    for (let i = 0; i < count; i++) {
+      const a = u.facing + (i - (count - 1) / 2) * spread;
+      ctx.state.projectiles.push({
+        id: ctx.state.nextId++,
+        kind: 'arrow',
+        team: u.team,
+        ownerId: u.id,
+        x: u.x + Math.sin(a) * 1.1,
+        y: 1.5,
+        z: u.z + Math.cos(a) * 1.1,
+        vx: Math.sin(a) * 26,
+        vy: 0.4,
+        vz: Math.cos(a) * 26,
+        damage: upgraded ? 22 : 16,
+        aoeRadius: 0.8,
+        knockback: 4.5,
+        life: 0.85,
+        maxLife: 0.85,
+        pierceLeft: 1,
+        hitIds: new Set(),
+        rotX: 0,
+        rotZ: Math.PI / 2,
+      });
+    }
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) ctx.audio.shurikenThrow();
+    return;
+  }
+
   if (u.unitClass === 'ninja' || u.unitClass === 'pirate' || u.unitClass === 'barbarian' || u.unitClass === 'thief') {
     const dmg = spec.damage * (isCharged ? 1.75 : 1) * (upgraded ? 1.25 : 1);
     const kb = spec.knockback * (isCharged ? 1.55 : 1);
     const cone = u.unitClass === 'barbarian' || u.unitClass === 'pirate' ? 1.45 : 1.05;
     u.attackType = isCharged ? 'charge' : 'primary';
     meleeConeHit(ctx, u, spec.range + (isCharged ? 1.0 : 0), dmg, kb, cone, isCharged || u.unitClass === 'barbarian');
-    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 20)) ctx.audio.swordSwing(isCharged || u.unitClass === 'barbarian');
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 22)) {
+      if (u.unitClass === 'ninja') ctx.audio.katanaSwing();
+      else if (u.unitClass === 'barbarian') ctx.audio.greatswordSwing();
+      else ctx.audio.swordSwing(isCharged || u.unitClass === 'pirate');
+    }
     return;
   }
 
