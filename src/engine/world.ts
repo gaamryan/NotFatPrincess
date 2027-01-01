@@ -1278,15 +1278,32 @@ export function buildWorld(
     outpostMeshes.set(op.id, { group: g, flag, ring, mat });
   }
 
-  // Outer decorative Storybook Village Cottages flanking both valleys!
+  // Theme-matched Storybook Village Cottages flanking both valleys!
   const cottageSpots: Array<[number, number, number]> = [
     [-19, -28.5, 0.2], [-15, 29.0, -0.15],
     [19, -28.5, -0.2], [15, 29.0, 0.15],
     [-38, -26.5, 0.08], [38, -26.5, -0.08],
     [-38, 26.5, -0.08], [38, 26.5, 0.08],
   ];
-  const cottageWallMat = toonMat(theme.id === 'cyber' ? 0x3b3f73 : 0xf4ead5, { bands: 3 });
-  const cottageRoofColors = [0xc9303b, 0x2d6fd6, 0xd97706, 0x7c3aed];
+  const themeHousePalette: Record<string, { wall: number; roofs: number[]; door: number; win: number; winEm: number }> = {
+    meadow:   { wall: 0xf4ead5, roofs: [0xc9303b, 0x2d6fd6, 0xd97706, 0x7c3aed], door: 0x7c4d27, win: 0xffe066, winEm: 0xffb703 },
+    canyon:   { wall: 0xe6b88a, roofs: [0xb55d2f, 0xd97f45, 0xa65a28, 0xc96f3a], door: 0x5c3d2e, win: 0xffd166, winEm: 0xff9f1c },
+    frost:    { wall: 0x8fa8c2, roofs: [0xeaf6ff, 0xcbe4f5, 0xdbeeff, 0x90e0ef], door: 0x4b5563, win: 0xfff3b0, winEm: 0xffb703 },
+    sakura:   { wall: 0xfff0f5, roofs: [0xff8fab, 0xff5d8f, 0xc77dff, 0xffb3c6], door: 0x6b4226, win: 0xffe5ec, winEm: 0xff8fab },
+    swamp:    { wall: 0x7a6f56, roofs: [0x3f6e49, 0x527f4b, 0x4b7d53, 0x2f5e3e], door: 0x3b2f2f, win: 0xccff33, winEm: 0x9ef01a },
+    autumn:   { wall: 0xeddcc4, roofs: [0xe85d04, 0xdc2f02, 0xffba08, 0xb85124], door: 0x6c4223, win: 0xffe066, winEm: 0xff9f1c },
+    jungle:   { wall: 0xc2b280, roofs: [0x208b3a, 0x2d9e49, 0x52b788, 0x1b5e57], door: 0x4a3520, win: 0x9ef01a, winEm: 0x70e000 },
+    twilight: { wall: 0x5c5482, roofs: [0x7b2cbf, 0x9d4edd, 0x483d8b, 0xc77dff], door: 0x240046, win: 0xe0aaff, winEm: 0x9d4edd },
+    coral:    { wall: 0xfae1a5, roofs: [0x00b4d8, 0x2ec4b6, 0xff6b6b, 0x38b000], door: 0x8d5524, win: 0xfff8d6, winEm: 0xffd166 },
+    volcano:  { wall: 0x4a4347, roofs: [0x6b2737, 0x3b3133, 0xff4800, 0x595055], door: 0x241d1e, win: 0xff7b00, winEm: 0xff4800 },
+    cloud:    { wall: 0xffffff, roofs: [0x66b3ff, 0xffd166, 0x72efdd, 0x90e0ef], door: 0xd4af37, win: 0xffdf99, winEm: 0xffd166 },
+    mushroom: { wall: 0xf5e6d8, roofs: [0xff4d6d, 0xc77dff, 0x80ffdb, 0xff9f1c], door: 0x6f4e37, win: 0x80ffdb, winEm: 0x48bfe3 },
+    royal:    { wall: 0xf5ebd1, roofs: [0x1d4ed8, 0xb91c1c, 0xd4af37, 0x2b9348], door: 0x7c4d27, win: 0xffe066, winEm: 0xffb703 },
+    cyber:    { wall: 0x3b3f73, roofs: [0x00f5d4, 0xf15bb5, 0x00bbf9, 0x9b5de5], door: 0x1b1d36, win: 0x00f5d4, winEm: 0x00bbf9 },
+    mars:     { wall: 0xb8b2b6, roofs: [0xd9534f, 0x4cc9f0, 0xf72585, 0x9e4c30], door: 0x3d373a, win: 0x4cc9f0, winEm: 0x00bbf9 },
+  };
+  const hp = themeHousePalette[theme.id] ?? themeHousePalette.meadow;
+  const cottageWallMat = toonMat(hp.wall, { bands: 3 });
   cottageSpots.forEach(([vx, vz, rot], idx) => {
     const cg = new THREE.Group();
     cg.position.set(vx, 0, vz);
@@ -1297,21 +1314,23 @@ export function buildWorld(
     addOutline(base, 1.05);
     cg.add(base);
     const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(2.75, 2.1, 4),
-      toonMat(theme.id === 'cyber' ? 0x00f5d4 : cottageRoofColors[idx % cottageRoofColors.length], { bands: 3 })
+      theme.id === 'mushroom' || theme.id === 'mars' || theme.id === 'cyber'
+        ? new THREE.SphereGeometry(2.35, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)
+        : new THREE.ConeGeometry(2.75, 2.1, 4),
+      toonMat(hp.roofs[idx % hp.roofs.length], { bands: 3 })
     );
     roof.rotation.y = Math.PI / 4;
-    roof.position.y = 3.2;
+    roof.position.y = theme.id === 'mushroom' || theme.id === 'mars' || theme.id === 'cyber' ? 2.15 : 3.2;
     roof.castShadow = true;
     addOutline(roof, 1.05);
     cg.add(roof);
     const win = new THREE.Mesh(
       new THREE.BoxGeometry(0.65, 0.65, 0.14),
-      toonMat(0xffe066, { emissive: 0xffb703, emissiveIntensity: 0.7 })
+      toonMat(hp.win, { emissive: hp.winEm, emissiveIntensity: 0.78 })
     );
     win.position.set(0.75, 1.2, 1.42);
     cg.add(win);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.2, 0.14), toonMat(0x7c4d27));
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.2, 0.14), toonMat(hp.door));
     door.position.set(-0.65, 0.62, 1.42);
     cg.add(door);
     group.add(cg);

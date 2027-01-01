@@ -314,6 +314,43 @@ function resolveUnitObstacles(state: MatchState, u: Unit): void {
     }
   }
 
+  // Solid circle-pushback physics on Trees & Ore Crystals (no walking straight through!)
+  for (const node of state.resourceNodes) {
+    if (node.depleted) continue;
+    const minDist = (node.radius || 1.4) + radius * 0.7;
+    const dx = u.x - node.x;
+    const dz = u.z - node.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.001 && d < minDist) {
+      const push = minDist - d;
+      u.x += (dx / d) * push;
+      u.z += (dz / d) * push;
+    }
+  }
+
+  // Solid collision on decorative Storybook Village Cottages
+  const cottageSpots: Array<[number, number]> = [
+    [-19, -28.5], [-15, 29.0], [19, -28.5], [15, 29.0],
+    [-38, -26.5], [38, -26.5], [-38, 26.5], [38, 26.5],
+  ];
+  for (const [hx, hz] of cottageSpots) {
+    const minX = hx - 1.75 - radius;
+    const maxX = hx + 1.75 + radius;
+    const minZ = hz - 1.45 - radius;
+    const maxZ = hz + 1.45 + radius;
+    if (u.x > minX && u.x < maxX && u.z > minZ && u.z < maxZ) {
+      const penL = Math.abs(u.x - minX);
+      const penR = Math.abs(maxX - u.x);
+      const penT = Math.abs(u.z - minZ);
+      const penB = Math.abs(maxZ - u.z);
+      const m = Math.min(penL, penR, penT, penB);
+      if (m === penL) u.x = minX;
+      else if (m === penR) u.x = maxX;
+      else if (m === penT) u.z = minZ;
+      else u.z = maxZ;
+    }
+  }
+
   // World bounds clamp (scaled dynamically with mapScale!)
   const boundW = WORLD_HALF_W * state.mapScale - 2.2;
   const boundD = WORLD_HALF_D * state.mapScale - 2.2;

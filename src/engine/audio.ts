@@ -31,6 +31,12 @@ export class AudioEngine {
       cake: '/audio/sfx/cake-chomp.mp3',
       boing: '/audio/sfx/spring-boing.mp3',
       fanfare: '/audio/sfx/fanfare-win.mp3',
+      scream1: '/audio/sfx/scream-1.mp3',
+      screamFall: '/audio/sfx/scream-fall.mp3',
+      cheer: '/audio/sfx/crowd-cheer.mp3',
+      yell: '/audio/sfx/battle-yell.mp3',
+      angry: '/audio/sfx/angry-shout.mp3',
+      gasp: '/audio/sfx/princess-gasp.mp3',
     };
     const ctx = this.ctx;
     for (const [k, url] of Object.entries(files)) {
@@ -119,7 +125,7 @@ export class AudioEngine {
     if (!this.battleMusicEl) {
       const el = new Audio('/audio/music/battle-theme.mp3');
       el.loop = true;
-      el.volume = 0.34;
+      el.volume = 0.18;
       el.muted = this.muted;
       this.battleMusicEl = el;
     }
@@ -333,7 +339,12 @@ export class AudioEngine {
   }
 
   public princessVoice(mood: 'help' | 'cake' | 'full' | 'throne'): void {
-    if (!this.canPlay(`princess_${mood}`, 1200)) return;
+    if (!this.canPlay(`princess_${mood}`, 1100)) return;
+    if (mood === 'throne') {
+      this.playSample('cheer', 0.68, 1.02, 2.2);
+    } else if (mood === 'help' || mood === 'cake') {
+      this.playSample('gasp', 0.66, mood === 'help' ? 1.08 : 0.96, 1.1);
+    }
     if (mood === 'help') {
       this.playTone(820, 1180, 0.14, 'sine', 0.22);
       setTimeout(() => this.playTone(960, 1340, 0.18, 'triangle', 0.2), 110);
@@ -419,30 +430,27 @@ export class AudioEngine {
   }
 
   public deathScream(pitch = 1.0): void {
-    // Hilarious pitch-varied cartoon scream/yelp when any character dies!
-    if (!this.canPlay('death_scream', 260)) return;
+    // Real recorded cartoon scream MP3 (alternates short scream & falling scream!)
+    if (!this.canPlay('death_scream', 280)) return;
+    const key = Math.random() < 0.68 ? 'scream1' : 'screamFall';
+    const played = this.playSample(key, 0.72, 0.92 + (pitch - 1) * 0.35 + Math.random() * 0.14, 1.35);
+    if (played) return;
+    // Fallback synth scream if sample still decoding
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
     const g = this.ctx.createGain();
     const base = (520 + Math.random() * 240) * pitch;
-    osc.type = Math.random() < 0.5 ? 'triangle' : 'sawtooth';
+    osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(base * 0.85, t);
     osc.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.08);
     osc.frequency.exponentialRampToValueAtTime(Math.max(110, base * 0.32), t + 0.36);
-    lfo.frequency.value = 22 + Math.random() * 14;
-    lfoGain.gain.value = 22;
-    lfo.connect(lfoGain).connect(osc.frequency);
     g.gain.setValueAtTime(0.001, t);
     g.gain.linearRampToValueAtTime(0.38, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
     osc.connect(g).connect(this.sfxGain);
     osc.start(t);
-    lfo.start(t);
     osc.stop(t + 0.44);
-    lfo.stop(t + 0.44);
   }
 
   public chopWood(): void {
@@ -483,6 +491,7 @@ export class AudioEngine {
   }
 
   public upgradeFanfare(): void {
+    this.playSample('cheer', 0.58, 1.04, 1.8);
     [523.3, 659.3, 784.0, 1046.5].forEach((f, idx) => {
       setTimeout(() => this.playTone(f, f * 1.03, 0.18, 'triangle', 0.22), idx * 75);
     });
@@ -523,9 +532,10 @@ export class AudioEngine {
   }
 
   public warcry(): void {
-    this.playTone(220, 330, 0.28, 'sawtooth', 0.26, 'warcry');
-    setTimeout(() => this.playTone(330, 440, 0.26, 'sawtooth', 0.2), 90);
-    setTimeout(() => this.playTone(165, 110, 0.24, 'square', 0.14), 160);
+    if (this.canPlay('warcry_v', 420)) {
+      this.playSample(Math.random() < 0.65 ? 'yell' : 'angry', 0.72, 0.95 + Math.random() * 0.16, 1.25);
+    }
+    this.playTone(220, 330, 0.28, 'sawtooth', 0.18, 'warcry');
   }
 
   public chickenCluck(): void {
@@ -588,7 +598,10 @@ export class AudioEngine {
   }
 
   public playerShout(pitch = 1.0): void {
-    this.playTone(380 * pitch, 540 * pitch, 0.08, 'triangle', 0.14, 'shout');
+    if (this.canPlay('shout_v', 550)) {
+      this.playSample(Math.random() < 0.5 ? 'angry' : 'yell', 0.55, pitch, 0.85);
+    }
+    this.playTone(380 * pitch, 540 * pitch, 0.08, 'triangle', 0.1, 'shout');
   }
 
   public catapultFire(): void {
