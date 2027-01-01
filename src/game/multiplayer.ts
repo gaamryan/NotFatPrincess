@@ -1,3 +1,4 @@
+import { HAT_CLASSES } from '../config';
 import { HatClass, Team, UnitClass } from '../types';
 
 export interface LocalPlayerConfig {
@@ -29,7 +30,7 @@ export function createInitialLocalPlayers(): LocalPlayerConfig[] {
 }
 
 export function cycleClass(current: UnitClass, dir: 1 | -1): HatClass {
-  const list: HatClass[] = ['worker', 'warrior', 'ranger', 'mage', 'priest'];
+  const list = HAT_CLASSES;
   const idx = list.indexOf(current as HatClass);
   const next = ((idx < 0 ? 0 : idx) + dir + list.length) % list.length;
   return list[next];

@@ -438,7 +438,7 @@ export class HudUI {
         const p1 = this.localPlayers[0];
         if (p1) {
           let guard = 0;
-          while (p1.chosenClass !== want && guard < 6) {
+          while (p1.chosenClass !== want && guard < 12) {
             this.cb.onCycleSlotClass(1);
             guard++;
           }

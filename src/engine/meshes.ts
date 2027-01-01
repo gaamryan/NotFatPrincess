@@ -212,6 +212,14 @@ export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): 
     );
     knot.position.set(0, 0.14, -0.66);
     g.add(knot);
+    // Actual Ninja lower-face cloth mask — covers mouth/chin while fierce eyes stay CLEARLY outside & above!
+    const mask = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 16, 10, Math.PI * 0.5 - 0.85, 1.7, Math.PI * 0.56, Math.PI * 0.34),
+      toonMat(0x1b1d36)
+    );
+    mask.position.set(0, -0.27, 0.04);
+    addOutline(mask, 1.05);
+    g.add(mask);
   } else if (hatClass === 'pirate') {
     const tricorn = new THREE.Mesh(
       new THREE.CylinderGeometry(0.55, 0.78, 0.48, 3),
@@ -563,9 +571,10 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
   buckle.position.set(0, 0.6, 0.47);
   bodyPivot.add(buckle);
 
-  // Chunky oversized chibi head (~1.3x larger so classes & faces pop clearly!)
+  // 25% BIGGER chunky chibi head so expressive faces & hats pop unmistakably!
   const head = new THREE.Group();
-  head.position.set(0, 1.56, 0);
+  head.position.set(0, 1.68, 0);
+  head.scale.setScalar(1.25);
   const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), skinMat);
   headMesh.castShadow = true;
   addOutline(headMesh, 1.075);
@@ -579,16 +588,16 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
     head.add(ear);
   }
 
-  // Oversized expressive cartoon face disc pushed CLEARLY OUTSIDE the sphere head (r=0.68 -> z=0.71)!
+  // Curved spherical face patch wrapped tightly onto the front (+Z) of the head!
   const faceMat = new THREE.MeshBasicMaterial({
     map: getFaceTexture('neutral', false),
     transparent: false,
     depthTest: true,
   });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), faceMat);
-  facePlane.position.set(0, 0.06, 0.71);
-  facePlane.rotation.x = -0.26;
-  facePlane.scale.set(1.08, 0.98, 1);
+  const facePlane = new THREE.Mesh(
+    new THREE.SphereGeometry(0.698, 22, 16, Math.PI * 0.5 - 0.66, 1.32, 0.94, 1.2),
+    faceMat
+  );
   head.add(facePlane);
 
   const hatAnchor = new THREE.Group();
@@ -819,12 +828,12 @@ export function createPrincessRig(team: Team): PrincessRig {
     head.add(curl);
   }
 
-  // Expressive Princess Face Patch pushed CLEARLY OUTSIDE her sphere head (r=0.72 -> z=0.76)!
+  // Curved spherical Princess face patch wrapped cleanly around her head!
   const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture('neutral', true) });
-  const facePlane = new THREE.Mesh(new THREE.CircleGeometry(0.64, 24), faceMat);
-  facePlane.position.set(0, 0.06, 0.76);
-  facePlane.rotation.x = -0.26;
-  facePlane.scale.set(1.08, 0.98, 1);
+  const facePlane = new THREE.Mesh(
+    new THREE.SphereGeometry(0.738, 22, 16, Math.PI * 0.5 - 0.66, 1.32, 0.94, 1.2),
+    faceMat
+  );
   head.add(facePlane);
 
   const cheeks: THREE.Mesh[] = [];
