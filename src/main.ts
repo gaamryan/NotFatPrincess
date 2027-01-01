@@ -327,7 +327,7 @@ function resetMatch(startImmediately: boolean): void {
   scene.remove(world.group);
 
   const initScale = selectedMapId === 'meadow' ? 1.0 : 2.2;
-  state = createInitialMatchState(initScale, selectedMapId, selectedTeamSize);
+  state = createInitialMatchState(initScale, selectedMapId, selectedTeamSize, settings.healthMultiplier ?? 1.0);
   state.mapId = selectedMapId;
   if (selectedMapId === 'cyber' || selectedMapId === 'mars') {
     state.mounts.forEach((m) => (m.kind = 'hoverbike'));
@@ -428,6 +428,7 @@ const hud = new HudUI(hudEl, {
     Object.assign(settings, patch);
     saveSettings(settings);
     audio.setVolumes(settings.masterVolume, settings.musicVolume, settings.sfxVolume);
+    audio.setProfanityEnabled(settings.profanityEnabled !== false);
     ambientGroup.visible = settings.ambientParticles;
   },
 });
@@ -1369,6 +1370,9 @@ function animate(now: number): void {
     onRumble: (intensity, durationMs) => {
       if (settings.gamepadRumble) gamepad.rumble(intensity, durationMs);
     },
+    bloodEnabled: settings.bloodEnabled !== false,
+    profanityEnabled: settings.profanityEnabled !== false,
+    speedMultiplier: settings.speedMultiplier ?? 1.0,
   };
   stepSimulation(ctx, dt, playerInput, extraInputs);
   particles.update(dt);

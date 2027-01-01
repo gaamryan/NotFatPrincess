@@ -27,7 +27,12 @@ import { MapId } from '../maps';
 import { getLevelBlueprint } from './levelBlueprints';
 import { GRAYBOX_MAPS, isGrayboxMap } from './grayboxMaps';
 
-export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow', teamSize = TEAM_SIZE): MatchState {
+export function createInitialMatchState(
+  mapScale = 1.0,
+  mapId: MapId = 'meadow',
+  teamSize = TEAM_SIZE,
+  healthMultiplier = 1.0
+): MatchState {
   const bp = getLevelBlueprint(mapId);
   const gb = isGrayboxMap(mapId) ? GRAYBOX_MAPS[mapId] : null;
   mapScale = gb ? gb.linearScale : bp.scale;
@@ -564,8 +569,8 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow',
         vy: 0,
         vz: 0,
         facing: team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
-        hp: spec.maxHp,
-        maxHp: spec.maxHp,
+        hp: Math.round(spec.maxHp * healthMultiplier),
+        maxHp: Math.round(spec.maxHp * healthMultiplier),
         alive: true,
         respawnTimer: 0,
         attackCooldown: 0,

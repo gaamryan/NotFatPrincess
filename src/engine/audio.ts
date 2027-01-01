@@ -10,6 +10,11 @@ export class AudioEngine {
   private musicGain: GainNode | null = null;
   private muted = false;
   private musicPlaying = false;
+  private profanityEnabled = true;
+
+  public setProfanityEnabled(val: boolean): void {
+    this.profanityEnabled = val;
+  }
   private musicStep = 0;
   private musicTimer: number | null = null;
   private intense = false;
@@ -470,7 +475,11 @@ export class AudioEngine {
     // Spoken death lines ONLY for local human players (P1-P4); screams for anybody!
     if (isLocalPlayer) {
       if (this.canPlay('death_line', 450)) {
-        const idx = Math.floor(Math.random() * 12);
+        // Indices 0 ('Oh shit!') and 2 ('What the fuck?!') skipped when profanity is OFF!
+        const pool = this.profanityEnabled
+          ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+          : [1, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const idx = pool[Math.floor(Math.random() * pool.length)];
         if (this.playSample(`vDie${idx}`, 0.94, 0.97 + Math.random() * 0.08, 2.8)) return;
       }
     }

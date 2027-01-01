@@ -544,7 +544,7 @@ export function stepSimulation(
 
     // Calculate speed (slowed in water, ice-chilled, blocking, or carrying heavy princess!)
     const spec = CLASS_SPECS[u.unitClass];
-    let speed = spec.speed;
+    let speed = spec.speed * (ctx.speedMultiplier ?? 1.0);
     if (u.mountId) {
       const m = state.mounts.find((x) => x.id === u.mountId);
       if (m) speed *= m.kind === 'hoverbike' ? 1.82 : m.kind === 'pony' ? 1.65 : 1.56;

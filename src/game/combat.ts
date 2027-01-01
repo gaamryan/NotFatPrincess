@@ -18,6 +18,9 @@ export interface CombatContext {
   particles: ParticleSystem;
   audio: AudioEngine;
   onRumble?: (intensity: number, durationMs: number) => void;
+  bloodEnabled?: boolean;
+  profanityEnabled?: boolean;
+  speedMultiplier?: number;
 }
 
 export function spawnFloatingText(
@@ -156,7 +159,8 @@ export function applyDamage(
     );
   }
   if (dmg >= 14 || options?.isHeavy) {
-    ctx.particles.splatterDecal(target.x, target.z, 0xc9182b, options?.isHeavy ? 1.25 : 0.8);
+    const bloodOn = ctx.bloodEnabled !== false;
+    ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xc9182b : 0xffe066, options?.isHeavy ? 1.25 : 0.8);
   }
 
   if (target.isPlayer || attacker?.isPlayer) {
@@ -232,7 +236,8 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   }
 
   // Big slapstick KO burst + shockwave ring + flying comic confetti!
-  ctx.particles.burst(target.x, 1.0, target.z, 0xc9182b, 20, { speed: 9.5, up: 9, scale: 1.3 });
+  const bloodOn = ctx.bloodEnabled !== false;
+  ctx.particles.burst(target.x, 1.0, target.z, bloodOn ? 0xc9182b : 0xff8fab, 20, { speed: 9.5, up: 9, scale: 1.3 });
   ctx.particles.burst(target.x, 1.0, target.z, TEAM_COLORS[target.team].primary, 10, {
     speed: 8,
     up: 8,
@@ -241,7 +246,7 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   ctx.particles.burst(target.x, 1.2, target.z, 0xffe066, 6, { speed: 7, up: 10, scale: 0.9, box: true });
   ctx.particles.smokePuff(target.x, 0.85, target.z, 0xfff8e7, 6, 1.65);
   ctx.particles.starburst(target.x, 1.8, target.z, 0xffd166, 1.9);
-  ctx.particles.splatterDecal(target.x, target.z, 0xba1222, 1.65);
+  ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xba1222 : 0x80ffdb, 1.65);
   spawnAoeRing(ctx.state, 'dust', target.x, target.z, 2.8, 0xffe066, 0.38);
 
   if (target.isPlayer || attacker?.isPlayer) {
@@ -272,13 +277,17 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   const pitch = 0.86 + ((target.id * 37) % 30) * 0.012;
   ctx.audio.deathScream(pitch, target.localPlayerSlot !== null);
   if (ctx.state.speechBubbles.length >= 12) ctx.state.speechBubbles.shift();
+  let yellText = pickLine('deathYell');
+  if (ctx.profanityEnabled === false && /shit|fuck|crap|@#$%/i.test(yellText)) {
+    yellText = 'OH, BISCUITS!!';
+  }
   ctx.state.speechBubbles.push({
     id: ctx.state.nextId++,
     unitId: target.id,
     x: target.x,
     y: Math.max(2.1, target.y) + 2.4,
     z: target.z,
-    text: pickLine('deathYell'),
+    text: yellText,
     timer: 1.85,
     maxTimer: 1.85,
     color: '#ffe066',

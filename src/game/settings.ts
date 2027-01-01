@@ -13,9 +13,21 @@ export interface SettingsState {
   gamepadDeadzone: number;
   gamepadRumble: boolean;
   gamepadAimSens: number;
+  // New Match & Content Options!
+  healthMultiplier: number;
+  speedMultiplier: number;
+  bloodEnabled: boolean;
+  profanityEnabled: boolean;
+  enabledMaps: string[];
 }
 
-const STORAGE_KEY = 'royal_cake_rescue_settings_v1';
+const STORAGE_KEY = 'royal_cake_rescue_settings_v2';
+
+export const ALL_MAP_IDS = [
+  'meadow', 'canyon', 'frost', 'sakura', 'swamp', 'autumn',
+  'jungle', 'twilight', 'coral', 'volcano', 'cloud', 'mushroom',
+  'royal', 'cyber', 'mars',
+];
 
 export const DEFAULT_SETTINGS: SettingsState = {
   masterVolume: 0.88,
@@ -32,6 +44,11 @@ export const DEFAULT_SETTINGS: SettingsState = {
   gamepadDeadzone: 0.16,
   gamepadRumble: true,
   gamepadAimSens: 1.0,
+  healthMultiplier: 1.0,
+  speedMultiplier: 1.0,
+  bloodEnabled: true,
+  profanityEnabled: true,
+  enabledMaps: [...ALL_MAP_IDS],
 };
 
 export function loadSettings(): SettingsState {

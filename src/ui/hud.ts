@@ -46,8 +46,45 @@ export class HudUI {
   private lastLowHp = false;
   private lastPaused = false;
   private lastSpeedLines = false;
+  private static readonly CLASS_STATS: Record<string, { speed: number; strength: number; range: number }> = {
+    worker:  { speed: 78, strength: 58, range: 35 },
+    warrior: { speed: 62, strength: 92, range: 40 },
+    ranger:  { speed: 74, strength: 76, range: 96 },
+    mage:    { speed: 66, strength: 88, range: 86 },
+    priest:  { speed: 72, strength: 64, range: 82 },
+  };
+  private static readonly CLASS_TIPS: Record<string, string[]> = {
+    worker: [
+      'Chop trees and mine ore early to upgrade Hat Machines to Lv.2!',
+      'Press [F] near damaged gates or bridges to trigger a massive Repair Wave.',
+      'Upgrade to Lv.2 to throw explosive bombs that shred enemy shields!',
+    ],
+    warrior: [
+      'Hold RMB to block incoming arrows and swords with your giant shield.',
+      'Press [F] Royal Warcry to blast nearby enemies back & stay invulnerable!',
+      'Lead the charge across the bridge to escort your princess carrier home.',
+    ],
+    ranger: [
+      'Hold LMB to charge a piercing power arrow for massive knockback!',
+      'Press [F] Arrow Volley to rain 7 arrows over clustered enemies.',
+      'Upgrade to Lv.2 for a devastating 5-arrow shotgun spread up close!',
+    ],
+    mage: [
+      'Fireballs blast tight groups standing on narrow bridges & gates.',
+      'Press [F] Chicken Polymorph to turn dangerous knights into clucking chickens!',
+      'Upgrade to Lv.2 to freeze enemies solid with chilling Ice Shards.',
+    ],
+    priest: [
+      'Hold LMB near injured allies to connect a golden healing beam!',
+      'Hold RMB near enemies (even at Lv.1!) to siphon their health with a lightning beam.',
+      'Press [F] Sanctuary to drop a giant healing dome that clears freeze & burn.',
+    ],
+  };
   private activeMap: MapId = 'meadow';
   private activeTeamSize = 16;
+  private titleStep: 'join' | 'teamsize' | 'characters' | 'maps' | 'options' = 'join';
+  private tipIndex = 0;
+  private tipTimer: number | null = null;
   private localPlayers: LocalPlayerConfig[] = [];
   private lastPartyHtml = '';
   private showSettings = false;
@@ -126,48 +163,50 @@ export class HudUI {
   }
 
   private renderTitle(): void {
-    this.root.innerHTML = `
-      <div class="title-overlay">
-        <div class="title-crest">
-          <div class="title-badge">⚔️ 16v16 CEL-SHADED CTF • INSPIRED BY FAT PRINCESS ⚔️</div>
-          <div class="title-logo">ROYAL <span>CAKE</span><br/>RESCUE</div>
-          <div class="title-sub">Feed the enemy princess cake • Rescue your own • Hold the throne for 30s!</div>
-        </div>
-        <div class="title-actions">
-          <div class="title-previews">
-            <div class="toon-card preview-card">
-              <h4>
-                <span>${MAP_THEMES[this.activeMap].emoji} ${MAP_THEMES[this.activeMap].name}</span>
-                <span class="mini-pill active">${this.activeMap === 'meadow' ? 'CLASSIC 1×' : `${getMapLayout(this.activeMap).toUpperCase()} • ${(getLevelBlueprint(this.activeMap).scale ** 2).toFixed(1)}×`}</span>
-              </h4>
-              <canvas id="title-minimap" width="220" height="76"></canvas>
-              <div style="font-weight:800;color:#6c4d52">${(() => {
-                const bp = getLevelBlueprint(this.activeMap);
-                return `${4 + bp.extraOutposts.length} Flags • ${4 + bp.extraMounts.length} Mounts • ${2 + bp.extraCatapults.length} Catapults • ${bp.warps.length * 2} Warps`;
-              })()}</div>
-            </div>
-            ${(() => {
-              const p1 = this.localPlayers[0];
-              const cls = p1 ? p1.chosenClass : 'warrior';
-              const sp = CLASS_SPECS[cls];
-              const ab = CLASS_ABILITY_INFO[cls];
-              return `<div class="toon-card preview-card">
-                <div style="display:flex;gap:10px;align-items:center">
-                  <img src="/art/portrait-${cls}.png" alt="${sp.name}" style="width:68px;height:68px;border-radius:14px;border:2.5px solid #261a1e;object-fit:cover;box-shadow:0 3px 0 #261a1e;flex-shrink:0" />
-                  <div style="flex:1;min-width:0">
-                    <h4>
-                      <span>${sp.icon} ${sp.name}</span>
-                      <span class="mini-pill">${sp.maxHp} HP</span>
-                    </h4>
-                    <div style="font-weight:800;color:#4a3525;margin-top:2px"><b>Lv.2:</b> ${sp.upgradeName}</div>
-                    <div style="font-weight:800;color:#194d9e"><b>[F] ${ab.icon} ${ab.name}</b> (${ab.cooldown}s)</div>
-                  </div>
-                </div>
-                <div style="font-size:11px;color:#6c4d52;margin-top:3px">${sp.description}</div>
-              </div>`;
-            })()}
-          </div>
-          <div class="party-strip" id="title-party">
+    // Rotate helpful tactical tips every 3.8s while on the Characters step!
+    if (this.tipTimer === null) {
+      this.tipTimer = window.setInterval(() => {
+        this.tipIndex = (this.tipIndex + 1) % 3;
+        const el = this.root.querySelector('#rotating-class-tip');
+        if (el) {
+          const p1 = this.localPlayers[0];
+          const cls = p1 ? p1.chosenClass : 'warrior';
+          const tips = HudUI.CLASS_TIPS[cls] ?? HudUI.CLASS_TIPS.warrior;
+          el.textContent = `💡 TIP: ${tips[this.tipIndex % tips.length]}`;
+        }
+      }, 3800);
+    }
+
+    const s = this.settings;
+    const enabledMaps = s?.enabledMaps?.length ? MAP_ORDER.filter((id) => s.enabledMaps.includes(id)) : MAP_ORDER;
+    if (!enabledMaps.includes(this.activeMap) && enabledMaps.length > 0) {
+      this.activeMap = enabledMaps[0];
+    }
+
+    const stepPills = `
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
+        ${([
+          ['join', '1. Players'],
+          ['teamsize', '2. Team Size'],
+          ['characters', '3. Characters'],
+          ['maps', '4. Map'],
+          ['options', '⚙️ Options'],
+        ] as const)
+          .map(
+            ([k, lbl]) =>
+              `<button class="toon-btn ${this.titleStep === k ? 'selected' : ''}" data-step="${k}" style="padding:4px 11px;font-size:12px">${lbl}</button>`
+          )
+          .join('')}
+      </div>`;
+
+    let bodyHtml = '';
+
+    if (this.titleStep === 'join') {
+      bodyHtml = `
+        <div class="toon-card" style="max-width:680px;width:100%;padding:14px 18px;display:flex;flex-direction:column;gap:10px;align-items:center">
+          <img src="/art/hero-banner.png" alt="Royal Cake Rescue" style="width:100%;height:118px;object-fit:cover;border-radius:12px;border:3px solid #261a1e;box-shadow:0 4px 0 #261a1e" />
+          <div style="font-weight:900;font-size:14px;color:#4a3525">DROP IN UP TO 4 LOCAL PLAYERS (Keyboard or Gamepad)</div>
+          <div class="party-strip" id="title-party" style="justify-content:center">
             ${this.localPlayers
               .map(
                 (p) => `
@@ -175,46 +214,273 @@ export class HudUI {
                 <div class="slot-dot" style="background:${p.color}">${p.label}</div>
                 ${
                   p.active
-                    ? `
-                  <button class="mini-btn ${p.team}" data-team-slot="${p.slot}">${p.team.toUpperCase()}</button>
-                  <button class="mini-btn" data-class-slot="${p.slot}">${CLASS_SPECS[p.chosenClass].icon} ${CLASS_SPECS[p.chosenClass].name}</button>
-                  ${p.slot > 1 ? `<button class="mini-btn" data-toggle-slot="${p.slot}" title="Drop out">✕</button>` : ''}
-                `
+                    ? `<button class="mini-btn ${p.team}" data-team-slot="${p.slot}">${p.team.toUpperCase()}</button>
+                       ${p.slot > 1 ? `<button class="mini-btn" data-toggle-slot="${p.slot}" title="Drop out">✕</button>` : ''}`
                     : `<button class="mini-btn gold" data-toggle-slot="${p.slot}">+ Join ${p.label}</button>`
                 }
               </div>`
               )
               .join('')}
           </div>
-          <div class="map-picker">
-            ${MAP_ORDER.map((id) => {
-              const m = MAP_THEMES[id];
-              return `<button class="toon-btn map-btn ${this.activeMap === id ? 'selected' : ''}" data-map="${id}">${m.emoji} ${m.name}</button>`;
-            }).join('')}
+          <div style="display:flex;gap:10px;margin-top:4px">
+            <button class="toon-btn" data-step="options" style="padding:10px 18px;font-size:15px">⚙️ OPTIONS</button>
+            <button class="toon-btn play-btn" data-step="teamsize" style="padding:10px 30px;font-size:19px">NEXT: TEAM SIZE →</button>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:2px 0">
-            <span style="font-weight:900;font-size:12px;color:#fff;text-shadow:0 2px 0 #261a1e;letter-spacing:0.5px">TEAM SIZE:</span>
-            ${[4, 8, 12, 16, 24]
+        </div>`;
+    } else if (this.titleStep === 'teamsize') {
+      const sizeInfo: Array<[number, string, string]> = [
+        [4, '4v4', 'Tight Skirmish • Fast & personal'],
+        [8, '8v8', 'Classic Squad • Tactical control'],
+        [12, '12v12', 'Large Battle • Busy bridge brawls'],
+        [16, '16v16', 'Grand War • Original Fat Princess feel'],
+        [24, '24v24', 'Total Chaos • Massive castle sieges!'],
+      ];
+      bodyHtml = `
+        <div class="toon-card" style="max-width:680px;width:100%;padding:16px 18px;display:flex;flex-direction:column;gap:12px;align-items:center">
+          <div style="font-weight:900;font-size:18px;color:#261a1e">CHOOSE TEAM SIZE & DIFFICULTY</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;width:100%">
+            ${sizeInfo
               .map(
-                (sz) =>
-                  `<button class="toon-btn team-size-btn ${this.activeTeamSize === sz ? 'selected' : ''}" data-team-size="${sz}" style="padding:4px 10px;font-size:12px">${sz}v${sz}</button>`
+                ([sz, lbl, desc]) => `
+              <button class="toon-btn ${this.activeTeamSize === sz ? 'selected' : ''}" data-team-size="${sz}" style="padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <span style="font-size:20px;font-weight:900">${lbl}</span>
+                <span style="font-size:10px;font-weight:700;opacity:0.88">${desc}</span>
+              </button>`
               )
               .join('')}
           </div>
-          <button id="btn-play" class="toon-btn play-btn">PLAY!</button>
-          <div class="toon-card controls-strip">
-            <span class="key-chip"><span class="key-cap">WASD</span> Move</span>
-            <span class="key-chip"><span class="key-cap">LMB</span> Attack / Charge</span>
-            <span class="key-chip"><span class="key-cap">RMB</span> Block / Special</span>
-            <span class="key-chip"><span class="key-cap">F</span> Class Ability</span>
-            <span class="key-chip"><span class="key-cap">E</span> Hat • Carry • Cake</span>
-            <span class="key-chip"><span class="key-cap">Q</span> Toggle Lv.2</span>
-            <span class="key-chip"><span class="key-cap">Space</span> Hop</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">
+            <span style="font-weight:900;font-size:12px;color:#4a3525">DIFFICULTY:</span>
+            ${(['chill', 'classic', 'chaos'] as const)
+              .map(
+                (d) =>
+                  `<button class="mini-btn ${(s?.difficulty ?? 'classic') === d ? 'gold' : ''}" data-diff="${d}" style="padding:5px 12px;font-size:12px;text-transform:uppercase">${d}</button>`
+              )
+              .join('')}
           </div>
+          <div style="display:flex;gap:10px">
+            <button class="toon-btn" data-step="join" style="padding:9px 18px">← Back</button>
+            <button class="toon-btn play-btn" data-step="characters" style="padding:10px 28px;font-size:18px">NEXT: CHARACTERS →</button>
+          </div>
+        </div>`;
+    } else if (this.titleStep === 'characters') {
+      const p1 = this.localPlayers[0];
+      const cls = p1 ? p1.chosenClass : 'warrior';
+      const sp = CLASS_SPECS[cls];
+      const ab = CLASS_ABILITY_INFO[cls];
+      const stats = HudUI.CLASS_STATS[cls] ?? HudUI.CLASS_STATS.warrior;
+      const tips = HudUI.CLASS_TIPS[cls] ?? HudUI.CLASS_TIPS.warrior;
+      const bar = (label: string, val: number, col: string) => `
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800">
+          <span style="width:66px;color:#4a3525">${label}</span>
+          <div style="flex:1;height:10px;background:#e8dcc8;border:2px solid #261a1e;border-radius:99px;overflow:hidden">
+            <div style="width:${val}%;height:100%;background:${col}"></div>
+          </div>
+          <span style="width:28px;text-align:right">${val}</span>
+        </div>`;
+      bodyHtml = `
+        <div class="toon-card" style="max-width:740px;width:100%;padding:14px 18px;display:flex;flex-direction:column;gap:10px;align-items:center">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+            ${HAT_CLASSES.map((hc) => {
+              const cs = CLASS_SPECS[hc];
+              return `<button class="toon-btn ${cls === hc ? 'selected' : ''}" data-pick-p1="${hc}" style="padding:6px 12px;font-size:13px">${cs.icon} ${cs.name}</button>`;
+            }).join('')}
+          </div>
+          <div style="display:flex;gap:14px;width:100%;align-items:center;flex-wrap:wrap;justify-content:center">
+            <img src="/art/portrait-${cls}.png" alt="${sp.name}" style="width:112px;height:112px;border-radius:16px;border:3px solid #261a1e;object-fit:cover;box-shadow:0 4px 0 #261a1e;flex-shrink:0" />
+            <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:20px;font-weight:900">${sp.icon} ${sp.name}</span>
+                <span class="mini-pill">${sp.maxHp} HP</span>
+              </div>
+              <div style="font-size:12px;color:#4a3525;font-weight:700">${sp.description}</div>
+              ${bar('SPEED', stats.speed, '#2ec4b6')}
+              ${bar('STRENGTH', stats.strength, '#ef476f')}
+              ${bar('RANGE', stats.range, '#3a86ff')}
+              <div style="font-size:12px;font-weight:800;color:#194d9e;margin-top:2px">
+                <b>Lv.2:</b> ${sp.upgradeName} &nbsp;•&nbsp; <b>[F] ${ab.icon} ${ab.name}</b> (${ab.cooldown}s): ${ab.desc ?? ''}
+              </div>
+              <div id="rotating-class-tip" style="background:#fff3b0;border:2px solid #261a1e;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:800;color:#261a1e">
+                💡 TIP: ${tips[this.tipIndex % tips.length]}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+            ${this.localPlayers
+              .filter((p) => p.active && p.slot > 1)
+              .map(
+                (p) => `<button class="mini-btn" data-class-slot="${p.slot}">${p.label}: ${CLASS_SPECS[p.chosenClass].icon} ${CLASS_SPECS[p.chosenClass].name}</button>`
+              )
+              .join('')}
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="toon-btn" data-step="teamsize" style="padding:9px 18px">← Back</button>
+            <button class="toon-btn play-btn" data-step="maps" style="padding:10px 28px;font-size:18px">NEXT: SELECT MAP →</button>
+          </div>
+        </div>`;
+    } else if (this.titleStep === 'maps') {
+      const m = MAP_THEMES[this.activeMap];
+      const bp = getLevelBlueprint(this.activeMap);
+      const gb = isGrayboxMap(this.activeMap) ? GRAYBOX_MAPS[this.activeMap] : null;
+      const watchOut = gb
+        ? `Watch out for: <b>${gb.gimmickName}</b> (${gb.orientation}). Stay alert around chokepoints & summon altars!`
+        : 'Watch out for: River slows you down unless crossing a built bridge. Guard your gates!';
+      bodyHtml = `
+        <div class="toon-card" style="max-width:760px;width:100%;padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+          <div style="display:flex;gap:12px;width:100%;align-items:center;flex-wrap:wrap;justify-content:center">
+            <canvas id="title-minimap" width="220" height="76" style="border:2.5px solid #261a1e;border-radius:10px;flex-shrink:0"></canvas>
+            <div style="flex:1;min-width:240px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-size:19px;font-weight:900">${m.emoji} ${m.name}</span>
+                <span class="mini-pill active">${this.activeMap === 'meadow' ? 'CLASSIC 1×' : `${gb ? gb.linearScale.toFixed(1) + '× SCALE' : (bp.scale ** 2).toFixed(1) + '×'}`}</span>
+              </div>
+              <div style="font-size:12px;font-weight:700;color:#4a3525;margin-top:2px">${m.description}</div>
+              <div style="font-size:11px;font-weight:800;color:#b5179e;margin-top:3px">✨ ${watchOut}</div>
+              <div style="font-size:11px;font-weight:800;color:#6c4d52;margin-top:2px">${4 + bp.extraOutposts.length} Flags • ${4 + bp.extraMounts.length} Mounts • ${2 + bp.extraCatapults.length} Catapults • ${bp.warps.length * 2} Warps</div>
+            </div>
+          </div>
+          <div class="map-picker" style="max-height:110px;overflow-y:auto">
+            ${enabledMaps
+              .map((id) => {
+                const mt = MAP_THEMES[id];
+                return `<button class="toon-btn map-btn ${this.activeMap === id ? 'selected' : ''}" data-map="${id}">${mt.emoji} ${mt.name}</button>`;
+              })
+              .join('')}
+          </div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <button class="toon-btn" data-step="characters" style="padding:10px 18px">← Back</button>
+            <button id="btn-play" class="toon-btn play-btn" style="padding:12px 44px;font-size:24px">PLAY! (${this.activeTeamSize}v${this.activeTeamSize})</button>
+          </div>
+        </div>`;
+    } else if (this.titleStep === 'options' && s) {
+      bodyHtml = `
+        <div class="toon-card" style="max-width:760px;width:100%;padding:14px 18px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:19px;font-weight:900">⚙️ GAME OPTIONS</span>
+            <button class="toon-btn" data-step="join" style="padding:5px 14px;font-size:13px">← Done</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:12px;font-weight:800">
+            <label>Health Multiplier (${(s.healthMultiplier ?? 1).toFixed(1)}×)
+              <input id="opt-hp" type="range" min="0.5" max="2.0" step="0.1" value="${s.healthMultiplier ?? 1}" style="width:100%" />
+            </label>
+            <label>Move Speed (${(s.speedMultiplier ?? 1).toFixed(2)}×)
+              <input id="opt-spd" type="range" min="0.75" max="1.5" step="0.05" value="${s.speedMultiplier ?? 1}" style="width:100%" />
+            </label>
+            <label>Master Volume (${Math.round(s.masterVolume * 100)}%)
+              <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="${s.masterVolume}" style="width:100%" />
+            </label>
+            <label>Music Volume (${Math.round(s.musicVolume * 100)}%)
+              <input id="opt-mus" type="range" min="0" max="1" step="0.05" value="${s.musicVolume}" style="width:100%" />
+            </label>
+            <label style="display:flex;align-items:center;gap:6px"><input id="opt-blood" type="checkbox" ${s.bloodEnabled !== false ? 'checked' : ''} /> 🩸 Blood & Splatters (Off = Confetti)</label>
+            <label style="display:flex;align-items:center;gap:6px"><input id="opt-prof" type="checkbox" ${s.profanityEnabled !== false ? 'checked' : ''} /> 🤬 Profanity / Spicy Death Lines</label>
+            <label style="display:flex;align-items:center;gap:6px"><input id="opt-fps" type="checkbox" ${s.showFps ? 'checked' : ''} /> 📊 Show FPS Counter</label>
+            <label style="display:flex;align-items:center;gap:6px"><input id="opt-rumble" type="checkbox" ${s.gamepadRumble ? 'checked' : ''} /> 🎮 Controller Rumble</label>
+          </div>
+          <div style="font-size:12px;font-weight:900;color:#4a3525;margin-top:4px">AVAILABLE LEVELS (${enabledMaps.length}/${MAP_ORDER.length} enabled):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
+            ${MAP_ORDER.map((id) => {
+              const on = enabledMaps.includes(id);
+              return `<button class="mini-btn ${on ? 'gold' : ''}" data-toggle-map="${id}" style="font-size:11px;opacity:${on ? 1 : 0.45}">${MAP_THEMES[id].emoji} ${MAP_THEMES[id].name}</button>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    this.root.innerHTML = `
+      <div class="title-overlay">
+        <div class="title-crest">
+          <div class="title-logo" style="font-size:42px;line-height:0.95">ROYAL <span>CAKE</span> RESCUE</div>
+        </div>
+        <div class="title-actions" style="gap:8px">
+          ${stepPills}
+          ${bodyHtml}
         </div>
       </div>
     `;
+
     this.root.querySelector('#btn-play')?.addEventListener('click', () => this.cb.onStart());
+    this.root.querySelectorAll('[data-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.titleStep = (btn as HTMLElement).dataset.step as typeof this.titleStep;
+        this.renderTitle();
+      });
+    });
+    this.root.querySelectorAll('[data-pick-p1]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const want = (btn as HTMLElement).dataset.pickP1 as HatClass;
+        const p1 = this.localPlayers[0];
+        if (p1) {
+          let guard = 0;
+          while (p1.chosenClass !== want && guard < 6) {
+            this.cb.onCycleSlotClass(1);
+            guard++;
+          }
+        }
+        this.renderTitle();
+      });
+    });
+    this.root.querySelectorAll('[data-diff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = (btn as HTMLElement).dataset.diff as SettingsState['difficulty'];
+        this.cb.onSettingsChange({ difficulty: d });
+        if (this.settings) this.settings.difficulty = d;
+        this.renderTitle();
+      });
+    });
+    this.root.querySelector('#opt-hp')?.addEventListener('input', (e) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      if (this.settings) this.settings.healthMultiplier = v;
+      this.cb.onSettingsChange({ healthMultiplier: v });
+    });
+    this.root.querySelector('#opt-spd')?.addEventListener('input', (e) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      if (this.settings) this.settings.speedMultiplier = v;
+      this.cb.onSettingsChange({ speedMultiplier: v });
+    });
+    this.root.querySelector('#opt-vol')?.addEventListener('input', (e) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      if (this.settings) this.settings.masterVolume = v;
+      this.cb.onSettingsChange({ masterVolume: v });
+    });
+    this.root.querySelector('#opt-mus')?.addEventListener('input', (e) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      if (this.settings) this.settings.musicVolume = v;
+      this.cb.onSettingsChange({ musicVolume: v });
+    });
+    this.root.querySelector('#opt-blood')?.addEventListener('change', (e) => {
+      const v = (e.target as HTMLInputElement).checked;
+      if (this.settings) this.settings.bloodEnabled = v;
+      this.cb.onSettingsChange({ bloodEnabled: v });
+    });
+    this.root.querySelector('#opt-prof')?.addEventListener('change', (e) => {
+      const v = (e.target as HTMLInputElement).checked;
+      if (this.settings) this.settings.profanityEnabled = v;
+      this.cb.onSettingsChange({ profanityEnabled: v });
+    });
+    this.root.querySelector('#opt-fps')?.addEventListener('change', (e) => {
+      const v = (e.target as HTMLInputElement).checked;
+      if (this.settings) this.settings.showFps = v;
+      this.cb.onSettingsChange({ showFps: v });
+    });
+    this.root.querySelector('#opt-rumble')?.addEventListener('change', (e) => {
+      const v = (e.target as HTMLInputElement).checked;
+      if (this.settings) this.settings.gamepadRumble = v;
+      this.cb.onSettingsChange({ gamepadRumble: v });
+    });
+    this.root.querySelectorAll('[data-toggle-map]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!this.settings) return;
+        const id = (btn as HTMLElement).dataset.toggleMap!;
+        const list = new Set(this.settings.enabledMaps ?? MAP_ORDER);
+        if (list.has(id) && list.size > 1) list.delete(id);
+        else list.add(id);
+        const next = MAP_ORDER.filter((m) => list.has(m));
+        this.settings.enabledMaps = next;
+        this.cb.onSettingsChange({ enabledMaps: next });
+        this.renderTitle();
+      });
+    });
     this.root.querySelectorAll('.map-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).dataset.map as MapId;
