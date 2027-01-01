@@ -296,6 +296,10 @@ export function healUnit(
   target.hp += gained;
   target.healFlash = 0.25;
   if (healer) healer.healingDone += gained;
+  if (healer && healer.id !== target.id && gained >= 12 && (target.isPlayer || healer.isPlayer) && Math.random() < 0.25) {
+    ctx.audio.thankYouVoice();
+    spawnSpeechBubble(ctx.state, target.id, pickLine('thankYou'), '#d8f3dc', 1.85);
+  }
   ctx.particles.burst(target.x, 1.4, target.z, 0x80ffdb, 4, { speed: 2.5, up: 4.5, gravity: 4 });
   if (gained >= 6) {
     spawnFloatingText(ctx.state, `+${Math.round(gained)}`, target.x, 2.4, target.z, '#72efdd', 0.88);

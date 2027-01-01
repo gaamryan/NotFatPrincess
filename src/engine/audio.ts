@@ -37,6 +37,33 @@ export class AudioEngine {
       yell: '/audio/sfx/battle-yell.mp3',
       angry: '/audio/sfx/angry-shout.mp3',
       gasp: '/audio/sfx/princess-gasp.mp3',
+      // 12 Real Spoken Death Voice Lines!
+      vDie0: '/audio/voices/die-ohshit.mp3',
+      vDie1: '/audio/voices/die-godhelp.mp3',
+      vDie2: '/audio/voices/die-wtf.mp3',
+      vDie3: '/audio/voices/die-spleen.mp3',
+      vDie4: '/audio/voices/die-food.mp3',
+      vDie5: '/audio/voices/die-uber.mp3',
+      vDie6: '/audio/voices/die-movie.mp3',
+      vDie7: '/audio/voices/die-history.mp3',
+      vDie8: '/audio/voices/die-momcake.mp3',
+      vDie9: '/audio/voices/die-lag.mp3',
+      vDie10: '/audio/voices/die-scone.mp3',
+      vDie11: '/audio/voices/die-save.mp3',
+      // 6 Real Spoken Battle Yells!
+      vYell0: '/audio/voices/yell-charge.mp3',
+      vYell1: '/audio/voices/yell-bonk.mp3',
+      vYell2: '/audio/voices/yell-way.mp3',
+      vYell3: '/audio/voices/yell-turn.mp3',
+      vYell4: '/audio/voices/yell-hammer.mp3',
+      vYell5: '/audio/voices/yell-frosting.mp3',
+      // 3 Real Spoken Thank-You Lines!
+      vThanks0: '/audio/voices/thanks-hat.mp3',
+      vThanks1: '/audio/voices/thanks-bacon.mp3',
+      vThanks2: '/audio/voices/thanks-cake.mp3',
+      // 2 Real Spoken Princess Lines!
+      vPrinHelp: '/audio/voices/princess-help.mp3',
+      vPrinCake: '/audio/voices/princess-cake.mp3',
     };
     const ctx = this.ctx;
     for (const [k, url] of Object.entries(files)) {
@@ -338,12 +365,22 @@ export class AudioEngine {
     }
   }
 
+  public thankYouVoice(): void {
+    if (!this.canPlay('thanks_v', 2200)) return;
+    const idx = Math.floor(Math.random() * 3);
+    this.playSample(`vThanks${idx}`, 0.88, 0.98 + Math.random() * 0.08, 2.2);
+  }
+
   public princessVoice(mood: 'help' | 'cake' | 'full' | 'throne'): void {
-    if (!this.canPlay(`princess_${mood}`, 1100)) return;
+    if (!this.canPlay(`princess_${mood}`, 1800)) return;
     if (mood === 'throne') {
-      this.playSample('cheer', 0.68, 1.02, 2.2);
-    } else if (mood === 'help' || mood === 'cake') {
-      this.playSample('gasp', 0.66, mood === 'help' ? 1.08 : 0.96, 1.1);
+      if (this.playSample('cheer', 0.76, 1.02, 2.2)) return;
+    } else if (mood === 'help') {
+      if (this.playSample('vPrinHelp', 0.92, 1.0, 2.4)) return;
+      this.playSample('gasp', 0.72, 1.08, 1.1);
+    } else if (mood === 'cake') {
+      if (this.playSample('vPrinCake', 0.92, 1.0, 2.4)) return;
+      this.playSample('gasp', 0.7, 0.96, 1.1);
     }
     if (mood === 'help') {
       this.playTone(820, 1180, 0.14, 'sine', 0.22);
@@ -430,10 +467,14 @@ export class AudioEngine {
   }
 
   public deathScream(pitch = 1.0): void {
-    // Real recorded cartoon scream MP3 (alternates short scream & falling scream!)
-    if (!this.canPlay('death_scream', 280)) return;
+    // 65% real hilarious spoken death voice line, 35% cartoon scream MP3!
+    if (!this.canPlay('death_scream', 650)) return;
+    if (Math.random() < 0.72) {
+      const idx = Math.floor(Math.random() * 12);
+      if (this.playSample(`vDie${idx}`, 0.92, 0.97 + Math.random() * 0.1, 2.8)) return;
+    }
     const key = Math.random() < 0.68 ? 'scream1' : 'screamFall';
-    const played = this.playSample(key, 0.72, 0.92 + (pitch - 1) * 0.35 + Math.random() * 0.14, 1.35);
+    const played = this.playSample(key, 0.76, 0.92 + (pitch - 1) * 0.35 + Math.random() * 0.14, 1.35);
     if (played) return;
     // Fallback synth scream if sample still decoding
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
@@ -532,7 +573,9 @@ export class AudioEngine {
   }
 
   public warcry(): void {
-    if (this.canPlay('warcry_v', 420)) {
+    if (this.canPlay('warcry_v', 700)) {
+      const idx = Math.floor(Math.random() * 6);
+      if (this.playSample(`vYell${idx}`, 0.9, 0.98 + Math.random() * 0.08, 1.8)) return;
       this.playSample(Math.random() < 0.65 ? 'yell' : 'angry', 0.72, 0.95 + Math.random() * 0.16, 1.25);
     }
     this.playTone(220, 330, 0.28, 'sawtooth', 0.18, 'warcry');
@@ -598,8 +641,12 @@ export class AudioEngine {
   }
 
   public playerShout(pitch = 1.0): void {
-    if (this.canPlay('shout_v', 550)) {
-      this.playSample(Math.random() < 0.5 ? 'angry' : 'yell', 0.55, pitch, 0.85);
+    if (this.canPlay('shout_v', 950)) {
+      if (Math.random() < 0.75) {
+        const idx = Math.floor(Math.random() * 6);
+        if (this.playSample(`vYell${idx}`, 0.76, 0.96 + (pitch - 1) * 0.15, 1.6)) return;
+      }
+      this.playSample(Math.random() < 0.5 ? 'angry' : 'yell', 0.58, pitch, 0.85);
     }
     this.playTone(380 * pitch, 540 * pitch, 0.08, 'triangle', 0.1, 'shout');
   }
