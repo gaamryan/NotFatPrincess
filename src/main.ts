@@ -843,15 +843,17 @@ function syncVisuals(dt: number): void {
       rig.faceMat.needsUpdate = true;
     }
 
-    // Subtle expressive head bob & tilt
-    rig.head.rotation.z = moving ? -Math.sin(u.walkPhase) * 0.11 : Math.sin(t * 2 + u.id) * 0.04;
-    rig.head.position.y = 1.56 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.08 : 0);
+    // Smooth grounded head posture (no bobble-head!) keeping the 1.25x head anchored cleanly at y=1.68!
+    const targetHeadZ = moving ? -Math.sin(u.walkPhase) * 0.032 : Math.sin(t * 1.6 + u.id) * 0.015;
+    rig.head.rotation.z += (targetHeadZ - rig.head.rotation.z) * Math.min(1, dt * 10);
+    const targetHeadY = 1.68 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.035 : 0);
+    rig.head.position.y += (targetHeadY - rig.head.position.y) * Math.min(1, dt * 12);
 
-    // BIG snappy cartoon leg stride & cape whip!
-    rig.capeMesh.rotation.x = 0.24 + (moving ? 0.42 * runFactor + Math.abs(Math.sin(u.walkPhase)) * 0.38 : Math.sin(t * 3 + u.id) * 0.08);
-    const swing = Math.sin(u.walkPhase) * (moving ? 1.15 * Math.max(0.55, runFactor) : 0.06);
-    rig.leftLeg.rotation.x = swing;
-    rig.rightLeg.rotation.x = -swing;
+    // Smooth athletic leg stride & gentle flowing cape motion!
+    rig.capeMesh.rotation.x = 0.2 + (moving ? 0.34 * runFactor + Math.abs(Math.sin(u.walkPhase)) * 0.2 : Math.sin(t * 2.4 + u.id) * 0.05);
+    const swing = Math.sin(u.walkPhase) * (moving ? 0.92 * Math.max(0.5, runFactor) : 0.03);
+    rig.leftLeg.rotation.x += (swing - rig.leftLeg.rotation.x) * Math.min(1, dt * 14);
+    rig.rightLeg.rotation.x += (-swing - rig.rightLeg.rotation.x) * Math.min(1, dt * 14);
 
     if (u.attackAnim > 0) {
       const p = 1 - u.attackAnim / 0.26;

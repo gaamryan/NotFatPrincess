@@ -45,10 +45,32 @@ export interface PrincessRig {
   glowRing: THREE.Mesh;
 }
 
-export function makeHatMesh(hatClass: HatClass, team: Team, upgraded: boolean): THREE.Group {
+export function makeHatMesh(hatClass: UnitClass, team: Team, upgraded: boolean): THREE.Group {
   const g = new THREE.Group();
   const teamCol = TEAM_COLORS[team].primary;
   const trimCol = upgraded ? 0xffd166 : TEAM_COLORS[team].dark;
+
+  // Cute spiky Villager hair tuft before putting on any hat/helmet!
+  if (hatClass === 'villager') {
+    const hairMat = toonMat(0x4a2f22);
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.66, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      hairMat
+    );
+    cap.position.y = -0.18;
+    addOutline(cap, 1.07);
+    g.add(cap);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.44, 5), hairMat);
+      spike.position.set(Math.cos(a) * 0.42, 0.16, Math.sin(a) * 0.42);
+      spike.rotation.z = -Math.cos(a) * 0.45;
+      spike.rotation.x = Math.sin(a) * 0.45;
+      addOutline(spike, 1.08);
+      g.add(spike);
+    }
+    return g;
+  }
 
   if (hatClass === 'worker') {
     const dome = new THREE.Mesh(
@@ -694,20 +716,34 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
   leftArm.add(lArmMesh);
   bodyPivot.add(leftArm);
 
+  // Detailed round golden-rimmed Fat Princess Warrior Shield (bull's-eye concentric rings!)
   const shieldMesh = new THREE.Group();
-  const sDisc = new THREE.Mesh(
-    new THREE.BoxGeometry(0.2, 1.22, 1.05),
-    toonMat(teamCol)
-  );
-  addOutline(sDisc, 1.1);
-  shieldMesh.add(sDisc);
-  const sBoss = new THREE.Mesh(
-    new THREE.SphereGeometry(0.26, 8, 8),
+  const sRim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.62, 0.62, 0.14, 18),
     toonMat(0xffd166)
   );
-  sBoss.position.x = -0.12;
+  sRim.rotation.z = Math.PI / 2;
+  addOutline(sRim, 1.09);
+  shieldMesh.add(sRim);
+  const sFace = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.49, 0.49, 0.16, 18),
+    toonMat(teamCol)
+  );
+  sFace.rotation.z = Math.PI / 2;
+  shieldMesh.add(sFace);
+  const sInner = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.28, 0.18, 16),
+    toonMat(0xffd166)
+  );
+  sInner.rotation.z = Math.PI / 2;
+  shieldMesh.add(sInner);
+  const sBoss = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 10, 10),
+    toonMat(0xffe599)
+  );
+  sBoss.position.x = -0.1;
   shieldMesh.add(sBoss);
-  shieldMesh.position.set(-0.3, -0.04, 0.22);
+  shieldMesh.position.set(-0.32, -0.02, 0.24);
   shieldMesh.visible = false;
   leftArm.add(shieldMesh);
 
@@ -765,9 +801,7 @@ export function updateUnitRigClass(
   while (rig.hatAnchor.children.length > 0) rig.hatAnchor.remove(rig.hatAnchor.children[0]);
   while (rig.weaponAnchor.children.length > 0) rig.weaponAnchor.remove(rig.weaponAnchor.children[0]);
 
-  if (unitClass !== 'villager') {
-    rig.hatAnchor.add(makeHatMesh(unitClass, team, upgraded));
-  }
+  rig.hatAnchor.add(makeHatMesh(unitClass, team, upgraded));
   const weapon = makeWeaponMesh(unitClass, upgraded);
   rig.weaponAnchor.add(weapon);
   rig.shieldMesh.visible = unitClass === 'warrior';
