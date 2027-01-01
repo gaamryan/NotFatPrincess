@@ -268,9 +268,9 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
     ctx.state.screenShake = Math.max(ctx.state.screenShake, 0.42);
   }
 
-  // Every defeated character screams/yells/cusses comically despite their cute chibi face!
+  // Spoken death lines ONLY for local players (P1-P4); screams for anybody!
   const pitch = 0.86 + ((target.id * 37) % 30) * 0.012;
-  ctx.audio.deathScream(pitch);
+  ctx.audio.deathScream(pitch, target.localPlayerSlot !== null);
   if (ctx.state.speechBubbles.length >= 12) ctx.state.speechBubbles.shift();
   ctx.state.speechBubbles.push({
     id: ctx.state.nextId++,

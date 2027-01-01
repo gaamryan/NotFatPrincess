@@ -466,15 +466,17 @@ export class AudioEngine {
     });
   }
 
-  public deathScream(pitch = 1.0): void {
-    // 65% real hilarious spoken death voice line, 35% cartoon scream MP3!
-    if (!this.canPlay('death_scream', 650)) return;
-    if (Math.random() < 0.72) {
-      const idx = Math.floor(Math.random() * 12);
-      if (this.playSample(`vDie${idx}`, 0.92, 0.97 + Math.random() * 0.1, 2.8)) return;
+  public deathScream(pitch = 1.0, isLocalPlayer = false): void {
+    // Spoken death lines ONLY for local human players (P1-P4); screams for anybody!
+    if (isLocalPlayer) {
+      if (this.canPlay('death_line', 450)) {
+        const idx = Math.floor(Math.random() * 12);
+        if (this.playSample(`vDie${idx}`, 0.94, 0.97 + Math.random() * 0.08, 2.8)) return;
+      }
     }
+    if (!this.canPlay('death_scream', 420)) return;
     const key = Math.random() < 0.68 ? 'scream1' : 'screamFall';
-    const played = this.playSample(key, 0.76, 0.92 + (pitch - 1) * 0.35 + Math.random() * 0.14, 1.35);
+    const played = this.playSample(key, 0.72, 0.92 + (pitch - 1) * 0.35 + Math.random() * 0.14, 1.35);
     if (played) return;
     // Fallback synth scream if sample still decoding
     if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
