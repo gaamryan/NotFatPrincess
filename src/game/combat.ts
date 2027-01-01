@@ -368,8 +368,11 @@ export function performClassAbility(
   }
 
   if (u.unitClass === 'worker') {
-    // AoE Repair Wave! Repairs nearby friendly structures & refreshes stamina
-    spawnAoeRing(state, 'heal', u.x, u.z, 7.5, 0xffd166, 0.55);
+    // AoE Repair Wave! Dual golden shockwave + sparking anvil fanfare!
+    spawnAoeRing(state, 'heal', u.x, u.z, 8.2, 0xffd166, 0.72);
+    spawnAoeRing(state, 'spin', u.x, u.z, 5.2, 0xfff3b0, 0.45);
+    particles.burst(u.x, 1.4, u.z, 0xffd166, 18, { speed: 7, up: 8, box: true });
+    particles.starburst(u.x, 1.9, u.z, 0xffb703, 1.85);
     let repaired = 0;
     for (const st of state.structures) {
       if ((st.team === u.team || st.team === 'neutral') && st.built && st.hp < st.maxHp) {
@@ -382,15 +385,21 @@ export function performClassAbility(
     }
     healUnit(ctx, u, 28, u);
     spawnSpeechBubble(state, u.id, repaired > 0 ? pickLine('repair') : 'Build boost!', '#ffe8a3', 1.9);
-    if (u.isPlayer) audio.repairWave();
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 24)) audio.repairWave();
+    if (u.isPlayer) {
+      state.screenShake = Math.max(state.screenShake, 0.35);
+      ctx.onRumble?.(0.55, 160);
+    }
     return true;
   }
 
   if (u.unitClass === 'warrior') {
-    // Royal Warcry! Knockback shockwave roar + brief invulnerability!
-    spawnAoeRing(state, 'spin', u.x, u.z, 5.8, 0xffd166, 0.48);
-    particles.starburst(u.x, 1.8, u.z, 0xffe066, 2.0);
-    particles.smokePuff(u.x, 0.9, u.z, 0xfff8e7, 6, 1.5);
+    // Royal Warcry! MASSIVE dual golden shockwave slam + battle roar + screen shake!
+    spawnAoeRing(state, 'spin', u.x, u.z, 6.8, 0xffd166, 0.58);
+    spawnAoeRing(state, 'fire', u.x, u.z, 4.2, 0xff595e, 0.42);
+    particles.starburst(u.x, 2.0, u.z, 0xffe066, 2.6);
+    particles.burst(u.x, 1.2, u.z, 0xff9f1c, 22, { speed: 10, up: 9, box: true });
+    particles.smokePuff(u.x, 0.9, u.z, 0xfff8e7, 9, 1.9);
     u.invulnTimer = Math.max(u.invulnTimer, 0.9);
     for (const other of state.units) {
       if (!other.alive || other.team === u.team) continue;
@@ -404,9 +413,13 @@ export function performClassAbility(
       }
     }
     spawnSpeechBubble(state, u.id, pickLine('warCry'), '#ffd166', 1.8);
-    if (u.isPlayer) {
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 26)) {
       audio.warcry();
-      ctx.onRumble?.(0.65, 190);
+      audio.boom();
+    }
+    if (u.isPlayer) {
+      state.screenShake = Math.max(state.screenShake, 0.55);
+      ctx.onRumble?.(0.75, 220);
     }
     return true;
   }
@@ -449,30 +462,40 @@ export function performClassAbility(
   }
 
   if (u.unitClass === 'mage') {
-    // CHICKEN POLYMORPH! Turns nearby enemies into tiny clucking chickens for 3.6s!
-    spawnAoeRing(state, 'ice', u.x, u.z, 6.2, 0xffd166, 0.52);
-    particles.smokePuff(u.x, 1.0, u.z, 0xffffff, 8, 1.6);
+    // CHICKEN POLYMORPH! Massive magical star burst + feather storm + frantic clucking!
+    spawnAoeRing(state, 'ice', u.x, u.z, 7.0, 0xffd166, 0.65);
+    spawnAoeRing(state, 'spin', u.x, u.z, 5.0, 0xc77dff, 0.48);
+    particles.smokePuff(u.x, 1.0, u.z, 0xffffff, 12, 1.9);
+    particles.burst(u.x, 1.5, u.z, 0xc77dff, 20, { speed: 9, up: 8, box: true });
+    particles.starburst(u.x, 2.1, u.z, 0xffe066, 2.3);
     for (const other of state.units) {
       if (!other.alive || other.team === u.team) continue;
       if (Math.hypot(other.x - u.x, other.z - u.z) < 6.4) {
         other.polymorphTimer = 3.6;
         other.slowTimer = 3.6;
         other.vy = 5.5;
-        particles.burst(other.x, 1.3, other.z, 0xffffff, 8, { speed: 5, up: 6 });
+        particles.burst(other.x, 1.3, other.z, 0xffffff, 10, { speed: 6, up: 7 });
         spawnSpeechBubble(state, other.id, pickLine('chicken'), '#fff3b0', 2.4);
       }
     }
-    if (u.isPlayer) {
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 26)) {
       audio.chickenCluck();
-      ctx.onRumble?.(0.45, 120);
+      audio.iceCast();
+    }
+    if (u.isPlayer) {
+      state.screenShake = Math.max(state.screenShake, 0.4);
+      ctx.onRumble?.(0.55, 150);
     }
     return true;
   }
 
   if (u.unitClass === 'priest') {
-    // Sanctuary golden healing ring!
-    spawnAoeRing(state, 'heal', u.x, u.z, 7.6, 0xffe066, 0.75);
-    particles.burst(u.x, 1.5, u.z, 0xffe066, 16, { speed: 6, up: 6, gravity: 2 });
+    // Sanctuary MASSIVE radiant golden healing dome + sky sparkles!
+    spawnAoeRing(state, 'heal', u.x, u.z, 8.6, 0xffe066, 0.85);
+    spawnAoeRing(state, 'spin', u.x, u.z, 6.2, 0x80ffdb, 0.6);
+    particles.burst(u.x, 1.6, u.z, 0xffe066, 26, { speed: 7.5, up: 8, gravity: 1.5 });
+    particles.burst(u.x, 1.6, u.z, 0x80ffdb, 16, { speed: 6, up: 7, gravity: 1.5 });
+    particles.starburst(u.x, 2.2, u.z, 0xffe066, 2.5);
     for (const ally of state.units) {
       if (!ally.alive || ally.team !== u.team) continue;
       if (Math.hypot(ally.x - u.x, ally.z - u.z) < 7.8) {
@@ -482,7 +505,11 @@ export function performClassAbility(
       }
     }
     spawnSpeechBubble(state, u.id, pickLine('heal'), '#e0fbfc', 2.0);
-    if (u.isPlayer) audio.sanctuaryChime();
+    if (u.isPlayer || isNearPlayer(ctx, u.x, u.z, 26)) audio.sanctuaryChime();
+    if (u.isPlayer) {
+      state.screenShake = Math.max(state.screenShake, 0.25);
+      ctx.onRumble?.(0.4, 120);
+    }
     return true;
   }
 

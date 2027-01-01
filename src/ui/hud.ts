@@ -22,6 +22,7 @@ export interface HudCallbacks {
   onTogglePause: () => void;
   onQuitToTitle: () => void;
   onSelectMap: (mapId: MapId) => void;
+  onSelectTeamSize: (size: number) => void;
   onExportCakeGLB: () => void;
   onToggleSlot: (slot: 1 | 2 | 3 | 4) => void;
   onCycleSlotTeam: (slot: 1 | 2 | 3 | 4) => void;
@@ -46,6 +47,7 @@ export class HudUI {
   private lastPaused = false;
   private lastSpeedLines = false;
   private activeMap: MapId = 'meadow';
+  private activeTeamSize = 16;
   private localPlayers: LocalPlayerConfig[] = [];
   private lastPartyHtml = '';
   private showSettings = false;
@@ -62,6 +64,11 @@ export class HudUI {
 
   public setActiveMap(mapId: MapId): void {
     this.activeMap = mapId;
+    if (this.lastPhase === 'title') this.renderTitle();
+  }
+
+  public setActiveTeamSize(size: number): void {
+    this.activeTeamSize = size;
     if (this.lastPhase === 'title') this.renderTitle();
   }
 
@@ -185,6 +192,15 @@ export class HudUI {
               return `<button class="toon-btn map-btn ${this.activeMap === id ? 'selected' : ''}" data-map="${id}">${m.emoji} ${m.name}</button>`;
             }).join('')}
           </div>
+          <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:2px 0">
+            <span style="font-weight:900;font-size:12px;color:#fff;text-shadow:0 2px 0 #261a1e;letter-spacing:0.5px">TEAM SIZE:</span>
+            ${[4, 8, 12, 16, 24]
+              .map(
+                (sz) =>
+                  `<button class="toon-btn team-size-btn ${this.activeTeamSize === sz ? 'selected' : ''}" data-team-size="${sz}" style="padding:4px 10px;font-size:12px">${sz}v${sz}</button>`
+              )
+              .join('')}
+          </div>
           <button id="btn-play" class="toon-btn play-btn">PLAY!</button>
           <div class="toon-card controls-strip">
             <span class="key-chip"><span class="key-cap">WASD</span> Move</span>
@@ -203,6 +219,12 @@ export class HudUI {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).dataset.map as MapId;
         this.cb.onSelectMap(id);
+      });
+    });
+    this.root.querySelectorAll('[data-team-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sz = Number((btn as HTMLElement).dataset.teamSize);
+        this.cb.onSelectTeamSize(sz);
       });
     });
     this.root.querySelectorAll('[data-toggle-slot]').forEach((btn) => {

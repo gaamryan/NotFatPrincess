@@ -27,7 +27,7 @@ import { MapId } from '../maps';
 import { getLevelBlueprint } from './levelBlueprints';
 import { GRAYBOX_MAPS, isGrayboxMap } from './grayboxMaps';
 
-export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow'): MatchState {
+export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow', teamSize = TEAM_SIZE): MatchState {
   const bp = getLevelBlueprint(mapId);
   const gb = isGrayboxMap(mapId) ? GRAYBOX_MAPS[mapId] : null;
   mapScale = gb ? gb.linearScale : bp.scale;
@@ -531,7 +531,7 @@ export function createInitialMatchState(mapScale = 1.0, mapId: MapId = 'meadow')
       : CASTLE_POSITIONS[team].spawn;
     const dir = team === 'blue' ? 1 : -1;
 
-    for (let i = 0; i < TEAM_SIZE; i++) {
+    for (let i = 0; i < teamSize; i++) {
       const id = nextId++;
       const isPlayer = team === 'blue' && i === 0;
       if (isPlayer) playerId = id;

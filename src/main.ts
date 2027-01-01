@@ -78,6 +78,7 @@ const particles = new ParticleSystem(scene);
 
 // Dynamic visual registries
 let selectedMapId: MapId = 'meadow';
+let selectedTeamSize = 16;
 let state: MatchState = createInitialMatchState();
 let world: WorldVisuals = buildWorld(
   scene,
@@ -326,7 +327,7 @@ function resetMatch(startImmediately: boolean): void {
   scene.remove(world.group);
 
   const initScale = selectedMapId === 'meadow' ? 1.0 : 2.2;
-  state = createInitialMatchState(initScale, selectedMapId);
+  state = createInitialMatchState(initScale, selectedMapId, selectedTeamSize);
   state.mapId = selectedMapId;
   if (selectedMapId === 'cyber' || selectedMapId === 'mars') {
     state.mounts.forEach((m) => (m.kind = 'hoverbike'));
@@ -377,6 +378,11 @@ const hud = new HudUI(hudEl, {
   onSelectMap: (mapId: MapId) => {
     selectedMapId = mapId;
     hud.setActiveMap(mapId);
+    resetMatch(false);
+  },
+  onSelectTeamSize: (size: number) => {
+    selectedTeamSize = size;
+    hud.setActiveTeamSize(size);
     resetMatch(false);
   },
   onExportCakeGLB: () => {
