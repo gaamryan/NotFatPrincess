@@ -618,48 +618,94 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
   upgradeHalo.position.y = 0.06;
   root.add(upgradeHalo);
 
-  // Legs
+  // Chunky cartoon legs with forward-pointing rounded boots for crisp stride readability!
   const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.22, 0.42, 0);
+  leftLeg.position.set(-0.24, 0.44, 0);
   const legGeo = new THREE.CapsuleGeometry(0.14, 0.16, 4, 8);
   const lLegMesh = new THREE.Mesh(legGeo, bootMat);
   lLegMesh.position.y = -0.18;
   addOutline(lLegMesh, 1.12);
   leftLeg.add(lLegMesh);
+  const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), bootMat);
+  lBoot.position.set(0, -0.34, 0.08);
+  addOutline(lBoot, 1.1);
+  leftLeg.add(lBoot);
   bodyPivot.add(leftLeg);
 
   const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.22, 0.42, 0);
+  rightLeg.position.set(0.24, 0.44, 0);
   const rLegMesh = new THREE.Mesh(legGeo, bootMat);
   rLegMesh.position.y = -0.18;
   addOutline(rLegMesh, 1.12);
   rightLeg.add(rLegMesh);
+  const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), bootMat);
+  rBoot.position.set(0, -0.34, 0.08);
+  addOutline(rBoot, 1.1);
+  rightLeg.add(rBoot);
   bodyPivot.add(rightLeg);
 
-  // Chunky chibi torso
+  // Expressive sculpted chibi torso: flared tunic skirt + chest + gold-trimmed collar!
   const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.46, 0.28, 6, 12),
+    new THREE.CylinderGeometry(0.46, 0.38, 0.56, 12),
     tunicMat
   );
-  torso.position.y = 0.78;
+  torso.position.y = 0.88;
   torso.castShadow = true;
   addOutline(torso, 1.07);
   bodyPivot.add(torso);
 
-  // Belt
-  const belt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.49, 0.49, 0.14, 12),
-    regMat(darkCol)
+  const tunicSkirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.4, 0.56, 0.32, 12),
+    tunicMat
   );
-  belt.position.y = 0.6;
-  bodyPivot.add(belt);
+  tunicSkirt.position.y = 0.48;
+  tunicSkirt.castShadow = true;
+  addOutline(tunicSkirt, 1.07);
+  bodyPivot.add(tunicSkirt);
 
-  // Belt buckle
-  const buckle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.2, 0.16, 0.1),
+  // Warm cream/gold center tunic trim + collar ring!
+  const collar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.38, 0.085, 6, 14),
+    toonMat(0xfff3d1)
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 1.14;
+  addOutline(collar, 1.08);
+  bodyPivot.add(collar);
+
+  const chestStripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.52, 0.12),
     toonMat(0xffd166)
   );
-  buckle.position.set(0, 0.6, 0.47);
+  chestStripe.position.set(0, 0.86, 0.38);
+  bodyPivot.add(chestStripe);
+
+  // Chunky puffed shoulders for crisp arm-swing silhouettes!
+  for (const sx of [-1, 1]) {
+    const puff = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 10, 8),
+      regMat(darkCol)
+    );
+    puff.position.set(sx * 0.5, 1.02, 0);
+    puff.castShadow = true;
+    addOutline(puff, 1.1);
+    bodyPivot.add(puff);
+  }
+
+  // Leather Belt & gold buckle
+  const belt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.43, 0.15, 12),
+    toonMat(0x5c3d2e)
+  );
+  belt.position.y = 0.62;
+  addOutline(belt, 1.06);
+  bodyPivot.add(belt);
+
+  const buckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.17, 0.12),
+    toonMat(0xffd166)
+  );
+  buckle.position.set(0, 0.62, 0.41);
   bodyPivot.add(buckle);
 
   // 25% BIGGER chunky chibi head so expressive faces & hats pop unmistakably!

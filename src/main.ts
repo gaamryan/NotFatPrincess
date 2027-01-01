@@ -849,6 +849,10 @@ function syncVisuals(dt: number): void {
     const targetHeadY = 1.68 + (moving ? Math.abs(Math.sin(u.walkPhase)) * 0.035 : 0);
     rig.head.position.y += (targetHeadY - rig.head.position.y) * Math.min(1, dt * 12);
 
+    // Expressive body posture: forward sprint lean, recoil when hurt, gentle idle breathing!
+    const targetLeanX = u.hitFlash > 0 ? -0.22 : u.attackAnim > 0 ? 0.18 : moving ? 0.14 * runFactor : Math.sin(t * 2.2 + u.id) * 0.02;
+    rig.bodyPivot.rotation.x += (targetLeanX - rig.bodyPivot.rotation.x) * Math.min(1, dt * 12);
+
     // Smooth athletic leg stride & gentle flowing cape motion!
     rig.capeMesh.rotation.x = 0.2 + (moving ? 0.34 * runFactor + Math.abs(Math.sin(u.walkPhase)) * 0.2 : Math.sin(t * 2.4 + u.id) * 0.05);
     const swing = Math.sin(u.walkPhase) * (moving ? 0.92 * Math.max(0.5, runFactor) : 0.03);
