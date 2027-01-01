@@ -17,6 +17,8 @@ export const HIGGSFIELD_GLB_ASSETS = {
   throne: '/models/throne.glb',
   boar: '/models/boar.glb',
   catapult: '/models/catapult.glb',
+  outpostTower: '/models/outpost-tower.glb',
+  chibiPine: '/models/chibi-pine.glb',
 } as const;
 
 export async function preloadGameGLBs(): Promise<void> {

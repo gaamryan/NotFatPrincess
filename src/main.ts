@@ -53,6 +53,14 @@ const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerH
 camera.position.set(-28, 36, 42);
 camera.lookAt(-20, 0, 0);
 
+// Independent cameras for TRUE 2-4 player local split-screen multiplayer!
+const splitCameras = [
+  camera,
+  new THREE.PerspectiveCamera(34, 1, 1, 260),
+  new THREE.PerspectiveCamera(34, 1, 1, 260),
+  new THREE.PerspectiveCamera(34, 1, 1, 260),
+];
+
 // Warm golden-afternoon sun + cool sky bounce
 const hemiLight = new THREE.HemisphereLight(0xd9f2ff, 0x56a336, 1.05);
 scene.add(hemiLight);
@@ -1381,8 +1389,57 @@ function animate(now: number): void {
 
   const playerForMood = state.units.find((u) => u.id === state.playerId);
   const playerMoodEmoji = playerForMood ? EMOTION_EMOJI[getUnitEmotion(playerForMood)] : '😊';
-  renderer.render(scene, camera);
-  overhead.update(state, camera, window.innerWidth, window.innerHeight, gp.connected, dt);
+
+  // TRUE 1-4 Player Local Split-Screen Rendering!
+  const activeHumans = state.phase === 'playing'
+    ? localPlayers.filter((p) => p.active)
+    : [];
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  if (activeHumans.length <= 1) {
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, W, H);
+    if (camera.aspect !== W / H) {
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+    }
+    renderer.render(scene, camera);
+    overhead.update(state, camera, W, H, gp.connected, dt);
+  } else {
+    renderer.setScissorTest(true);
+    const zoom = settings.cameraZoom ?? 1.0;
+    const panes: Array<[number, number, number, number]> =
+      activeHumans.length === 2
+        ? [
+            [0, 0, Math.floor(W / 2) - 2, H],
+            [Math.floor(W / 2) + 2, 0, Math.floor(W / 2) - 2, H],
+          ]
+        : [
+            [0, Math.floor(H / 2) + 2, Math.floor(W / 2) - 2, Math.floor(H / 2) - 2],
+            [Math.floor(W / 2) + 2, Math.floor(H / 2) + 2, Math.floor(W / 2) - 2, Math.floor(H / 2) - 2],
+            [0, 0, Math.floor(W / 2) - 2, Math.floor(H / 2) - 2],
+            [Math.floor(W / 2) + 2, 0, Math.floor(W / 2) - 2, Math.floor(H / 2) - 2],
+          ];
+    activeHumans.forEach((lp, idx) => {
+      const [vx, vy, vw, vh] = panes[idx];
+      const cam = splitCameras[idx];
+      const unit = state.units.find((u) => u.localPlayerSlot === lp.slot);
+      if (unit) {
+        const tx = unit.x;
+        const tz = unit.z;
+        cam.position.lerp(new THREE.Vector3(tx, 34 * zoom, tz + 30 * zoom), Math.min(1, dt * 8));
+        cam.lookAt(tx, 0.8, tz);
+      }
+      cam.aspect = vw / Math.max(1, vh);
+      cam.updateProjectionMatrix();
+      renderer.setViewport(vx, vy, vw, vh);
+      renderer.setScissor(vx, vy, vw, vh);
+      renderer.render(scene, cam);
+    });
+    renderer.setScissorTest(false);
+    // Keep overhead UI cleanly hidden/uncluttered or anchored to P1 when split
+    overhead.update(state, camera, W, H, gp.connected, dt);
+  }
   hud.update(state, audio.isMuted(), gp.connected, dt, playerMoodEmoji, Math.round(smoothFps));
 }
 

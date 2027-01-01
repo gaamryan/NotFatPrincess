@@ -614,7 +614,10 @@ export class HudUI {
     this.root.innerHTML = `
       <div class="toon-card top-bar" id="top-bar">
         <div class="team-block blue">
-          <div class="team-emblem blue">💙</div>
+          <div class="team-emblem blue" style="font-size:15px;font-weight:900;min-width:44px;flex-direction:column;line-height:1">
+            <span>🏰</span>
+            <span id="blue-kills" style="font-size:13px">0</span>
+          </div>
           <div class="team-meta">
             <div class="team-name" style="color:#194d9e">BLUE TEAM</div>
             <div class="team-weight" id="blue-status">Princess T0</div>
@@ -623,10 +626,14 @@ export class HudUI {
         <div class="center-clock">
           <div class="clock-label" id="clock-label">HOLD THRONE</div>
           <div class="clock-value" id="clock-value">00:00</div>
+          <div id="top-hearts" style="font-size:14px;letter-spacing:1px;line-height:1.1">❤️❤️❤️❤️❤️❤️</div>
           <div class="outpost-dots" id="op-dots"></div>
         </div>
         <div class="team-block red">
-          <div class="team-emblem red">❤️</div>
+          <div class="team-emblem red" style="font-size:15px;font-weight:900;min-width:44px;flex-direction:column;line-height:1">
+            <span>🏰</span>
+            <span id="red-kills" style="font-size:13px">0</span>
+          </div>
           <div class="team-meta">
             <div class="team-name" style="color:#9e1b28">RED TEAM</div>
             <div class="team-weight" id="red-status">Princess T0</div>
@@ -691,23 +698,31 @@ export class HudUI {
         <div class="player-info">
           <div class="player-class-name">
             <span id="p-name">Warrior</span>
+            <span style="font-size:12px;color:#b5651d;font-weight:900" id="p-score">⭐ 0</span>
             <span style="font-size:12px;color:#6c4d52" id="p-kda">0 KO</span>
           </div>
-          <div class="hp-track">
-            <div class="hp-fill" id="p-hp-fill" style="width:100%"></div>
-            <div class="hp-text" id="p-hp-text">185 / 185</div>
-          </div>
+          <div id="p-hearts" style="font-size:16px;letter-spacing:1.5px;line-height:1.15;margin:1px 0">❤️❤️❤️❤️❤️❤️</div>
           <div class="player-chips" id="p-chips"></div>
         </div>
       </div>
 
       <div class="bottom-right">
-        <div class="toon-card econ-bar">
-          <div class="econ-item">🪵 <span id="econ-wood">0</span></div>
-          <div class="econ-item">💎 <span id="econ-ore">0</span></div>
-          <div class="econ-item">🍰 <span id="econ-cake">0</span></div>
-          <div class="econ-item" title="Collect 3 Relic Orbs to summon a Cake Golem or UFO!">🔮 <span id="econ-relic">0/3</span></div>
-          <div class="econ-item" id="fps-badge" style="font-size:12px;color:#2f9e44">60 FPS</div>
+        <div class="toon-card econ-bar" style="flex-direction:column;gap:3px;align-items:stretch;padding:6px 10px">
+          <div style="display:flex;gap:10px;align-items:center;justify-content:center">
+            <div class="econ-item">🪵 <span id="econ-wood">0</span>/8</div>
+            <div class="econ-item">💎 <span id="econ-ore">0</span>/6</div>
+            <div class="econ-item">🍰 <span id="econ-cake">0</span></div>
+            <div class="econ-item" title="Collect 3 Relic Orbs to summon a Cake Golem or UFO!">🔮 <span id="econ-relic">0/3</span></div>
+            <div class="econ-item" id="fps-badge" style="font-size:12px;color:#2f9e44">60 FPS</div>
+          </div>
+          <div style="display:flex;gap:4px;height:6px">
+            <div style="flex:1;background:#e8dcc8;border:1.5px solid #261a1e;border-radius:99px;overflow:hidden" title="Wood needed for Hat Upgrade (8)">
+              <div id="econ-wood-bar" style="width:0%;height:100%;background:#b87333"></div>
+            </div>
+            <div style="flex:1;background:#e8dcc8;border:1.5px solid #261a1e;border-radius:99px;overflow:hidden" title="Ore needed for Hat Upgrade (6)">
+              <div id="econ-ore-bar" style="width:0%;height:100%;background:#48cae4"></div>
+            </div>
+          </div>
         </div>
         <div class="toon-card minimap-wrap">
           <canvas id="minimap" width="210" height="138"></canvas>
@@ -869,12 +884,32 @@ export class HudUI {
           ? '0 5px 0 #261a1e, 0 0 18px rgba(255, 209, 102, 0.7), inset 0 2px 0 rgba(255,255,255,0.85)'
           : '';
       }
+      const bkEl = this.root.querySelector('#blue-kills');
+      if (bkEl) bkEl.textContent = String(state.teams.blue.kills);
+      const rkEl = this.root.querySelector('#red-kills');
+      if (rkEl) rkEl.textContent = String(state.teams.red.kills);
+
       const kda = this.root.querySelector('#p-kda');
       if (kda) kda.textContent = `${player.kills} KO`;
-      const fill = this.root.querySelector('#p-hp-fill') as HTMLElement | null;
-      if (fill) fill.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
-      const hpText = this.root.querySelector('#p-hp-text');
-      if (hpText) hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+      const score = player.kills * 100 + player.cakesFed * 50 + player.rescues * 120 + Math.round(player.healingDone * 0.5);
+      const scoreEl = this.root.querySelector('#p-score');
+      if (scoreEl) scoreEl.textContent = `⭐ ${score}`;
+
+      // Classic 6-Heart Health Meter (Top Bar + Player Card!)
+      const totalHearts = 6;
+      const ratio = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
+      const fullH = Math.ceil(ratio * totalHearts);
+      const heartsHtml = '❤️'.repeat(fullH) + '🖤'.repeat(Math.max(0, totalHearts - fullH));
+      const pHearts = this.root.querySelector('#p-hearts');
+      if (pHearts) pHearts.textContent = heartsHtml;
+      const tHearts = this.root.querySelector('#top-hearts');
+      if (tHearts) tHearts.textContent = heartsHtml;
+
+      // Visual Wood / Ore Resource Tracker Bars (towards Lv.2 Hat Upgrade: 8W / 6O!)
+      const wb = this.root.querySelector('#econ-wood-bar') as HTMLElement | null;
+      if (wb) wb.style.width = `${Math.min(100, (state.teams[player.team].wood / 8) * 100)}%`;
+      const ob = this.root.querySelector('#econ-ore-bar') as HTMLElement | null;
+      if (ob) ob.style.width = `${Math.min(100, (state.teams[player.team].ore / 6) * 100)}%`;
 
       const chips: string[] = [];
       if (player.dodgeCooldown > 0.05) {

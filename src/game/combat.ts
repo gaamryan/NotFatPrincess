@@ -160,7 +160,15 @@ export function applyDamage(
   }
   if (dmg >= 14 || options?.isHeavy) {
     const bloodOn = ctx.bloodEnabled !== false;
-    ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xc9182b : 0xffe066, options?.isHeavy ? 1.25 : 0.8);
+    ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xc9182b : 0xffe066, options?.isHeavy ? 1.9 : 1.25);
+    if (bloodOn && options?.isHeavy) {
+      ctx.particles.splatterDecal(
+        target.x + (Math.random() - 0.5) * 1.4,
+        target.z + (Math.random() - 0.5) * 1.4,
+        0x9b111e,
+        1.1
+      );
+    }
   }
 
   if (target.isPlayer || attacker?.isPlayer) {
@@ -235,9 +243,9 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
     });
   }
 
-  // Big slapstick KO burst + shockwave ring + flying comic confetti!
+  // Big slapstick KO burst + MASSIVE classic Fat Princess blood pool + spray decals!
   const bloodOn = ctx.bloodEnabled !== false;
-  ctx.particles.burst(target.x, 1.0, target.z, bloodOn ? 0xc9182b : 0xff8fab, 20, { speed: 9.5, up: 9, scale: 1.3 });
+  ctx.particles.burst(target.x, 1.0, target.z, bloodOn ? 0xc9182b : 0xff8fab, 26, { speed: 11, up: 10, scale: 1.45 });
   ctx.particles.burst(target.x, 1.0, target.z, TEAM_COLORS[target.team].primary, 10, {
     speed: 8,
     up: 8,
@@ -246,7 +254,17 @@ export function killUnit(ctx: CombatContext, target: Unit, attacker: Unit | null
   ctx.particles.burst(target.x, 1.2, target.z, 0xffe066, 6, { speed: 7, up: 10, scale: 0.9, box: true });
   ctx.particles.smokePuff(target.x, 0.85, target.z, 0xfff8e7, 6, 1.65);
   ctx.particles.starburst(target.x, 1.8, target.z, 0xffd166, 1.9);
-  ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xba1222 : 0x80ffdb, 1.65);
+  ctx.particles.splatterDecal(target.x, target.z, bloodOn ? 0xb50d1d : 0x80ffdb, 2.5);
+  for (let sp = 0; sp < 3; sp++) {
+    const a = Math.random() * Math.PI * 2;
+    const dist = 0.8 + Math.random() * 1.7;
+    ctx.particles.splatterDecal(
+      target.x + Math.cos(a) * dist,
+      target.z + Math.sin(a) * dist,
+      bloodOn ? 0xd90429 : 0xffe066,
+      0.8 + Math.random() * 0.75
+    );
+  }
   spawnAoeRing(ctx.state, 'dust', target.x, target.z, 2.8, 0xffe066, 0.38);
 
   if (target.isPlayer || attacker?.isPlayer) {
