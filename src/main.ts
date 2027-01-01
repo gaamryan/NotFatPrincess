@@ -835,13 +835,19 @@ function syncVisuals(dt: number): void {
       rig.rightArm.rotation.z = moving ? -0.18 : 0;
     }
 
-    // Juicy cartoon squash-and-stretch on hits & snappy attack bursts!
+    // Juicy cartoon squash-and-stretch on hits & snappy attack bursts + weapon scale pop!
     if (u.hitFlash > 0) {
       rig.bodyPivot.scale.set(1.26, 0.78, 1.26);
-    } else if (u.attackAnim > 0.14) {
+      rig.weaponAnchor.scale.setScalar(1.0);
+    } else if (u.attackAnim > 0.08) {
       rig.bodyPivot.scale.set(0.92, 1.12, 1.08);
+      rig.weaponAnchor.scale.setScalar(1.36);
+    } else if (u.charging && u.chargeRatio > 0.1) {
+      rig.bodyPivot.scale.set(1, 1, 1);
+      rig.weaponAnchor.scale.setScalar(1.0 + u.chargeRatio * 0.42);
     } else {
       rig.bodyPivot.scale.set(1, 1, 1);
+      rig.weaponAnchor.scale.setScalar(1.0);
     }
 
     // Charge ring glow & dramatic power-up aura!

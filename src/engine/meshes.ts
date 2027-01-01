@@ -208,99 +208,140 @@ function makeWeaponMesh(unitClass: UnitClass, upgraded: boolean): THREE.Group {
 
   if (unitClass === 'worker') {
     const handle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.07, 1.15, 6),
+      new THREE.CylinderGeometry(0.095, 0.11, 1.85, 7),
       toonMat(0x8d5524)
     );
-    handle.position.y = 0.45;
+    handle.position.y = 0.78;
     addOutline(handle, 1.12);
     g.add(handle);
 
     const head = new THREE.Mesh(
-      new THREE.BoxGeometry(0.58, 0.28, 0.28),
+      new THREE.BoxGeometry(upgraded ? 1.18 : 1.02, 0.54, 0.54),
       toonMat(upgraded ? 0xffb703 : 0x9aa5b1)
     );
-    head.position.y = 0.95;
+    head.position.y = 1.62;
     addOutline(head, 1.1);
     g.add(head);
+
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.6, 0.6),
+      toonMat(0x4a3b32)
+    );
+    band.position.y = 1.62;
+    g.add(band);
   } else if (unitClass === 'warrior') {
     const hilt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6),
+      new THREE.CylinderGeometry(0.09, 0.095, 0.52, 6),
       toonMat(0x5c3d2e)
     );
-    hilt.position.y = 0.1;
+    hilt.position.y = 0.18;
     g.add(hilt);
 
+    const pommel = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 8, 8),
+      toonMat(0xffd166)
+    );
+    pommel.position.y = -0.06;
+    addOutline(pommel, 1.12);
+    g.add(pommel);
+
     const guard = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.1, 0.14),
+      new THREE.BoxGeometry(upgraded ? 0.96 : 0.82, 0.18, 0.24),
       toonMat(upgraded ? 0xffd166 : 0xb8c2cc)
     );
-    guard.position.y = 0.28;
+    guard.position.y = 0.44;
     addOutline(guard, 1.1);
     g.add(guard);
 
     const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(upgraded ? 0.28 : 0.2, upgraded ? 1.38 : 1.12, 0.08),
+      new THREE.BoxGeometry(upgraded ? 0.54 : 0.42, upgraded ? 2.55 : 2.1, 0.13),
       toonMat(upgraded ? 0xffe599 : 0xe2e8f0)
     );
-    blade.position.y = upgraded ? 0.96 : 0.84;
+    blade.position.y = upgraded ? 1.66 : 1.44;
     addOutline(blade, 1.12);
     g.add(blade);
   } else if (unitClass === 'ranger') {
     const bow = new THREE.Mesh(
-      new THREE.TorusGeometry(0.56, 0.07, 6, 12, Math.PI * 1.1),
+      new THREE.TorusGeometry(0.95, 0.11, 7, 14, Math.PI * 1.14),
       toonMat(upgraded ? 0x2ec4b6 : 0x8d5524)
     );
-    bow.rotation.z = -Math.PI * 0.55;
+    bow.rotation.z = -Math.PI * 0.57;
     bow.rotation.y = Math.PI / 2;
-    bow.position.set(0, 0.42, 0.15);
+    bow.position.set(0, 0.65, 0.22);
     addOutline(bow, 1.12);
     g.add(bow);
 
     const arrow = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5),
+      new THREE.CylinderGeometry(0.055, 0.055, 1.5, 6),
       toonMat(0xf4e4c1)
     );
     arrow.rotation.x = Math.PI / 2;
-    arrow.position.set(0, 0.42, 0.25);
+    arrow.position.set(0, 0.65, 0.36);
+    addOutline(arrow, 1.14);
     g.add(arrow);
+
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.32, 6),
+      toonMat(upgraded ? 0x72efdd : 0xcbd5e1)
+    );
+    tip.rotation.x = Math.PI / 2;
+    tip.position.set(0, 0.65, 1.12);
+    addOutline(tip, 1.12);
+    g.add(tip);
   } else if (unitClass === 'mage') {
     const staff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.07, 1.45, 6),
+      new THREE.CylinderGeometry(0.095, 0.115, 2.2, 7),
       toonMat(0x6c4223)
     );
-    staff.position.y = 0.58;
+    staff.position.y = 0.92;
     addOutline(staff, 1.12);
     g.add(staff);
 
     const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 10, 10),
+      new THREE.SphereGeometry(0.44, 12, 12),
       toonMat(upgraded ? 0x72efdd : 0xff6b35, {
         emissive: upgraded ? 0x00b4d8 : 0xff4500,
-        emissiveIntensity: 0.9,
+        emissiveIntensity: 0.95,
       })
     );
-    orb.position.y = 1.38;
+    orb.position.y = 2.08;
     addOutline(orb, 1.1);
     g.add(orb);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.56, 0.06, 6, 14),
+      toonMat(upgraded ? 0xe0fbfc : 0xffd166)
+    );
+    halo.position.y = 2.08;
+    halo.rotation.x = Math.PI * 0.35;
+    g.add(halo);
   } else if (unitClass === 'priest') {
     const staff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.07, 1.38, 6),
+      new THREE.CylinderGeometry(0.095, 0.115, 2.1, 7),
       toonMat(0xe9ecef)
     );
-    staff.position.y = 0.55;
+    staff.position.y = 0.88;
     addOutline(staff, 1.12);
     g.add(staff);
 
     const gem = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.24, 0),
+      new THREE.OctahedronGeometry(0.42, 0),
       toonMat(upgraded ? 0xff4d6d : 0x80ffdb, {
         emissive: upgraded ? 0xd90429 : 0x48bfe3,
-        emissiveIntensity: 0.85,
+        emissiveIntensity: 0.9,
       })
     );
-    gem.position.y = 1.36;
+    gem.position.y = 2.02;
     addOutline(gem, 1.1);
     g.add(gem);
+
+    const crossBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.2, 0.16),
+      toonMat(upgraded ? 0xff4d6d : 0xffd166)
+    );
+    crossBar.position.y = 1.62;
+    addOutline(crossBar, 1.1);
+    g.add(crossBar);
   }
 
   return g;
@@ -480,18 +521,18 @@ export function createUnitRig(team: Team, unitClass: UnitClass, isPlayer: boolea
 
   const shieldMesh = new THREE.Group();
   const sDisc = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.76, 0.68),
+    new THREE.BoxGeometry(0.2, 1.22, 1.05),
     toonMat(teamCol)
   );
   addOutline(sDisc, 1.1);
   shieldMesh.add(sDisc);
   const sBoss = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 8, 8),
+    new THREE.SphereGeometry(0.26, 8, 8),
     toonMat(0xffd166)
   );
-  sBoss.position.x = -0.08;
+  sBoss.position.x = -0.12;
   shieldMesh.add(sBoss);
-  shieldMesh.position.set(-0.22, -0.1, 0.18);
+  shieldMesh.position.set(-0.3, -0.04, 0.22);
   shieldMesh.visible = false;
   leftArm.add(shieldMesh);
 
