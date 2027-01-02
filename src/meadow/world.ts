@@ -18,6 +18,7 @@ export const inside=(p:{x:number;z:number},r:Rect)=>Math.abs(p.x-r.x)<=r.w/2&&Ma
 export const clamp=(n:number,l:number,h:number)=>Math.max(l,Math.min(h,n));
 export const rect=(x:number,z:number,w:number,d:number):Rect=>({x,z,w,d});
 export class World {
+  protected halfX=HALF_X; protected halfZ=HALF_Z;
   bridgeHP=100;
   gates:Record<Team,number>={blue:100,red:100};
   solids:Solid[]=[];
@@ -57,7 +58,7 @@ export class World {
     const speed=TUNING.walk*s.slow/(1+b.weight*.42)*(b.charging?.48:1);
     let dx=input.x/norm*speed*dt,dz=input.z/norm*speed*dt;
     if(s.water&&wasGround)dz+=.45*dt;
-    const nx=clamp(b.x+dx,-HALF_X+b.radius,HALF_X-b.radius),nz=clamp(b.z+dz,-HALF_Z+b.radius,HALF_Z-b.radius);
+    const nx=clamp(b.x+dx,-this.halfX+b.radius,this.halfX-b.radius),nz=clamp(b.z+dz,-this.halfZ+b.radius,this.halfZ-b.radius);
     if(!this.isBlocked(b,nx,b.z))b.x=nx;if(!this.isBlocked(b,b.x,nz))b.z=nz;
     const ground=this.support(b.x,b.z,b.y,b.grounded?TUNING.stepHeight:.04);
     if(b.grounded&&ground<b.y-.05)b.grounded=false;
