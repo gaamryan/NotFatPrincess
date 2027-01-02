@@ -128,7 +128,7 @@ Six races x fifteen classes = 90 combinations and 450 move slots, not necessaril
 
 ## Production, testing and open work
 
-**Current review branch:** `meadow-river-vertical-slice`; original main not replaced. Three.js / TypeScript / Vite. Run repository dev server and open `meadow.html`, `harvest.html`, `slash-review.html`, `royal-review.html`. Meadow is the playable test slice; Harvest is separate art/traversal rehearsal, not full match; slash lab is standalone. Backdrop, render quality, scale and camera benchmarks are experiments, not final art. Meshy benchmarks plus locally authored equipment/hand corrections, hand-textured toon/ink shader and procedural environment forms. Validate source licenses/rights and generated asset anatomy before import; use original work. [Warrior and roster review](MEADOW_CHARACTER_REFINEMENT.md).
+**Current review branch:** `meadow-river-vertical-slice`; original main not replaced. Three.js / TypeScript / Vite. Run repository dev server and open `review.html` for a unified playtest menu, or `meadow.html`, `harvest.html`, `slash-review.html`, `royal-review.html`. Meadow is the playable test slice; Harvest is separate art/traversal rehearsal, not full match; slash lab is standalone. Backdrop, render quality, scale and camera benchmarks are experiments, not final art. Meshy benchmarks plus locally authored equipment/hand corrections, hand-textured toon/ink shader and procedural environment forms. Validate source licenses/rights and generated asset anatomy before import; use original work. [Warrior and roster review](MEADOW_CHARACTER_REFINEMENT.md).
 
 **Acceptance gates**
 1. Five-digit geometry and rig verified both sides and in animated contact; correct modular weapon/shield grips; unique silhouettes and readable team identity.
@@ -148,6 +148,8 @@ When changing the game, update this file in the same commit, label decision stat
 | 2027-01-01 | Storybook Brawlers evolved to Scribble & Smash: gritty weighted contours, harder lights/shadows, large hands/brows and cute/absurd contrast; original roster, mounts, summons, 15 maps and enemy concepts. |
 | 2027-01-02 | Confirmed hazard/friendly-fire/destruction/anatomy rules; 3D Warrior benchmark; expanded Meadow, initial race/class systems, expressive poses, destructible props, royalty art and hand QA. |
 | 2027-01-02 | Approved original weapon-ribbon concept; eight style lab. Refined sharp point-to-broad sweep, near-black stroke, torn ink and particles; Harvest study established. Living bible created. |
+
+| 2027-01-02 | Harvest round 3 adds painted cobbles, ground layering, orchard crops/trees, stronger silhouette and rocky woodland perimeter; playable review menu added. Collision geometry and Meadow gameplay unchanged. |
 
 Authoritative reference index:
 - [Level atlas](concepts/LEVEL_ATLAS.md), [combat design notes](concepts/COMBAT_DESIGN.md), [objectives and bosses](concepts/OBJECTIVES_AND_BOSSES.md), [approved hazard standards](concepts/HAZARD_STANDARDS.md).

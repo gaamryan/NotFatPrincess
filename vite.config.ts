@@ -9,6 +9,6 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     sourcemap: false,
-    rollupOptions: { input: { main: 'index.html', meadow: 'meadow.html', royalReview: 'royal-review.html', slashReview: 'slash-review.html', harvest: 'harvest.html' } },
+    rollupOptions: { input: {review: 'review.html',  main: 'index.html', meadow: 'meadow.html', royalReview: 'royal-review.html', slashReview: 'slash-review.html', harvest: 'harvest.html' } },
   },
 });

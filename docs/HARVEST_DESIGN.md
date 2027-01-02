@@ -25,3 +25,6 @@ Run the project dev server and open /harvest.html. WASD/arrows move; Space taps/
 
 ## Next production refinement
 Replace the simple procedural trees, stone structures, market and wagon with textured stylized meshes; enrich ground layering, terrain profiles, skyline framing, crops and orchard density; add expressive draft animals pulling the wagon, final Pumpkinstein behavior/animation and rewards, selected siege gates, match objectives/resources/outpost behavior, AI/network synchronization, hazard replication, loaded escort routes and multi-player visual/performance tests. Do not treat this pass as the final look or final collision set. Keep both permanent traversal routes viable even when destructibles change.
+
+## Round 3 — richer painted landscape
+The second visual pass adds warm chipped cobblestone roads with darker edges, layered painted vegetation/soil swaths, more defined wheat rows, fallen apples under trees, faceted leaf clusters, low path markers, stone tower window detail and a thicker exterior rock and woodland border. These are original procedural art refinements, not final individually sculpted assets. Collision shapes, route centerlines, destructible rules, map scale, wagon timing and hazard logic are unchanged. Cosmetic plants and low kerbs remain passable.
