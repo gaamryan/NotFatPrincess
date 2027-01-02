@@ -1,15 +1,20 @@
 import {World,spawn,clamp,type Body,type Team,TUNING} from './world.ts';
 import {resolveMove,teamMove,type ClassId,type RaceId,type Slot,RACES} from './classes.ts';
-export type Actor=Body&{id:number;classId:ClassId;race:RaceId;hp:number;cooldowns:Record<Slot,number>;facingX:number;facingZ:number;guard:number;respawn:number;ready:number;readySize:2|4;attackGlow:number};
+import timings from './combatTiming.json' with {type:'json'};
+export type ActionState={slot:Slot;elapsed:number;impact:number;duration:number;applied:boolean;serial:number};
+const timingTable:Partial<Record<ClassId,Record<Slot,{impact:number;duration:number}>>>=timings;
+export type Actor=Body&{action:ActionState|null;actionSerial:number;hitReact:number;id:number;classId:ClassId;race:RaceId;hp:number;cooldowns:Record<Slot,number>;facingX:number;facingZ:number;guard:number;respawn:number;ready:number;readySize:2|4;attackGlow:number};
 export type Royal={team:Team;x:number;z:number;weight:number;carrier:number|null;homeX:number;homeZ:number};
 export type Warning={x:number;z:number;radius:number;remaining:number;affected:number[]};
 export class Match{
  world=new World(); actors:Actor[]=[]; royals:Royal[]=[]; warnings:Warning[]=[]; time=0; winner:Team|null=null; message='Rescue your royal!'; outposts:{x:number;z:number;owner:Team|null;progress:number}[]=[{x:-9,z:-7,owner:null,progress:0},{x:9,z:-7,owner:null,progress:0}]; teamCD:Record<Team,number>={blue:0,red:0};
  constructor(count=4){for(let i=0;i<count;i++)this.add(i%2?'red':'blue',(['warrior','ninja','priest','mage'] as ClassId[])[Math.floor(i/2)%4]);for(const team of ['blue','red'] as const){const x=team==='blue'?31:-31;this.royals.push({team,x,z:6,homeX:x,homeZ:6,weight:1.5,carrier:null});}}
- add(team:Team,classId:ClassId,race:RaceId='human'){const a:Actor={...spawn(team),id:this.actors.length,classId,race,hp:100,cooldowns:{standard:0,charged:0,secondary:0,secondaryCharge:0,special:0},facingX:team==='blue'?1:-1,facingZ:0,guard:0,respawn:0,ready:0,readySize:2,attackGlow:0};a.z+=(a.id%4)*.8;this.actors.push(a);return a;}
- change(a:Actor,c:ClassId,r:RaceId){a.classId=c;a.race=r;a.height=RACES[r].height;a.radius=.32*RACES[r].width;}
- hurt(a:Actor,n:number,source:'character'|'environment'|'siege',team?:Team){if(!a.hp||(source==='character'&&team===a.team))return;a.hp=Math.max(0,a.hp-n*(a.guard>0?.25:1));if(!a.hp){a.respawn=3;a.ready=0;const r=this.royals.find(r=>r.carrier===a.id);if(r){r.carrier=null;r.x=a.x;r.z=a.z;a.weight=0;}}}
- use(a:Actor,slot:Slot){if(!a.hp||a.cooldowns[slot]>0||this.winner)return false;const m=resolveMove(a.classId,a.race,slot);if(m.kind==='summon'){this.message='Summon reserved for next milestone';return false;}a.cooldowns[slot]=m.cooldown;a.attackGlow=.25;this.message=m.name;
+ add(team:Team,classId:ClassId,race:RaceId='human'){const a:Actor={...spawn(team),id:this.actors.length,classId,race,hp:100,cooldowns:{standard:0,charged:0,secondary:0,secondaryCharge:0,special:0},facingX:team==='blue'?1:-1,facingZ:0,guard:0,respawn:0,ready:0,readySize:2,attackGlow:0,action:null,actionSerial:0,hitReact:0};a.z+=(a.id%4)*.8;this.actors.push(a);return a;}
+ change(a:Actor,c:ClassId,r:RaceId){a.action=null;a.guard=0;a.classId=c;a.race=r;a.height=RACES[r].height;a.radius=.32*RACES[r].width;}
+ hurt(a:Actor,n:number,source:'character'|'environment'|'siege',team?:Team){if(!a.hp||(source==='character'&&team===a.team))return;a.hp=Math.max(0,a.hp-n*(a.guard>0?.25:1));a.hitReact=.28;if(!a.hp){a.action=null;a.guard=0;a.respawn=3;a.ready=0;const r=this.royals.find(r=>r.carrier===a.id);if(r){r.carrier=null;r.x=a.x;r.z=a.z;a.weight=0;}}}
+ use(a:Actor,slot:Slot){if(!a.hp||a.action||a.cooldowns[slot]>0||this.winner)return false;const m=resolveMove(a.classId,a.race,slot);if(m.kind==='summon'){this.message='Summon reserved for next milestone';return false;}if(m.kind==='blink'&&a.weight>0){this.message='Cannot shadow-step with royal cargo';return false;}a.cooldowns[slot]=m.cooldown;this.message=m.name;
+ const timing=timingTable[a.classId]?.[slot];if(timing){a.action={slot,elapsed:0,...timing,applied:false,serial:++a.actionSerial};if(timing.impact===0){a.action.applied=true;this.resolveImpact(a,slot);}return true;}return this.resolveImpact(a,slot);}
+ private resolveImpact(a:Actor,slot:Slot){const m=resolveMove(a.classId,a.race,slot);a.attackGlow=.25;
  if(m.kind==='guard'){a.guard=.85;return true;}
  if(m.kind==='blink'){if(a.weight>0){this.message='Cannot shadow-step with royal cargo';return false;}const steps=Math.ceil(m.range/.08);for(let i=0;i<steps;i++){const nx=a.x+a.facingX*m.range/steps,nz=a.z+a.facingZ*m.range/steps;if(Math.abs(nx)>35.5||Math.abs(nz)>21.5||this.world.isBlocked(a,nx,nz))break;a.x=nx;a.z=nz;}return true;}
  for(const b of this.actors){if(!b.hp||Math.hypot(b.x-a.x,b.z-a.z)>m.range||Math.abs(a.y-b.y)>.9)continue;
@@ -24,7 +29,7 @@ export class Match{
  tick(dt:number,input:{x:number;z:number;jump:boolean}){
  if(this.winner)return;this.time+=dt;for(const team of ['blue','red'] as const)this.teamCD[team]=Math.max(0,this.teamCD[team]-dt);
  for(const a of this.actors){if(!a.hp){a.respawn-=dt;if(a.respawn<=0){Object.assign(a,spawn(a.team));a.hp=100;this.change(a,a.classId,a.race);}continue;}
- for(const slot of Object.keys(a.cooldowns) as Slot[])a.cooldowns[slot]=Math.max(0,a.cooldowns[slot]-dt);a.guard=Math.max(0,a.guard-dt);a.ready=Math.max(0,a.ready-dt);a.attackGlow=Math.max(0,a.attackGlow-dt);
+ for(const slot of Object.keys(a.cooldowns) as Slot[])a.cooldowns[slot]=Math.max(0,a.cooldowns[slot]-dt);a.guard=Math.max(0,a.guard-dt);a.ready=Math.max(0,a.ready-dt);a.attackGlow=Math.max(0,a.attackGlow-dt);a.hitReact=Math.max(0,a.hitReact-dt);if(a.action){const action=a.action;action.elapsed+=dt;if(!action.applied&&action.elapsed+1e-8>=action.impact){action.applied=true;this.resolveImpact(a,action.slot);}if(action.elapsed+1e-8>=action.duration)a.action=null;}
  let cmd=input;if(a.id!==0){const royal=this.royals.find(r=>r.team===a.team)!;const home=a.team==='blue'?-27:27;let tx=royal.carrier===a.id?home:royal.x,tz=royal.carrier===a.id?0:royal.z;
  const opponent=this.actors.filter(b=>b.hp&&b.team!==a.team).sort((b,c)=>Math.hypot(b.x-a.x,b.z-a.z)-Math.hypot(c.x-a.x,c.z-a.z))[0];if(opponent&&Math.hypot(opponent.x-a.x,opponent.z-a.z)<2.2&&royal.carrier!==a.id){tx=opponent.x;tz=opponent.z;this.use(a,'standard');}
  if(a.classId==='priest'&&a.hp<85)this.use(a,'secondary');

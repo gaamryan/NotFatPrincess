@@ -1,0 +1,5 @@
+{
+ "warrior":{"standard":{"impact":0.18,"duration":0.42},"charged":{"impact":0.34,"duration":0.83},"secondary":{"impact":0,"duration":0.85},"secondaryCharge":{"impact":0.22,"duration":0.58},"special":{"impact":0.44,"duration":1.0}},
+ "ninja":{"standard":{"impact":0.09,"duration":0.26},"charged":{"impact":0.24,"duration":0.65},"secondary":{"impact":0.10,"duration":0.30},"secondaryCharge":{"impact":0.18,"duration":0.48},"special":{"impact":0.30,"duration":0.78}},
+ "priest":{"standard":{"impact":0.22,"duration":0.50},"charged":{"impact":0.35,"duration":0.83},"secondary":{"impact":0.24,"duration":0.58},"secondaryCharge":{"impact":0.38,"duration":0.85},"special":{"impact":0.50,"duration":1.13}}
+}

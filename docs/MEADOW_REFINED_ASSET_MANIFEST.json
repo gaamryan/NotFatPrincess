@@ -1,0 +1,60 @@
+{
+  "ninja-refined": {
+    "path": "public/assets/meadow/ninja-refined.glb",
+    "bytes": 1165892,
+    "triangles": 10959,
+    "skinJoints": 45,
+    "animations": {
+      "Walk": 1.033,
+      "Standard": 0.233,
+      "Charged": 0.633,
+      "Secondary": 0.3,
+      "SecondaryCharge": 0.467,
+      "Special": 0.767,
+      "Idle": 1.433,
+      "Jump": 0.4,
+      "Land": 0.233,
+      "Hit": 0.2,
+      "KO": 0.633
+    }
+  },
+  "priest-refined": {
+    "path": "public/assets/meadow/priest-refined.glb",
+    "bytes": 1335588,
+    "triangles": 11555,
+    "skinJoints": 56,
+    "animations": {
+      "Walk": 1.033,
+      "Standard": 0.5,
+      "Charged": 0.8,
+      "Secondary": 0.567,
+      "SecondaryCharge": 0.833,
+      "Special": 1.1,
+      "Idle": 1.433,
+      "Jump": 0.4,
+      "Land": 0.233,
+      "Hit": 0.2,
+      "KO": 0.633
+    }
+  },
+  "warrior-refined": {
+    "path": "public/assets/meadow/warrior-refined.glb",
+    "bytes": 1494120,
+    "triangles": 10863,
+    "skinJoints": 58,
+    "animations": {
+      "Walk": 1.033,
+      "Run": 1,
+      "Standard": 0.4,
+      "Charged": 0.8,
+      "Secondary": 0.833,
+      "SecondaryCharge": 0.567,
+      "Special": 1,
+      "Idle": 1.433,
+      "Jump": 0.4,
+      "Land": 0.233,
+      "Hit": 0.2,
+      "KO": 0.633
+    }
+  }
+}

@@ -17,6 +17,7 @@ export interface ScribbleSmashOptions {
   outlinePixels?: [number, number]; // light-facing minimum, shadow-side maximum
   hatchStrength?: number;
   rimStrength?: number;
+  team?: 'blue'|'red';
 }
 
 const VERTEX_SETUP = /* glsl */ `
@@ -74,6 +75,7 @@ uniform vec3 uHighlight;
 uniform float uHatchStrength;
 uniform float uRimStrength;
 uniform bool uOrthographic;
+uniform bool uRedTeam;
 varying vec2 vInkUv;
 varying vec3 vInkN;
 varying vec3 vInkWorldN;
@@ -91,6 +93,7 @@ float noise2(vec2 p) {
 }
 void main() {
   vec3 base=texture2D(uMap,vInkUv).rgb*uBaseColor;
+  if(uRedTeam){float cobalt=smoothstep(0.045,0.15,base.b-max(base.r,base.g))*smoothstep(0.04,0.12,base.g-base.r);base=mix(base,vec3(base.b,base.g*0.60,base.r*0.80),cobalt);}
   float d=dot(normalize(vInkWorldN),normalize(uKey));
   vec3 tint = d < -0.28 ? uDeep : d < 0.30 ? uMid : d < 0.82 ? uLit : uHighlight;
   vec3 c=base*tint;
@@ -183,7 +186,7 @@ export function applyScribbleSmash(root:THREE.Object3D, opts:ScribbleSmashOption
         uLit:{value:opts.litColor??linearColor(1,.94,.83)},
         uHighlight:{value:opts.highlightColor??linearColor(1.18,1.1,.97)},
         uHatchStrength:{value:opts.hatchStrength??.49},uRimStrength:{value:opts.rimStrength??.32},
-        uOrthographic:{value:true}
+        uOrthographic:{value:true},uRedTeam:{value:opts.team==='red'}
       }
     });
     // Update camera type per pass; preserve the object's existing render hook.
