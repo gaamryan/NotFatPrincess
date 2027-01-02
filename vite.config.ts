@@ -9,5 +9,6 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: { input: { main: 'index.html', meadow: 'meadow.html' } },
   },
 });

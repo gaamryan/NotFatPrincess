@@ -1,0 +1,35 @@
+{
+  "id": "meadow_river",
+  "name": "Meadow River — The Great Cake War",
+  "status": "proposed first vertical-slice blockout; unintegrated",
+  "units": "H = default Warrior standing height; scale against current simulation",
+  "axes": "x east, z south, y up",
+  "bounds": {"x": [-36, 36], "z": [-22,22]},
+  "river": {"x": [-4,4], "z": [-22,22], "defaultDepth": -0.8, "flow": "south", "waterPolicy": "slow and drift, no unavoidable instant death"},
+  "bases": [
+    {"team": "blue", "center": [-26,0], "bounds": [-34,-18,-10,10], "gate": [-18,0], "spawn": [-27,-4], "throne": [-31,0], "dungeon": [-31,6], "classStation": [-24,-6], "stable": [-24,6]},
+    {"team": "red", "center": [26,0], "bounds": [18,34,-10,10], "gate": [18,0], "spawn": [27,-4], "throne": [31,0], "dungeon": [31,6], "classStation": [24,-6], "stable": [24,6]}
+  ],
+  "routes": [
+    {"id":"woodland","waypoints":[[-18,0],[-15,-12],[-9,-15],[-4,-15],[4,-15],[9,-15],[15,-12],[18,0]],"crossing":{"x":[-4.6,4.6],"z":[-16.8,-13.2],"height":0.6},"role":"narrow flank and charged-jump shortcuts","destructible":"woodland_bridge","alwaysTraversableFallback": "great_bridge"},
+    {"id":"great_bridge","waypoints":[[-18,0],[-10,0],[-4,0],[0,0],[4,0],[10,0],[18,0]],"crossing":{"x":[-4.6,4.6],"z":[-4,4],"height":0.25},"role":"main siege and summon plaza","destructible":false},
+    {"id":"ford","waypoints":[[-18,0],[-15,12],[-9,15],[-4,15],[4,15],[9,15],[15,12],[18,0]],"crossing":{"x":[-4.6,4.6],"z":[11.5,18.5],"height":-0.15},"role":"slow escort route, boar hazard, carry fallback","destructible":false}
+  ],
+  "outposts": [{"id":"west_bank","center":[-9,-7],"radius":2.2},{"id":"east_bank","center":[9,-7],"radius":2.2}],
+  "resources": [{"id":"west_lumber","center":[-12,-18]},{"id":"east_lumber","center":[12,-18]},{"id":"west_ore","center":[-13,19]},{"id":"east_ore","center":[13,19]},{"id":"windmill","center":[-27,-17]},{"id":"bakery","center":[27,-17]}],
+  "summonPlaza": {"center":[0,0],"radius":2.6,"featureFlag":"summons"},
+  "jumpTests": [
+    {"id":"west_bank_ledge","start":[-9,-12],"end":[-7,-9],"rise":0.8,"requires":"charged jump or walking detour"},
+    {"id":"east_bank_ledge","start":[9,-12],"end":[7,-9],"rise":0.8,"requires":"charged jump or walking detour"},
+    {"id":"ford_stepping_stones","centers":[[-3,15],[-1,14.6],[1,15.4],[3,15]],"requires":"normal jump or slow shallow-water walk"}
+  ],
+  "hazards": [{"id":"ford_boar_charge","center":[0,15],"visualTelegraph":"precise corridor + hand-drawn dust/hoof lines, affected players only","friendlyFire":"environmental only","featureFlag":"boar_hazard"}],
+  "destruction": [
+    {"id":"woodland_bridge","states":["intact","damaged","collapsed","repaired"],"fallbackRoute":"great_bridge_or_ford"},
+    {"id":"blue_gate","states":["intact","damaged","open"],"fallbackRoute":"siege_or_open"},
+    {"id":"red_gate","states":["intact","damaged","open"],"fallbackRoute":"siege_or_open"}
+  ],
+  "firstSlice": {"players":[1,2,4,8,16,32],"classes":["Warrior"],"objectives":["royal_rescue"],"featureFlags":{"charged_jump":true,"carry_weight":true,"siege":true,"race_modifiers":false,"secondary_charge":false,"paired_team_attacks":false,"four_player_ultra":false,"summons":false,"boar_hazard":false}},
+  "laterFeatureTests": ["Warrior + Priest pair", "Ninja traversal", "race-specific secondary and special", "four-player ultra", "gold pile split/carry", "summon plaza", "boar hazard"],
+  "artSource": "Approved Meadow River — The Great Cake War concept sheet (new world direction, not old prototype levels)"
+}
