@@ -2,6 +2,12 @@ import layout from './layout.json' with {type:'json'};
 export type Team='blue'|'red';
 export type Rect={x:number;z:number;w:number;d:number};
 export type Solid=Rect&{id:string;top:number;bottom:number;hp?:number;team?:Team};
+export type BreakableKind='crate'|'barrel';
+export type Breakable=Solid&{kind:BreakableKind;hp:number;maxHP:number};
+export const BREAKABLES:readonly Breakable[]=([-1,1] as const).flatMap(side=>[
+ {id:`crate_${side}`,kind:'crate' as const,x:side*10.3,z:-7.1,w:1.0,d:1.0,bottom:0,top:.94,hp:34,maxHP:34},
+ {id:`barrel_${side}`,kind:'barrel' as const,x:side*17.5,z:6.8,w:.96,d:.96,bottom:0,top:1.12,hp:42,maxHP:42}
+]);
 export type Point={x:number;y:number;z:number};
 export type Body=Point&{vy:number;radius:number;height:number;grounded:boolean;charge:number;charging:boolean;team:Team;weight:number};
 export const MAP=layout;
@@ -15,6 +21,9 @@ export class World {
   bridgeHP=100;
   gates:Record<Team,number>={blue:100,red:100};
   solids:Solid[]=[];
+  breakables:Breakable[]=BREAKABLES.map(p=>({...p}));
+  activeSolids(){return [...this.solids,...this.breakables.filter(p=>p.hp>0)];}
+  damageProp(id:string,amount:number){const p=this.breakables.find(p=>p.id===id);if(!p||p.hp<=0||!(amount>0))return null;const before=p.hp;p.hp=Math.max(0,p.hp-amount);return {prop:p,amount:before-p.hp,broken:p.hp===0};}
   constructor(){
     for(const b of MAP.bases){
       const [l,r,n,s]=b.bounds; const edge=b.team==='blue'?r:l; const back=b.team==='blue'?l:r;
@@ -36,10 +45,10 @@ export class World {
     for(const route of MAP.routes){const c=route.crossing;if(route.id==='woodland'&&this.bridgeHP<=0)continue;if(x>=c.x[0]&&x<=c.x[1]&&z>=c.z[0]&&z<=c.z[1])return {y:c.height,water:route.id==='ford',slow:route.id==='ford'?.62:1};}
     return {y:MAP.river.defaultDepth*Math.min(1,Math.max(0,(RIVER_EDGE-Math.abs(x))/(1.5*S))),water:true,slow:.44};
   }
-  support(x:number,z:number,feet:number,stepHeight=TUNING.stepHeight){let h=this.baseSurface(x,z).y;for(const s of this.solids)if(inside({x,z},s)&&s.top<=feet+stepHeight)h=Math.max(h,s.top);return h;}
+  support(x:number,z:number,feet:number,stepHeight=TUNING.stepHeight){let h=this.baseSurface(x,z).y;for(const s of this.activeSolids())if(inside({x,z},s)&&s.top<=feet+stepHeight)h=Math.max(h,s.top);return h;}
   damageStructure(id:string,amount:number){if(id==='woodland_bridge')this.bridgeHP=clamp(this.bridgeHP-amount,0,100);else if(id==='blue_gate'||id==='red_gate'){const team=id.split('_')[0] as Team;this.gates[team]=clamp(this.gates[team]-amount,0,100);}}
-  isBlocked(b:Body,x:number,z:number){for(const s of [...this.solids,...this.gateSolids(b.team)]){if(b.y+(b.grounded?TUNING.stepHeight:.04)>=s.top||b.y+b.height<=s.bottom)continue;const dx=Math.max(Math.abs(x-s.x)-s.w/2,0),dz=Math.max(Math.abs(z-s.z)-s.d/2,0);if(dx*dx+dz*dz<b.radius*b.radius)return true;} const next=this.baseSurface(x,z).y;return next>b.y+TUNING.stepHeight;}
-  clearLine(a:Body,b:Point){const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.16));for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+.45+(b.y-a.y)*t;for(const s of [...this.solids,...this.gateSolids(a.team)])if(y>s.bottom&&y<s.top&&inside({x,z},s))return false;}return true;}
+  isBlocked(b:Body,x:number,z:number){for(const s of [...this.activeSolids(),...this.gateSolids(b.team)]){if(b.y+(b.grounded?TUNING.stepHeight:.04)>=s.top||b.y+b.height<=s.bottom)continue;const dx=Math.max(Math.abs(x-s.x)-s.w/2,0),dz=Math.max(Math.abs(z-s.z)-s.d/2,0);if(dx*dx+dz*dz<b.radius*b.radius)return true;} const next=this.baseSurface(x,z).y;return next>b.y+TUNING.stepHeight;}
+  clearLine(a:Body,b:Point,ignore?:string){const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.16));for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+.45+(b.y-a.y)*t;for(const s of [...this.activeSolids(),...this.gateSolids(a.team)])if(s.id!==ignore&&y>s.bottom&&y<s.top&&inside({x,z},s))return false;}return true;}
   step(b:Body,input:{x:number;z:number;jump:boolean},dt:number){
     const wasGround=b.grounded;
     if(input.jump&&b.grounded){b.charging=true;b.charge=clamp(b.charge+dt,0,TUNING.chargeTime);}

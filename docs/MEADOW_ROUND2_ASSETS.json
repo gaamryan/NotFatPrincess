@@ -1,0 +1,648 @@
+{
+  "estimatedMeshyCredits": 180,
+  "assets": {
+    "cake-stand": {
+      "path": "public/assets/meadow/landmarks/cake-stand.glb",
+      "bytes": 357348,
+      "triangles": 5356,
+      "bounds": [
+        0.9644,
+        0.6587,
+        0.9985
+      ],
+      "meshyTask": "01a2d6ce-ca87-73d4-a4b4-2c132f532d30",
+      "status": "landmark_art_candidate"
+    },
+    "hat-machine": {
+      "path": "public/assets/meadow/landmarks/hat-machine.glb",
+      "bytes": 355540,
+      "triangles": 5679,
+      "bounds": [
+        0.7866,
+        0.6128,
+        0.6118
+      ],
+      "meshyTask": "01a2d6cf-36aa-762e-b519-2aa3a046fddd",
+      "status": "landmark_art_candidate"
+    },
+    "oak-grove": {
+      "path": "public/assets/meadow/landmarks/oak-grove.glb",
+      "bytes": 352324,
+      "triangles": 4841,
+      "bounds": [
+        0.9995,
+        0.5898,
+        0.8818
+      ],
+      "meshyTask": "01a2d6cf-0520-77f8-87f4-23c7a44e1336",
+      "status": "landmark_art_candidate"
+    },
+    "throne": {
+      "path": "public/assets/meadow/landmarks/throne.glb",
+      "bytes": 395964,
+      "triangles": 5487,
+      "bounds": [
+        0.9995,
+        0.7358,
+        0.9995
+      ],
+      "meshyTask": "01a2d6ce-f4e7-7340-92ed-90acb48dd58d",
+      "status": "landmark_art_candidate"
+    },
+    "prince": {
+      "path": "public/assets/meadow/royals/prince.glb",
+      "bytes": 786544,
+      "triangles": 13717,
+      "bounds": [
+        0.979,
+        0.9199,
+        0.6509
+      ],
+      "meshyTask": "01a2d6ce-e243-72fe-a683-df7f9f074aa4",
+      "status": "blocked_anatomy_review"
+    },
+    "king": {
+      "path": "public/assets/meadow/royals/king.glb",
+      "bytes": 723428,
+      "triangles": 11868,
+      "bounds": [
+        0.9893,
+        0.8286,
+        0.7749
+      ],
+      "meshyTask": "01a2d6cf-4bbd-77ed-b79a-04fcebb4eaf0",
+      "status": "blocked_anatomy_review"
+    },
+    "queen": {
+      "path": "public/assets/meadow/royals/queen.glb",
+      "bytes": 769988,
+      "triangles": 12055,
+      "bounds": [
+        0.9995,
+        0.896,
+        0.9653
+      ],
+      "meshyTask": "01a2d6cf-141d-71f3-9a6b-b0c413b18eaa",
+      "status": "blocked_anatomy_review"
+    },
+    "princess-t4": {
+      "path": "public/assets/meadow/royals/princess-t4.glb",
+      "bytes": 818688,
+      "triangles": 11937,
+      "bounds": [
+        0.9995,
+        0.6978,
+        0.9995
+      ],
+      "meshyTask": "01a2d6d2-e8d1-73a6-be91-10f805c2f584",
+      "status": "static_cargo_preview_five_visible_digits"
+    },
+    "princess-t3": {
+      "meshyTask": "01a2d6cf-25b7-75df-a1da-8b9b509f84b6",
+      "status": "rejected_flat_relief",
+      "bounds": [
+        0.9019,
+        0.9995,
+        0.1118
+      ]
+    },
+    "necromancer-hands": {
+      "path": "public/assets/meadow/necromancer-hands.glb",
+      "bytes": 984152,
+      "triangles": 13281,
+      "skinJoints": 52,
+      "animations": [
+        "Walking"
+      ],
+      "status": "5_visible_digits_each_hand_named_weighted_chains_deformation_pending"
+    },
+    "royalChef-hands": {
+      "path": "public/assets/meadow/royalChef-hands.glb",
+      "bytes": 985884,
+      "triangles": 12356,
+      "skinJoints": 50,
+      "animations": [
+        "Walking"
+      ],
+      "status": "5_visible_digits_each_hand_named_weighted_chains_deformation_pending"
+    },
+    "race-goblin-hands": {
+      "path": "public/assets/meadow/race-goblin-hands.glb",
+      "bytes": 969196,
+      "triangles": 12439,
+      "skinJoints": 62,
+      "animations": [
+        "Walking"
+      ],
+      "status": "5_visible_digits_each_hand_named_weighted_chains_deformation_pending"
+    }
+  },
+  "handChainAudit": {
+    "warrior-refined": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 298
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 227
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 258
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 250
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 184
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 316
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 223
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 257
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 249
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 174
+        }
+      }
+    },
+    "ninja-refined": {
+      "Left": {
+        "Thumb": {
+          "segments": 2,
+          "weightedVertices": 103
+        },
+        "Index": {
+          "segments": 2,
+          "weightedVertices": 99
+        },
+        "Middle": {
+          "segments": 2,
+          "weightedVertices": 118
+        },
+        "Ring": {
+          "segments": 2,
+          "weightedVertices": 119
+        },
+        "Pinky": {
+          "segments": 2,
+          "weightedVertices": 125
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 2,
+          "weightedVertices": 100
+        },
+        "Index": {
+          "segments": 2,
+          "weightedVertices": 108
+        },
+        "Middle": {
+          "segments": 2,
+          "weightedVertices": 111
+        },
+        "Ring": {
+          "segments": 2,
+          "weightedVertices": 121
+        },
+        "Pinky": {
+          "segments": 2,
+          "weightedVertices": 126
+        }
+      }
+    },
+    "priest-refined": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 201
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 171
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 207
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 138
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 183
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 181
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 127
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 115
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 118
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 224
+        }
+      }
+    },
+    "mage": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 155
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 126
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 120
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 111
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 110
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 167
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 122
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 104
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 114
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 114
+        }
+      }
+    },
+    "necromancer": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 289
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 227
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 258
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 250
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 184
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 311
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 223
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 257
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 249
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 174
+        }
+      }
+    },
+    "royalChef": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 260
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 227
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 258
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 250
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 184
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 272
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 223
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 257
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 249
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 174
+        }
+      }
+    },
+    "race-beastfolk": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 153
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 258
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 193
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 149
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 160
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 154
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 263
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 197
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 136
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 160
+        }
+      }
+    },
+    "race-dwarf": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 149
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 140
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 147
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 150
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 171
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 143
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 140
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 137
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 144
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 167
+        }
+      }
+    },
+    "race-elf": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 190
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 144
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 138
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 151
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 157
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 191
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 151
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 133
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 139
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 157
+        }
+      }
+    },
+    "race-goblin": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 265
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 227
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 258
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 250
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 184
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 277
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 223
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 257
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 249
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 174
+        }
+      }
+    },
+    "race-orc": {
+      "Left": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 174
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 142
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 122
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 113
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 141
+        }
+      },
+      "Right": {
+        "Thumb": {
+          "segments": 3,
+          "weightedVertices": 174
+        },
+        "Index": {
+          "segments": 3,
+          "weightedVertices": 144
+        },
+        "Middle": {
+          "segments": 3,
+          "weightedVertices": 127
+        },
+        "Ring": {
+          "segments": 3,
+          "weightedVertices": 121
+        },
+        "Pinky": {
+          "segments": 3,
+          "weightedVertices": 124
+        }
+      }
+    }
+  }
+}

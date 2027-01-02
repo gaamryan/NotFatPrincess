@@ -5,9 +5,9 @@ export type ActionState={slot:Slot;elapsed:number;impact:number;duration:number;
 const timingTable:Partial<Record<ClassId,Record<Slot,{impact:number;duration:number}>>>=timings;
 export type Actor=Body&{action:ActionState|null;actionSerial:number;hitReact:number;id:number;classId:ClassId;race:RaceId;hp:number;cooldowns:Record<Slot,number>;facingX:number;facingZ:number;guard:number;respawn:number;ready:number;readySize:2|4;attackGlow:number};
 export type Royal={team:Team;x:number;z:number;weight:number;carrier:number|null;homeX:number;homeZ:number};
-export type FXKind='windup'|'impact'|'hit'|'block'|'ko'|'heal'|'blink'|'hop'|'superJump'|'land'|'heavyLand'|'pair'|'ultra'|'victory';
-export type FXEvent={kind:FXKind;id:number;classId:ClassId;team:Team;x:number;y:number;z:number;dx:number;dz:number;slot?:Slot;range?:number;amount?:number;fromX?:number;fromZ?:number};
-export type Warning={x:number;z:number;radius:number;remaining:number;affected:number[]};
+export type FXKind='windup'|'impact'|'hit'|'block'|'ko'|'heal'|'blink'|'hop'|'superJump'|'land'|'heavyLand'|'pair'|'ultra'|'victory'|'propHit'|'propBreak'|'barrelBurst';
+export type FXEvent={kind:FXKind;id:number;classId:ClassId;team:Team;x:number;y:number;z:number;dx:number;dz:number;slot?:Slot;range?:number;amount?:number;fromX?:number;fromZ?:number;propKind?:'crate'|'barrel'};
+export type Warning={x:number;z:number;radius:number;remaining:number;affected:number[];barrel?:boolean};
 export class Match{
  world=new World(); events:FXEvent[]=[]; training=false; actors:Actor[]=[]; royals:Royal[]=[]; warnings:Warning[]=[]; time=0; winner:Team|null=null; message='Rescue your royal!'; outposts:{x:number;z:number;owner:Team|null;progress:number}[]=MAP.outposts.map(o=>({x:o.center[0],z:o.center[1],owner:null,progress:0})); teamCD:Record<Team,number>={blue:0,red:0};
  constructor(count=4){for(let i=0;i<count;i++)this.add(i%2?'red':'blue',(['warrior','ninja','priest','mage'] as ClassId[])[Math.floor(i/2)%4]);for(const team of ['blue','red'] as const){const [x,z]=MAP.bases.find(b=>b.team!==team)!.dungeon;this.royals.push({team,x,z,homeX:x,homeZ:z,weight:1.5,carrier:null});}}
@@ -25,11 +25,18 @@ export class Match{
  if(!this.world.clearLine(a,b))continue;
  if(m.kind==='heal'&&b.team===a.team){const before=b.hp;b.hp=Math.min(100,b.hp+m.heal);if(b.hp>before)this.emit(b,'heal',{amount:b.hp-before,slot});}
  else if(b.team!==a.team&&m.damage){const dot=(b.x-a.x)*a.facingX+(b.z-a.z)*a.facingZ;if(m.kind==='burst'||dot>=-.2)this.hurt(b,m.damage,'character',a.team);}}
- if(m.damage){for(const team of ['blue','red'] as const)if(team!==a.team&&Math.hypot(a.x-(team==='blue'?-18*S:18*S),a.z)<m.range+1)this.world.damageStructure(team+'_gate',m.damage);if(Math.abs(a.x)<5*S&&Math.abs(a.z+15*S)<2.5*S&&slot==='charged')this.world.damageStructure('woodland_bridge',m.damage);}
+ if(m.damage){
+  for(const p of this.world.breakables){if(p.hp<=0||Math.abs(a.y-p.bottom)>1.25)continue;
+   const dx=p.x-a.x,dz=p.z-a.z,dist=Math.hypot(dx,dz);if(dist>m.range+Math.min(p.w,p.d)/2||(m.kind!=='burst'&&dx*a.facingX+dz*a.facingZ<-.2)||!this.world.clearLine(a,{x:p.x,y:.4,z:p.z},p.id))continue;
+   const result=this.world.damageProp(p.id,m.damage);if(result){this.emit(a,result.broken?'propBreak':'propHit',{x:p.x,y:0,z:p.z,amount:result.amount,propKind:p.kind});
+    if(result.broken){this.message=p.kind==='barrel'?'OH BARREL NO!':'EXPRESS UNBOXING!';if(p.kind==='barrel')this.hazard(p.x,p.z,2.4,true);}
+   }
+  }
+  for(const team of ['blue','red'] as const)if(team!==a.team&&Math.hypot(a.x-(team==='blue'?-18*S:18*S),a.z)<m.range+1)this.world.damageStructure(team+'_gate',m.damage);if(Math.abs(a.x)<5*S&&Math.abs(a.z+15*S)<2.5*S&&slot==='charged')this.world.damageStructure('woodland_bridge',m.damage);}
  return true;}
  interact(a:Actor){if(!a.hp)return;const carried=this.royals.find(r=>r.carrier===a.id);if(carried){carried.carrier=null;carried.x=a.x;carried.z=a.z;a.weight=0;return;}const r=this.royals.find(r=>r.team===a.team&&r.carrier===null&&Math.hypot(a.x-r.x,a.z-r.z)<1.8);if(r){r.carrier=a.id;a.weight=r.weight;this.message='Royal cargo acquired!';}else if(Math.abs(a.x)<5*S&&Math.abs(a.z+15*S)<3*S){this.world.damageStructure('woodland_bridge',-25);this.message='Bridge repaired +25';}}
  consent(a:Actor,size:2|4=2){if(!a.hp||this.teamCD[a.team]>0)return;a.ready=3;a.readySize=size;const group=this.actors.filter(b=>b.team===a.team&&b.hp&&b.ready>0&&b.readySize===size&&Math.hypot(b.x-a.x,b.z-a.z)<4);const unique=group.filter((b,i)=>group.findIndex(c=>c.classId===b.classId)===i);const members=unique.length>=size?unique.slice(0,size):[];const name=teamMove(members.map(b=>b.classId));if(!name)return;for(const b of members)b.ready=0;this.teamCD[a.team]=18;for(const b of this.actors)if(b.team!==a.team&&Math.hypot(b.x-a.x,b.z-a.z)<4)this.hurt(b,members.length===4?65:30,'character',a.team);this.message=name+'!';this.emit(a,members.length===4?'ultra':'pair',{range:4});}
- hazard(x:number,z:number,radius:number){this.warnings.push({x,z,radius,remaining:1.2,affected:this.actors.filter(a=>a.hp&&Math.hypot(a.x-x,a.z-z)<radius).map(a=>a.id)});}
+ hazard(x:number,z:number,radius:number,barrel=false){this.warnings.push({x,z,radius,remaining:1.2,barrel,affected:this.actors.filter(a=>a.hp&&Math.hypot(a.x-x,a.z-z)<radius).map(a=>a.id)});}
  tick(dt:number,input:{x:number;z:number;jump:boolean}){
  if(this.winner)return;this.time+=dt;for(const team of ['blue','red'] as const)this.teamCD[team]=Math.max(0,this.teamCD[team]-dt);
  for(const a of this.actors){if(!a.hp){a.respawn-=dt;if(a.respawn<=0){Object.assign(a,spawn(a.team));a.hp=100;this.change(a,a.classId,a.race);}continue;}
@@ -48,7 +55,7 @@ export class Match{
  }
  for(const r of this.royals){if(r.carrier!==null){const a=this.actors[r.carrier];r.x=a.x;r.z=a.z;if((a.team==='blue'?a.x<-25*S:a.x>25*S)&&Math.abs(a.z)<8*S){this.winner=a.team;this.message=a.team.toUpperCase()+' rescued their royal!';this.emit(a,'victory');}}}
  for(const o of this.outposts){const nearby=this.actors.filter(a=>a.hp&&Math.hypot(a.x-o.x,a.z-o.z)<2.2*S);const blue=nearby.some(a=>a.team==='blue'),red=nearby.some(a=>a.team==='red');if(blue!==red){o.progress=clamp(o.progress+(blue?dt:-dt),-2,2);if(o.progress===2)o.owner='blue';if(o.progress===-2)o.owner='red';}}
- for(const w of this.warnings){w.remaining-=dt;if(w.remaining<=0)for(const a of this.actors)if(Math.hypot(a.x-w.x,a.z-w.z)<w.radius)this.hurt(a,28,'environment');}this.warnings=this.warnings.filter(w=>w.remaining>0);
+ for(const w of this.warnings){w.remaining-=dt;if(w.remaining<=0){if(w.barrel)this.events.push({kind:'barrelBurst',id:-1,classId:'warrior',team:'red',x:w.x,y:0,z:w.z,dx:0,dz:1,range:w.radius});for(const a of this.actors)if(Math.hypot(a.x-w.x,a.z-w.z)<w.radius)this.hurt(a,28,'environment');}}this.warnings=this.warnings.filter(w=>w.remaining>0);
  }
 }
 export const STEP=TUNING.step;

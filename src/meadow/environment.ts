@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {MAP,S,HALF_X,HALF_Z,RIVER_EDGE,World} from './world.ts';
+import {LandmarkAssets} from './landmarkAssets.ts';
 import {curvedLane,crookedRoof,bentTrunk,unevenRock,bridgeArch,archTrim,pennantGeometry,tiledBox} from './storybookGeometry.ts';
 const ink=0x51382d;
 let seed=3258;
@@ -14,7 +15,7 @@ function shingles(base:string,light:string,dark:string){return tex(g=>{g.fillSty
 function pennantTexture(team:'blue'|'red'|'neutral'){return tex(g=>{g.fillStyle=team==='blue'?'#245ebd':team==='red'?'#bb3336':'#d3a034';g.fillRect(0,0,256,256);g.strokeStyle='#4b2b24';g.lineWidth=8;g.strokeRect(8,8,240,240);g.strokeStyle='#ffda72';g.lineWidth=5;g.strokeRect(17,17,222,222);g.translate(128,128);g.fillStyle='#ffd56a';g.strokeStyle='#593322';g.lineWidth=4;g.beginPath();if(team==='red'){g.moveTo(-50,-18);g.lineTo(-31,28);g.lineTo(34,28);g.lineTo(53,-18);g.lineTo(20,0);g.lineTo(0,-34);g.lineTo(-20,0);g.closePath();}else if(team==='blue'){for(let i=0;i<24;i++){const a=i*Math.PI/12,r=i%2?28:49;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();}else{g.moveTo(0,-43);g.lineTo(38,0);g.lineTo(0,43);g.lineTo(-38,0);g.closePath();}g.fill();g.stroke();});}
 type Batch={geo:T.BufferGeometry;mat:T.Material;items:{x:number;y:number;z:number;sx:number;sy:number;sz:number;rx:number;ry:number;rz:number}[];shadow:boolean};
 export function buildMeadow(scene:T.Scene,world:World){
- seed=3258;const root=new T.Group();scene.add(root);const batch=new Map<string,Batch>();
+ seed=3258;const root=new T.Group();scene.add(root);const batch=new Map<string,Batch>();const landmarkAssets=new LandmarkAssets();let capture:T.Group|null=null;
  const toon=(c:number,map?:T.Texture)=>new T.MeshToonMaterial({color:c,map:map??null});
  const grass=grassTexture();grass.repeat.set(12,14);const dirt=dirtTexture();dirt.repeat.set(1,1);const stones=stoneTexture();stones.repeat.set(2,1);const water=waterTexture();water.repeat.set(2,10);
  const paving=stones.clone();paving.repeat.set(10,8);paving.needsUpdate=true;const pathPaving=stones.clone();pathPaving.repeat.set(4,4);pathPaving.needsUpdate=true;
@@ -31,13 +32,16 @@ export function buildMeadow(scene:T.Scene,world:World){
  const flags={blue:new T.MeshToonMaterial({map:pennantTexture('blue'),side:T.DoubleSide}),red:new T.MeshToonMaterial({map:pennantTexture('red'),side:T.DoubleSide}),neutral:new T.MeshToonMaterial({map:pennantTexture('neutral'),side:T.DoubleSide})};
  const roofGeo=crookedRoof(),trunkGeo=bentTrunk(),rockGeo=unevenRock(),flagGeo=pennantGeometry();
  const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.IcosahedronGeometry(1,1),canopyGeo=new T.IcosahedronGeometry(1,2),cylGeo=new T.CylinderGeometry(1,1,1,10),coneGeo=new T.ConeGeometry(1,1,12),planeGeo=new T.PlaneGeometry(1,1);
- function add(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number,sx:number,sy:number,sz:number,rx=0,ry=0,rz=0,shadow=true){const key=geo.uuid+mat.uuid+shadow;let b=batch.get(key);if(!b){b={geo,mat,items:[],shadow};batch.set(key,b);}b.items.push({x,y,z,sx,sy,sz,rx,ry,rz});}
+ function add(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number,sx:number,sy:number,sz:number,rx=0,ry=0,rz=0,shadow=true){if(capture){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=shadow;m.receiveShadow=true;capture.add(m);return;}const key=geo.uuid+mat.uuid+shadow;let b=batch.get(key);if(!b){b={geo,mat,items:[],shadow};batch.set(key,b);}b.items.push({x,y,z,sx,sy,sz,rx,ry,rz});}
  const box=(m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,ry=0,rz=0)=>add(boxGeo,m,x,y,z,w,h,d,0,ry,rz);
  const stone=(x:number,y:number,z:number,w:number,h:number,d:number)=>box(mats.sand,x,y,z,w,h,d);
  const ball=(m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,ry=0)=>add(sphereGeo,m,x,y,z,w,h,d,0,ry);
  const cyl=(m:T.Material,x:number,y:number,z:number,r:number,h:number)=>add(cylGeo,m,x,y,z,r,h,r);
  const mesh=(parent:T.Object3D,geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;parent.add(m);return m;};
  const slab=(parent:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(parent,m===mats.stone?tiledBox(w,h,d):new T.BoxGeometry(w,h,d),m,x,y,z);
+ function landmark(id:string,position:[number,number,number],size:[number,number,number],fallback:()=>void,yaw=0,team?:'blue'|'red'){
+  const group=new T.Group();root.add(group);capture=group;try{fallback();}finally{capture=null;}landmarkAssets.place(root,group,id,position,size,yaw,team);
+ }
  const bankWidth=HALF_X-RIVER_EDGE;
  for(const sign of [-1,1]){box(mats.grass,sign*(RIVER_EDGE+bankWidth/2),-.48,0,bankWidth, .95,HALF_Z*2);const b=mesh(root,new T.BoxGeometry(1.5*S,.06,HALF_Z*2),mats.shallows,sign*(RIVER_EDGE-.75*S),-.4,0);b.rotation.z=sign*Math.atan(.8/(1.5*S));}
  box(mats.water,0,-.86,0,RIVER_EDGE*2,.1,HALF_Z*2);
@@ -72,9 +76,9 @@ export function buildMeadow(scene:T.Scene,world:World){
   for(const x of [l,r])for(const z of [n,s])tower(x,z,team,roof);
   const gx=b.gate[0],gz=b.gate[1];for(const z of [-3*S,3*S]){cyl(mats.stone,gx,1.65,z,1.05,3.3);cyl(mats.sand,gx,3.3,z,1.22,.28);flag(gx,3.45,z,team);}
   const gate=new T.Group();root.add(gate);gates[b.team]=gate;slab(gate,mats.wood,gx,1.25,gz,.55,2.5,6*S);for(let z=-3*S+.2;z<3*S;z+=.48)slab(gate,mats.woodLight,gx+(b.team==='blue'?.30:-.30),1.25,z,.08,2.38,.43);for(const h of [.4,2.0])slab(gate,mats.edge,gx,h,gz,.73,.15,6*S);slab(gate,mats.gold,gx,1.14,gz,.83,.35,.35);for(const z of [-2.6*S,2.6*S])for(const y of [.45,1.94])ball(mats.gold,gx+(b.team==='blue'?.39:-.39),y,z,.075,.075,.075);for(const z of [-3*S,3*S]){add(roofGeo,roof,gx,3.95,z,1.20,1.3,1.20);ball(mats.gold,gx+.15,4.62,z,.13,.18,.13);}
-  const [tx,tz]=b.throne;box(team,tx,.11,tz,3.2,.22,3.2);box(mats.gold,tx,.38,tz,1.5,.6,1.1);box(team,tx,.81,tz-.48,1.25,1.3,.28);box(mats.gold,tx,1.49,tz-.48,1.34,.15,.30);for(const sx of [-1,1])ball(mats.gold,tx+sx*.59,1.64,tz-.48,.12,.18,.12);box(mats.edge,tx,.29,tz+.83,1.7,.20,.40);box(team,tx,.34,tz+.85,1.62,.11,.43);for(const side of [-1,1]){box(mats.gold,tx+side*.76,.75,tz,.18,.44,1.05);flag(tx+side*1.5,0,tz-1,team);}
+  const [tx,tz]=b.throne;landmark('throne',[tx,0,tz],[3.2,2.25,3.2],()=>{box(team,tx,.11,tz,3.2,.22,3.2);box(mats.gold,tx,.38,tz,1.5,.6,1.1);box(team,tx,.81,tz-.48,1.25,1.3,.28);box(mats.gold,tx,1.49,tz-.48,1.34,.15,.30);for(const sx of [-1,1])ball(mats.gold,tx+sx*.59,1.64,tz-.48,.12,.18,.12);box(mats.edge,tx,.29,tz+.83,1.7,.20,.40);box(team,tx,.34,tz+.85,1.62,.11,.43);for(const side of [-1,1]){box(mats.gold,tx+side*.76,.75,tz,.18,.44,1.05);flag(tx+side*1.5,0,tz-1,team);}},0,b.team as 'blue'|'red');
   const [dx,dz]=b.dungeon;box(mats.sand,dx,.07,dz,3.2,.14,3.2);for(let i=-2;i<=2;i++)box(mats.edge,dx+i*.45,.26,dz-1.4,.12,.48,.12);for(const x of [-1.18,1.18])stone(dx+x,.60,dz-1.31,.40,1.20,.44);const dungeonArch=mesh(root,archTrim(2.65,1.02,.29),mats.sand,dx,1.0,dz-1.31);for(let i=-2;i<=2;i++)box(mats.edge,dx+i*.37,.75,dz-1.30,.09,1.46,.09);
-  const [sx,sz]=b.classStation;box(mats.wood,sx,.7,sz,2.3,1.4,2.3);cyl(mats.gold,sx,1.56,sz,.85,.3);cyl(team,sx,1.84,sz,.6,.38);cyl(team,sx,2.09,sz,.87,.12);for(const side of [-1,1]){const pipe=mesh(root,new T.CylinderGeometry(.16,.19,.8,8),mats.gold,sx+side*.8,1.47,sz);pipe.rotation.z=-side*.45;ball(mats.gold,sx+side*.93,1.83,sz,.24,.18,.24);}box(mats.edge,sx,.54,sz+1.17,.8,.45,.09);box(team,sx,.62,sz+1.24,.58,.19,.08);
+  const [sx,sz]=b.classStation;landmark('hat-machine',[sx,0,sz],[2.3,1.9,2.3],()=>{box(mats.wood,sx,.7,sz,2.3,1.4,2.3);cyl(mats.gold,sx,1.56,sz,.85,.3);cyl(team,sx,1.84,sz,.6,.38);cyl(team,sx,2.09,sz,.87,.12);for(const side of [-1,1]){const pipe=mesh(capture??root,new T.CylinderGeometry(.16,.19,.8,8),mats.gold,sx+side*.8,1.47,sz);pipe.rotation.z=-side*.45;ball(mats.gold,sx+side*.93,1.83,sz,.24,.18,.24);}box(mats.edge,sx,.54,sz+1.17,.8,.45,.09);box(team,sx,.62,sz+1.24,.58,.19,.08);},0,b.team as 'blue'|'red');
   const [hx,hz]=b.stable;box(mats.wood,hx,.45,hz,2.3,.9,2.3);for(const side of [-1,1]){box(mats.woodLight,hx+side*1.0,1.07,hz,.14,1.8,2.3);add(boxGeo,roof,hx+side*.58,1.85,hz,1.5,.19,2.7,0,0,side*.43);}ball(mats.gold,hx,.27,hz+.65,.65,.24,.43);
  }
  // Orchard groves, crooked windmill, bakery, ore piles and neutral outpost dais.
@@ -84,14 +88,15 @@ export function buildMeadow(scene:T.Scene,world:World){
  }
  function log(x:number,z:number,ry=0){add(cylGeo,mats.wood,x,.30,z,.28,1.2,.28,Math.PI/2,ry);add(cylGeo,mats.woodLight,x+Math.sin(ry)*.62,.30,z+Math.cos(ry)*.62,.245,.035,.245,Math.PI/2,ry);}
  const mill=new T.Group();root.add(mill);
- for(const r of MAP.resources){const [x,z]=r.center;if(r.id.includes('lumber')){for(let i=0;i<6;i++)tree(x+(i%3-1)*1.6,z-1.4-Math.floor(i/3)*1.6,2.6+rand()*.7);for(let i=0;i<5;i++)log(x+(i%3-1)*.62,z+Math.floor(i/3)*.65);}
+ for(const r of MAP.resources){const [x,z]=r.center;if(r.id.includes('lumber')){landmark('oak-grove',[x,0,z-2.5],[5.3,3.6,4.5],()=>{for(let i=0;i<6;i++)tree(x+(i%3-1)*1.6,z-1.4-Math.floor(i/3)*1.6,2.6+rand()*.7);});for(let i=0;i<5;i++)log(x+(i%3-1)*.62,z+Math.floor(i/3)*.65);}
   else if(r.id.includes('ore')){for(let i=0;i<5;i++){const xx=x+(rand()-.5)*2,zz=z+(rand()-.5)*1.5;ball(mats.rock,xx,.36,zz,.62,.45,.53);add(coneGeo,mats.ore,xx,.72,zz,.25,.65,.24,0,rand(),.18);}}
   else if(r.id==='windmill'){box(mats.stone,x,1.35,z,2.5,2.7,2.5);add(roofGeo,mats.wood,x,3.10,z,1.85,1.3,1.85);windowFrame(x,1.52,z+1.28,0);box(mats.edge,x,.45,z+1.27,.68,.92,.10);mill.position.set(x,2.6,z+1.4);const center=slab(mill,mats.wood,0,0,0,.45,.45,.3);for(let i=0;i<4;i++){const arm=new T.Group();arm.rotation.z=i*Math.PI/2;mill.add(arm);slab(arm,mats.wood,0,.92,0,.14,1.9,.15);slab(arm,mats.white,.27,1.1,.03,.5,1.3,.08);for(let j=0;j<3;j++)slab(arm,mats.wood,.27,.65+j*.38,.08,.55,.06,.08);}}
   else{slab(root,mats.stone,x,1.1,z,2.5,2.2,2.5);for(const side of [-1,1])add(boxGeo,mats.roofRed,x+side*.72,2.5,z,1.7,.17,3,0,0,side*.48);for(let i=0;i<6;i++)add(boxGeo,i%2?mats.white:mats.red,x-1.2+i*.47,1.43,z+1.54,.43,.12,.8,.22,0,0);box(mats.wood,x,.6,z+1.27,.78,1.2,.15);cyl(mats.wood,x,2.92,z-.75,.27,.8);cyl(mats.white,x,3.28,z-.75,.38,.12);ball(mats.red,x,3.42,z-.75,.12,.13,.12);windowFrame(x-.79,1.0,z+1.28,0,.66);windowFrame(x+.79,1.0,z+1.28,0,.66);for(let i=0;i<3;i++){ball(mats.woodLight,x-1.1+i*.27,.20,z+1.88,.16,.14,.23);}}
  }
  for(const o of MAP.outposts){const [x,z]=o.center;cyl(mats.sand,x,.08,z,o.radius*.83,.16);for(let i=0;i<10;i++){const a=i*Math.PI/5;stone(x+Math.cos(a)*o.radius*.78,.19,z+Math.sin(a)*o.radius*.78,.55,.24,.55);}flag(x,0,z,mats.gold);}
  for(const sign of [-1,1]){const x=sign*(RIVER_EDGE+1.1);for(const z of [-4*S,4*S])flag(x,.18,z,sign<0?mats.blue:mats.red);}
- const pr=MAP.summonPlaza.radius;cyl(mats.gold,0,.29,0,pr*.67,.08);cyl(mats.sand,0,.34,0,pr*.57,.05);cyl(mats.woodLight,0,.43,0,.74,.18);cyl(mats.white,0,.52,0,.76,.08);cyl(mats.woodLight,0,.59,0,.68,.10);cyl(mats.white,0,.67,0,.72,.09);for(let i=0;i<12;i++){const a=i*Math.PI/6;ball(mats.white,Math.cos(a)*.58,.70,Math.sin(a)*.58,.13,.10,.13);}ball(mats.red,0,.81,0,.15,.15,.15);
+ const pr=MAP.summonPlaza.radius;cyl(mats.gold,0,.29,0,pr*.67,.08);cyl(mats.sand,0,.34,0,pr*.57,.05);landmark('cake-stand',[0,.34,0],[1.85,1.2,1.85],()=>{cyl(mats.woodLight,0,.43,0,.74,.18);cyl(mats.white,0,.52,0,.76,.08);cyl(mats.woodLight,0,.59,0,.68,.10);cyl(mats.white,0,.67,0,.72,.09);for(let i=0;i<12;i++){const a=i*Math.PI/6;ball(mats.white,Math.cos(a)*.58,.70,Math.sin(a)*.58,.13,.10,.13);}ball(mats.red,0,.81,0,.15,.15,.15);});
+
  // Frame the playfield with dense forest without adding invisible blockers to playable lanes.
  for(const sign of [-1,1]){for(let x=-HALF_X+1;x<HALF_X;x+=2.8){if(Math.abs(x)<RIVER_EDGE+1)continue;tree(x+rand(),sign*(HALF_Z-.8+rand()*.5),2.2+rand()*1.8);}for(let z=-HALF_Z+3;z<HALF_Z-2;z+=3.5)tree(sign*(HALF_X-.6),z,2.3+rand()*1.1);}
  // Banks and little meadow islands are low decoration only, not hidden collision walls.
@@ -99,5 +104,5 @@ export function buildMeadow(scene:T.Scene,world:World){
  for(let i=0;i<26;i++){const x=(rand()-.5)*(RIVER_EDGE*1.1),z=(rand()-.5)*HALF_Z*2;if(Math.abs(z)<5*S||Math.abs(z+15*S)<2.5*S||Math.abs(z-15*S)<4*S)continue;add(cylGeo,mats.leaf,x,-.78,z,.22+rand()*.2,.025,.18+rand()*.2,0,0,0,false);}
  for(let i=0;i<340;i++){const x=(rand()-.5)*HALF_X*2,z=(rand()-.5)*HALF_Z*2;if(Math.abs(x)<RIVER_EDGE+1||Math.abs(z)<6*S||Math.abs(z+15*S)<2.8*S||Math.abs(z-15*S)<4*S||MAP.bases.some(b=>x>b.bounds[0]&&x<b.bounds[1]&&z>b.bounds[2]&&z<b.bounds[3]))continue;for(let j=0;j<3;j++){const xx=x+(rand()-.5)*.55,zz=z+(rand()-.5)*.55;ball(mats.leafDark,xx,.073,zz,.10,.09,.12);ball(j%2?mats.white:mats.flower,xx,.15,zz,.10,.055,.1);if(j===0){for(let k=0;k<3;k++)add(coneGeo,k%2?mats.leaf:mats.leafDark,xx+(k-1)*.10,.13,zz+.15,.065,.26,.065,0,0,(k-1)*.29,false);}}}
  const dummy=new T.Object3D();for(const b of batch.values()){const m=new T.InstancedMesh(b.geo,b.mat,b.items.length);for(const [i,v] of b.items.entries()){dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.sx,v.sy,v.sz);dummy.rotation.set(v.rx,v.ry,v.rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}m.castShadow=b.shadow;m.receiveShadow=true;m.computeBoundingSphere();root.add(m);}
- return {root,bridge,gates,materialsReady:()=>pendingMaterials===0,paintedMaterials:()=>paintedMaterials,animate(dt:number){for(const m of [mats.water,mats.shallows])if(m.map)m.map.offset.y-=dt*.035;mill.rotation.z-=dt*.32;}};
+ return {root,bridge,gates,materialsReady:()=>pendingMaterials===0&&landmarkAssets.pending===0,paintedMaterials:()=>paintedMaterials,landmarksReady:()=>landmarkAssets.pending===0,landmarksLoaded:()=>landmarkAssets.loaded,animate(dt:number){for(const m of [mats.water,mats.shallows])if(m.map)m.map.offset.y-=dt*.035;mill.rotation.z-=dt*.32;}};
 }

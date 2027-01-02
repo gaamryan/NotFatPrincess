@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {FXEvent} from './match.ts';
-type Art='spark'|'bonk'|'smoke'|'dust'|'slash'|'shield'|'heal'|'star'|'line'|'splat'|'ring'|'charge'|'debris'|'krak'|'bonkWord'|'poof'|'boing'|'amen'|'ultraWord'|'swoosh'|'splash'|'rip'|'thud'|'cake';
+type Art='spark'|'bonk'|'smoke'|'dust'|'slash'|'shield'|'heal'|'star'|'line'|'splat'|'ring'|'charge'|'debris'|'krak'|'bonkWord'|'poof'|'boing'|'amen'|'ultraWord'|'swoosh'|'splash'|'rip'|'thud'|'cake'|'crunch'|'pop'|'woodBit';
 type Active={sprite:T.Sprite;age:number;life:number;size:number;vx:number;vy:number;vz:number;spin:number;growth:number};
 type Ground={mesh:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;age:number;life:number;size:number;growth:number};
 const INK='#2e1d30';
@@ -18,8 +18,9 @@ function texture(kind:Art){const c=document.createElement('canvas');c.width=c.he
  if(kind==='splat'){const pts=[];for(let i=0;i<18;i++){const a=i*Math.PI/9;const r=i%2?35:55+(i%5)*10;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}poly(pts,'#a84759',6);}
  if(kind==='ring'||kind==='charge'){g.strokeStyle=INK;g.lineWidth=12;g.beginPath();g.arc(0,0,94,0,Math.PI*2);g.stroke();g.strokeStyle=kind==='charge'?'#ffe073':'#fff4bd';g.lineWidth=7;g.beginPath();g.arc(0,0,94,0,Math.PI*2);g.stroke();for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.strokeStyle='#eabb7a';g.lineWidth=5;g.beginPath();g.moveTo(70,0);g.lineTo(85,0);g.stroke();}}
  if(kind==='splash'){g.beginPath();g.moveTo(-80,55);g.quadraticCurveTo(-100,10,-64,4);g.quadraticCurveTo(-40,4,-20,34);g.quadraticCurveTo(-32,-55,0,-86);g.quadraticCurveTo(41,-49,20,28);g.quadraticCurveTo(63,-10,82,25);g.quadraticCurveTo(90,59,48,65);g.closePath();fill('#9ce9ef');}
+ if(kind==='woodBit')poly([[-95,-18],[-52,-36],[90,-22],[66,5],[95,28],[-68,36]],'#d69a52',7);
  if(kind==='debris')poly([[-70,-30],[-16,-76],[61,-39],[78,34],[-21,65]],'#a37a57');
- const words:Partial<Record<Art,string>>={krak:'KRAK!',bonkWord:'BONK!',poof:'POOF!',boing:'BOING!',amen:'AMEN!',ultraWord:'OH DEAR!',swoosh:'SWISH!',rip:'R.I.P.!',thud:'THUD!',cake:'CAKE SECURED!'};
+ const words:Partial<Record<Art,string>>={krak:'KRAK!',bonkWord:'BONK!',poof:'POOF!',boing:'BOING!',amen:'AMEN!',ultraWord:'OH DEAR!',swoosh:'SWISH!',rip:'R.I.P.!',thud:'THUD!',cake:'CAKE SECURED!',crunch:'KERSPLINTER!',pop:'KA-BOOM!'};
  if(words[kind]){g.rotate(-.10);g.font='italic 900 42px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=12;g.strokeStyle=INK;g.strokeText(words[kind]!,0,0,224);g.lineWidth=5;g.strokeStyle='#fff0b0';g.strokeText(words[kind]!,0,0,224);g.fillStyle=kind==='amen'?'#9deea0':kind==='poof'?'#e9d6fd':'#ffc84c';g.fillText(words[kind]!,0,0,224);}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
 export class CombatFX{
@@ -47,6 +48,9 @@ export class CombatFX{
   if(e.kind==='ko'){this.sprite('rip',e,1.6,.62,0,.65,0,1.12);this.spray('star',e,9,.45,2.4,.65);this.spray('dust',e,7,.75,1.8,.5);if(this.splats)this.ring('splat',e,1.4,1.3,1.15);return;}
   if(e.kind==='heal'){this.sprite('heal',e,.75,.7,0,.78,0,1);this.ring('ring',e,1.15,.55,1.4,0xa8ffb1);return;}
   if(e.kind==='hop'||e.kind==='land'||e.kind==='superJump'||e.kind==='heavyLand'){const big=e.kind==='superJump'||e.kind==='heavyLand';this.spray('dust',e,big?13:5,big?.78:.42,big?3.4:1.5,.5);if(big){this.ring('ring',e,1.2,.5,2);this.spray('debris',e,6,.27,2.2);if(e.kind==='heavyLand')this.sprite('thud',e,1.4,.38,0,.35,0,.65);if(e.kind==='superJump')this.sprite('boing',e,1.8,.56,0,1.8,0,.85);if(e.kind==='superJump')for(let i=0;i<4;i++)this.sprite('line',e,.85,.3,(i-1.5)*.5,3,0,.2,3);}return;}
+  if(e.kind==='propHit'){this.sprite('spark',e,.65,.23,0,.3,0,.65);this.spray('woodBit',e,3,.28,1.3,.35);return;}
+  if(e.kind==='propBreak'){this.spray('woodBit',e,12,.45,3.2,.6);this.spray('dust',e,6,.75,2,.45);this.sprite('crunch',e,2.0,.65,0,.5,0,1.3);return;}
+  if(e.kind==='barrelBurst'){this.ring('ring',e,(e.range??2.4)*2,.44,1.08,0xff9e41);this.spray('bonk',e,11,1.1,3.1,.52);this.spray('smoke',e,12,1.1,2.1,.75);this.sprite('pop',e,2.3,.7,0,.8,0,1.3);return;}
   if(e.kind==='victory'){this.sprite('cake',e,2.8,1.4,0,.3,0,1.5);this.spray('star',e,18,.46,3,.8);this.ring('ring',e,2.4,.85,1.5);return;}
   if(e.kind==='pair'||e.kind==='ultra'){const big=e.kind==='ultra';this.ring('ring',e,big?4:2.5,.75,1.7);this.spray('bonk',e,big?16:9,big?1.2:.8,4,.55);this.spray('star',e,big?16:6,.45,4,.7);if(big)this.sprite('ultraWord',e,2.6,.8,0,.6,0,1.5);}
  }

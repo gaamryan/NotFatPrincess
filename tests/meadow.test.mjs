@@ -29,3 +29,24 @@ test('blink effect tracks actual start and end, not requested distance through w
 test('normal and charged jumps emit distinct launch and landing events',()=>{for(const [hold,expected] of [[.06,'hop'],[.85,'superJump']]){const m=new Match(1),a=m.actors[0];a.x=12;a.z=9;for(let t=0;t<hold;t+=STEP)m.tick(STEP,{x:0,z:0,jump:true});for(let t=0;t<2;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});const kinds=m.drainEvents().map(e=>e.kind);assert.ok(kinds.includes(expected));assert.ok(kinds.includes('land')||kinds.includes('heavyLand'));}});
 test('32 actors start at distinct points inside their own castle yards',()=>{const m=new Match(32),keys=new Set();for(const a of m.actors){const key=[a.x.toFixed(3),a.z.toFixed(3)].join(',');assert.ok(!keys.has(key));keys.add(key);assert.ok(a.team==='blue'?a.x<0:a.x>0);assert.equal(m.world.isBlocked(a,a.x,a.z),false);}});
 test('victory confetti event is authoritative and emitted exactly once',()=>{const m=new Match(1),a=m.actors[0],royal=m.royals.find(r=>r.team==='blue');a.x=royal.x;a.z=royal.z;m.interact(a);assert.equal(royal.carrier,a.id);a.x=-27*S;a.z=0;m.tick(STEP,{x:0,z:0,jump:false});assert.equal(m.winner,'blue');assert.equal(m.drainEvents().filter(e=>e.kind==='victory').length,1);m.tick(STEP,{x:0,z:0,jump:false});assert.equal(m.drainEvents().filter(e=>e.kind==='victory').length,0);});
+test('selected breakable collision remains until destroyed, then clears',()=>{
+ const w=new World(),p=w.breakables.find(p=>p.kind==='crate'),b={...spawn('blue'),x:p.x-1.5,z:p.z,y:0};
+ assert.equal(w.isBlocked(b,p.x,p.z),true);assert.equal(w.damageProp(p.id,10).broken,false);assert.equal(w.isBlocked(b,p.x,p.z),true);
+ assert.equal(w.damageProp(p.id,100).broken,true);assert.equal(w.isBlocked(b,p.x,p.z),false);assert.equal(w.damageProp(p.id,100),null);
+});
+test('prop hits apply once on actual impact and do not hit behind the attacker',()=>{
+ const m=new Match(1),a=m.actors[0],p=m.world.breakables.find(p=>p.kind==='crate');m.training=true;
+ a.x=p.x-1.1;a.z=p.z;a.facingX=-1;a.facingZ=0;
+ m.use(a,'charged');for(let t=0;t<.9;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});assert.equal(p.hp,p.maxHP);
+ a.facingX=1;a.cooldowns.charged=0;m.use(a,'charged');m.drainEvents();for(let t=0;t<.22;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});assert.equal(p.hp,p.maxHP);
+ for(let t=0;t<.7;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});assert.equal(p.hp,1);assert.equal(m.drainEvents().filter(e=>e.kind==='propHit').length,1);
+ m.use(a,'standard');for(let t=0;t<.5;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});assert.equal(p.hp,0);assert.equal(m.drainEvents().filter(e=>e.kind==='propBreak').length,1);assert.equal(m.warnings.length,0);
+});
+test('destroyed warning barrel affects both teams once, not distant players',()=>{
+ const m=new Match(1),a=m.actors[0],ally=m.add('blue','priest'),enemy=m.add('red','ninja'),far=m.add('red','mage'),p=m.world.breakables.find(p=>p.kind==='barrel');m.training=true;
+ a.x=p.x-1.1;a.z=p.z;a.facingX=1;a.facingZ=0;ally.x=p.x;ally.z=p.z+1.6;enemy.x=p.x+1.6;enemy.z=p.z+1.3;far.x=p.x+4;far.z=p.z;
+ m.world.damageProp(p.id,10);m.use(a,'charged');for(let t=0;t<.5;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});
+ assert.equal(p.hp,0);assert.equal(m.warnings.length,1);assert.equal(m.warnings[0].barrel,true);const hp=[a.hp,ally.hp,enemy.hp,far.hp];m.drainEvents();
+ for(let t=0;t<1.3;t+=STEP)m.tick(STEP,{x:0,z:0,jump:false});assert.equal(m.warnings.length,0);assert.deepEqual([a.hp,ally.hp,enemy.hp,far.hp],[hp[0]-28,hp[1]-28,hp[2]-28,hp[3]]);
+ assert.equal(m.drainEvents().filter(e=>e.kind==='barrelBurst').length,1);
+});
