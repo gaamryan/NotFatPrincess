@@ -20,6 +20,9 @@ export class World {
       wall(b.team+'-north',(l+r)/2,n,r-l,0.7);wall(b.team+'-south',(l+r)/2,s,r-l,.7);wall(b.team+'-back',back,0,.7,s-n);
       wall(b.team+'-front-n',edge,-6.5,.7,7);wall(b.team+'-front-s',edge,6.5,.7,7);
     }
+    for(const [i,[x,z]] of MAP.jumpTests[2].centers!.entries())this.solids.push({id:'step'+i,x,z,w:1.05,d:1.0,bottom:-.4,top:.12});
+    for(const b of MAP.bases){for(const [id,xy,height] of [['station',b.classStation,1.5],['stable',b.stable,.9]] as const)this.solids.push({id:b.team+'-'+id,x:xy[0],z:xy[1],w:2.3,d:2.3,bottom:0,top:height});}
+    for(const r of MAP.resources.filter(r=>r.id==='bakery'||r.id==='windmill'))this.solids.push({id:r.id,x:r.center[0],z:r.center[1],w:2.5,d:2.5,bottom:0,top:2.2});
     for(const sign of [-1,1]){
       this.solids.push({id:'ledge'+sign,x:sign*7,z:-9,w:2.8,d:2.3,bottom:0,top:.8});
       for(const [i,z] of [-19,8,19].entries())this.solids.push({id:'rock'+sign+i,x:sign*(15+i%2*2),z,w:1.8,d:1.5,bottom:0,top:1.1});
