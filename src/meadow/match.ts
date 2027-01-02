@@ -13,6 +13,7 @@ export class Match{
  if(m.kind==='guard'){a.guard=.85;return true;}
  if(m.kind==='blink'){if(a.weight>0){this.message='Cannot shadow-step with royal cargo';return false;}const steps=Math.ceil(m.range/.08);for(let i=0;i<steps;i++){const nx=a.x+a.facingX*m.range/steps,nz=a.z+a.facingZ*m.range/steps;if(Math.abs(nx)>35.5||Math.abs(nz)>21.5||this.world.isBlocked(a,nx,nz))break;a.x=nx;a.z=nz;}return true;}
  for(const b of this.actors){if(!b.hp||Math.hypot(b.x-a.x,b.z-a.z)>m.range||Math.abs(a.y-b.y)>.9)continue;
+ if(!this.world.clearLine(a,b))continue;
  if(m.kind==='heal'&&b.team===a.team)b.hp=Math.min(100,b.hp+m.heal);
  else if(b.team!==a.team&&m.damage){const dot=(b.x-a.x)*a.facingX+(b.z-a.z)*a.facingZ;if(m.kind==='burst'||dot>=-.2)this.hurt(b,m.damage,'character',a.team);}}
  if(m.damage){for(const team of ['blue','red'] as const)if(team!==a.team&&Math.hypot(a.x-(team==='blue'?-18:18),a.z)<m.range+1)this.world.damageStructure(team+'_gate',m.damage);if(Math.abs(a.x)<5&&Math.abs(a.z+15)<2.5&&slot==='charged')this.world.damageStructure('woodland_bridge',m.damage);}

@@ -37,6 +37,7 @@ export class World {
   support(x:number,z:number,feet:number,stepHeight=TUNING.stepHeight){let h=this.baseSurface(x,z).y;for(const s of this.solids)if(inside({x,z},s)&&s.top<=feet+stepHeight)h=Math.max(h,s.top);return h;}
   damageStructure(id:string,amount:number){if(id==='woodland_bridge')this.bridgeHP=clamp(this.bridgeHP-amount,0,100);else if(id==='blue_gate'||id==='red_gate'){const team=id.split('_')[0] as Team;this.gates[team]=clamp(this.gates[team]-amount,0,100);}}
   isBlocked(b:Body,x:number,z:number){for(const s of [...this.solids,...this.gateSolids(b.team)]){if(b.y+(b.grounded?TUNING.stepHeight:.04)>=s.top||b.y+b.height<=s.bottom)continue;const dx=Math.max(Math.abs(x-s.x)-s.w/2,0),dz=Math.max(Math.abs(z-s.z)-s.d/2,0);if(dx*dx+dz*dz<b.radius*b.radius)return true;} const next=this.baseSurface(x,z).y;return next>b.y+TUNING.stepHeight;}
+  clearLine(a:Body,b:Point){const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.16));for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+.45+(b.y-a.y)*t;for(const s of [...this.solids,...this.gateSolids(a.team)])if(y>s.bottom&&y<s.top&&inside({x,z},s))return false;}return true;}
   step(b:Body,input:{x:number;z:number;jump:boolean},dt:number){
     const wasGround=b.grounded;
     if(input.jump&&b.grounded){b.charging=true;b.charge=clamp(b.charge+dt,0,TUNING.chargeTime);}

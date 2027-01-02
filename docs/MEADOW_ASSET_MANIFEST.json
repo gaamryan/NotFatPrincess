@@ -1,0 +1,189 @@
+{
+  "status": "runtime prototype \u2014 not final art",
+  "creditsUsedNewGeneration": 210,
+  "assets": [
+    {
+      "id": "mage",
+      "path": "public/assets/meadow/mage.glb",
+      "bytes": 928756,
+      "triangles": 10491,
+      "skinJoints": 60,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5bc-72e4-7099-86ea-2613c072e71d",
+        "rig": "01a2d5be-3a30-7744-aa9b-895490d81599"
+      }
+    },
+    {
+      "id": "necromancer",
+      "path": "public/assets/meadow/necromancer.glb",
+      "bytes": 907336,
+      "triangles": 10547,
+      "skinJoints": 46,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [
+        "Left Pinky",
+        "Right Pinky"
+      ],
+      "anatomyStatus": "review_required",
+      "meshy": {
+        "mesh": "01a2d5be-d05a-708b-a494-cc71cbb74135",
+        "rig": "01a2d5c0-0919-71ac-a6e4-a71dcdf374a4"
+      }
+    },
+    {
+      "id": "ninja",
+      "path": "public/assets/meadow/ninja.glb",
+      "bytes": 830712,
+      "triangles": 10239,
+      "skinJoints": 45,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5b8-3b40-75ad-b73a-92b227131429",
+        "rig": "01a2d5b9-948b-77ef-b26c-cae99cf5bc53"
+      }
+    },
+    {
+      "id": "priest",
+      "path": "public/assets/meadow/priest.glb",
+      "bytes": 869740,
+      "triangles": 10463,
+      "skinJoints": 56,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5b8-261d-75d3-8ad4-af197e896978",
+        "rig": "01a2d5b9-9f12-73f7-9417-bbcf9abe81f6"
+      }
+    },
+    {
+      "id": "race-beastfolk",
+      "path": "public/assets/meadow/race-beastfolk.glb",
+      "bytes": 947692,
+      "triangles": 10515,
+      "skinJoints": 61,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5c0-fdb5-7394-b111-1e2ea152e643",
+        "rig": "01a2d5c2-9060-7261-aaf0-2d0467a8da3c"
+      }
+    },
+    {
+      "id": "race-dwarf",
+      "path": "public/assets/meadow/race-dwarf.glb",
+      "bytes": 948620,
+      "triangles": 10541,
+      "skinJoints": 52,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5c0-d1a1-74ca-8b3e-8d1ef2e1fe19",
+        "rig": "01a2d5c2-653c-775e-8558-20773c053482"
+      }
+    },
+    {
+      "id": "race-elf",
+      "path": "public/assets/meadow/race-elf.glb",
+      "bytes": 943900,
+      "triangles": 10518,
+      "skinJoints": 52,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5c0-47a4-7265-af04-b02b0e9378f1",
+        "rig": "01a2d5c2-0f86-7570-892d-121b288f1805"
+      }
+    },
+    {
+      "id": "race-goblin",
+      "path": "public/assets/meadow/race-goblin.glb",
+      "bytes": 933936,
+      "triangles": 10398,
+      "skinJoints": 62,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5c0-5e54-7162-bd16-090e392d4eb7",
+        "rig": "01a2d5c2-1ae8-7158-9daf-15be1a802147"
+      }
+    },
+    {
+      "id": "race-orc",
+      "path": "public/assets/meadow/race-orc.glb",
+      "bytes": 903636,
+      "triangles": 10463,
+      "skinJoints": 52,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": {
+        "mesh": "01a2d5c0-bd06-73c2-9dc6-a9e425bdcdd7",
+        "rig": "01a2d5c1-b159-73bc-8fa8-bf0155d90807"
+      }
+    },
+    {
+      "id": "royalChef",
+      "path": "public/assets/meadow/royalChef.glb",
+      "bytes": 902788,
+      "triangles": 10244,
+      "skinJoints": 32,
+      "clips": [
+        "Walking"
+      ],
+      "missingNamedDigitChains": [
+        "Left Ring",
+        "Left Pinky",
+        "Right Ring",
+        "Right Pinky"
+      ],
+      "anatomyStatus": "review_required",
+      "meshy": {
+        "mesh": "01a2d5bc-5ec9-71b1-8eb9-e00dd237c8d1",
+        "rig": "01a2d5be-45d4-719a-a50e-6075f662a604"
+      }
+    },
+    {
+      "id": "warrior",
+      "path": "public/assets/meadow/warrior.glb",
+      "bytes": 1118576,
+      "triangles": 10863,
+      "skinJoints": 58,
+      "clips": [
+        "Walk - sword and shield",
+        "Run - sword and shield",
+        "Guard - equipped"
+      ],
+      "missingNamedDigitChains": [],
+      "anatomyStatus": "named_chains_present_mesh_deformation_unverified",
+      "meshy": null
+    }
+  ]
+}
