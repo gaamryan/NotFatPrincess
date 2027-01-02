@@ -5,7 +5,7 @@ export type ActionState={slot:Slot;elapsed:number;impact:number;duration:number;
 const timingTable:Partial<Record<ClassId,Record<Slot,{impact:number;duration:number}>>>=timings;
 export type Actor=Body&{action:ActionState|null;actionSerial:number;hitReact:number;id:number;classId:ClassId;race:RaceId;hp:number;cooldowns:Record<Slot,number>;facingX:number;facingZ:number;guard:number;respawn:number;ready:number;readySize:2|4;attackGlow:number};
 export type Royal={team:Team;x:number;z:number;weight:number;carrier:number|null;homeX:number;homeZ:number};
-export type FXKind='windup'|'impact'|'hit'|'block'|'ko'|'heal'|'blink'|'hop'|'superJump'|'land'|'heavyLand'|'pair'|'ultra';
+export type FXKind='windup'|'impact'|'hit'|'block'|'ko'|'heal'|'blink'|'hop'|'superJump'|'land'|'heavyLand'|'pair'|'ultra'|'victory';
 export type FXEvent={kind:FXKind;id:number;classId:ClassId;team:Team;x:number;y:number;z:number;dx:number;dz:number;slot?:Slot;range?:number;amount?:number;fromX?:number;fromZ?:number};
 export type Warning={x:number;z:number;radius:number;remaining:number;affected:number[]};
 export class Match{
@@ -46,7 +46,7 @@ export class Match{
  const norm=Math.hypot(cmd.x,cmd.z);if(norm>.1){a.facingX=cmd.x/norm;a.facingZ=cmd.z/norm;}const wasGround=a.grounded,oldCharge=a.charge,oldVy=a.vy;this.world.step(a,cmd,dt);
  if(wasGround&&!a.grounded&&a.vy>0)this.emit(a,oldCharge>=.55?'superJump':'hop');if(!wasGround&&a.grounded)this.emit(a,oldVy<-6?'heavyLand':'land');
  }
- for(const r of this.royals){if(r.carrier!==null){const a=this.actors[r.carrier];r.x=a.x;r.z=a.z;if((a.team==='blue'?a.x<-25*S:a.x>25*S)&&Math.abs(a.z)<8*S){this.winner=a.team;this.message=a.team.toUpperCase()+' rescued their royal!';}}}
+ for(const r of this.royals){if(r.carrier!==null){const a=this.actors[r.carrier];r.x=a.x;r.z=a.z;if((a.team==='blue'?a.x<-25*S:a.x>25*S)&&Math.abs(a.z)<8*S){this.winner=a.team;this.message=a.team.toUpperCase()+' rescued their royal!';this.emit(a,'victory');}}}
  for(const o of this.outposts){const nearby=this.actors.filter(a=>a.hp&&Math.hypot(a.x-o.x,a.z-o.z)<2.2*S);const blue=nearby.some(a=>a.team==='blue'),red=nearby.some(a=>a.team==='red');if(blue!==red){o.progress=clamp(o.progress+(blue?dt:-dt),-2,2);if(o.progress===2)o.owner='blue';if(o.progress===-2)o.owner='red';}}
  for(const w of this.warnings){w.remaining-=dt;if(w.remaining<=0)for(const a of this.actors)if(Math.hypot(a.x-w.x,a.z-w.z)<w.radius)this.hurt(a,28,'environment');}this.warnings=this.warnings.filter(w=>w.remaining>0);
  }

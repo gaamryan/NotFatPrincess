@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {FXEvent} from './match.ts';
-type Art='spark'|'bonk'|'smoke'|'dust'|'slash'|'shield'|'heal'|'star'|'line'|'splat'|'ring'|'charge'|'debris'|'krak'|'bonkWord'|'poof'|'boing'|'amen'|'ultraWord'|'swoosh';
+type Art='spark'|'bonk'|'smoke'|'dust'|'slash'|'shield'|'heal'|'star'|'line'|'splat'|'ring'|'charge'|'debris'|'krak'|'bonkWord'|'poof'|'boing'|'amen'|'ultraWord'|'swoosh'|'splash'|'rip'|'thud'|'cake';
 type Active={sprite:T.Sprite;age:number;life:number;size:number;vx:number;vy:number;vz:number;spin:number;growth:number};
 type Ground={mesh:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;age:number;life:number;size:number;growth:number};
 const INK='#2e1d30';
@@ -17,8 +17,9 @@ function texture(kind:Art){const c=document.createElement('canvas');c.width=c.he
  if(kind==='line'){poly([[-102,0],[38,-12],[112,0],[38,12]],'#fff0c4',5);}
  if(kind==='splat'){const pts=[];for(let i=0;i<18;i++){const a=i*Math.PI/9;const r=i%2?35:55+(i%5)*10;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}poly(pts,'#a84759',6);}
  if(kind==='ring'||kind==='charge'){g.strokeStyle=INK;g.lineWidth=12;g.beginPath();g.arc(0,0,94,0,Math.PI*2);g.stroke();g.strokeStyle=kind==='charge'?'#ffe073':'#fff4bd';g.lineWidth=7;g.beginPath();g.arc(0,0,94,0,Math.PI*2);g.stroke();for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.strokeStyle='#eabb7a';g.lineWidth=5;g.beginPath();g.moveTo(70,0);g.lineTo(85,0);g.stroke();}}
+ if(kind==='splash'){g.beginPath();g.moveTo(-80,55);g.quadraticCurveTo(-100,10,-64,4);g.quadraticCurveTo(-40,4,-20,34);g.quadraticCurveTo(-32,-55,0,-86);g.quadraticCurveTo(41,-49,20,28);g.quadraticCurveTo(63,-10,82,25);g.quadraticCurveTo(90,59,48,65);g.closePath();fill('#9ce9ef');}
  if(kind==='debris')poly([[-70,-30],[-16,-76],[61,-39],[78,34],[-21,65]],'#a37a57');
- const words:Partial<Record<Art,string>>={krak:'KRAK!',bonkWord:'BONK!',poof:'POOF!',boing:'BOING!',amen:'AMEN!',ultraWord:'OH DEAR!',swoosh:'SWISH!'};
+ const words:Partial<Record<Art,string>>={krak:'KRAK!',bonkWord:'BONK!',poof:'POOF!',boing:'BOING!',amen:'AMEN!',ultraWord:'OH DEAR!',swoosh:'SWISH!',rip:'R.I.P.!',thud:'THUD!',cake:'CAKE SECURED!'};
  if(words[kind]){g.rotate(-.10);g.font='italic 900 42px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=12;g.strokeStyle=INK;g.strokeText(words[kind]!,0,0,224);g.lineWidth=5;g.strokeStyle='#fff0b0';g.strokeText(words[kind]!,0,0,224);g.fillStyle=kind==='amen'?'#9deea0':kind==='poof'?'#e9d6fd':'#ffc84c';g.fillText(words[kind]!,0,0,224);}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
 export class CombatFX{
@@ -43,11 +44,13 @@ export class CombatFX{
   }
   if(e.kind==='blink'){const start={...e,x:e.fromX??e.x,z:e.fromZ??e.z};this.spray('smoke',start,8,.95,1.5,.55);this.spray('smoke',e,6,.72,1.4,.45);this.sprite('poof',start,1.7,.5,0,.45,0,1.1);for(let i=1;i<=4;i++){const t=i/5;this.sprite('line',{...e,x:start.x+(e.x-start.x)*t,z:start.z+(e.z-start.z)*t},.95,.3,0,0,0,.45);}return;}
   if(e.kind==='hit'||e.kind==='block'){this.sprite(e.kind==='block'?'shield':'spark',e,e.kind==='block'?1.0:.85,.28,0,.35,0,.85);if(e.kind==='hit'){this.spray('star',e,3,.23,1.6,.33);if(this.splats&&e.amount!>=20)this.ring('splat',e,.9,.85,1.2);}return;}
-  if(e.kind==='ko'){this.spray('star',e,9,.45,2.4,.65);this.spray('dust',e,7,.75,1.8,.5);if(this.splats)this.ring('splat',e,1.4,1.3,1.15);return;}
+  if(e.kind==='ko'){this.sprite('rip',e,1.6,.62,0,.65,0,1.12);this.spray('star',e,9,.45,2.4,.65);this.spray('dust',e,7,.75,1.8,.5);if(this.splats)this.ring('splat',e,1.4,1.3,1.15);return;}
   if(e.kind==='heal'){this.sprite('heal',e,.75,.7,0,.78,0,1);this.ring('ring',e,1.15,.55,1.4,0xa8ffb1);return;}
-  if(e.kind==='hop'||e.kind==='land'||e.kind==='superJump'||e.kind==='heavyLand'){const big=e.kind==='superJump'||e.kind==='heavyLand';this.spray('dust',e,big?13:5,big?.78:.42,big?3.4:1.5,.5);if(big){this.ring('ring',e,1.2,.5,2);this.spray('debris',e,6,.27,2.2);if(e.kind==='superJump')this.sprite('boing',e,1.8,.56,0,1.8,0,.85);if(e.kind==='superJump')for(let i=0;i<4;i++)this.sprite('line',e,.85,.3,(i-1.5)*.5,3,0,.2,3);}return;}
+  if(e.kind==='hop'||e.kind==='land'||e.kind==='superJump'||e.kind==='heavyLand'){const big=e.kind==='superJump'||e.kind==='heavyLand';this.spray('dust',e,big?13:5,big?.78:.42,big?3.4:1.5,.5);if(big){this.ring('ring',e,1.2,.5,2);this.spray('debris',e,6,.27,2.2);if(e.kind==='heavyLand')this.sprite('thud',e,1.4,.38,0,.35,0,.65);if(e.kind==='superJump')this.sprite('boing',e,1.8,.56,0,1.8,0,.85);if(e.kind==='superJump')for(let i=0;i<4;i++)this.sprite('line',e,.85,.3,(i-1.5)*.5,3,0,.2,3);}return;}
+  if(e.kind==='victory'){this.sprite('cake',e,2.8,1.4,0,.3,0,1.5);this.spray('star',e,18,.46,3,.8);this.ring('ring',e,2.4,.85,1.5);return;}
   if(e.kind==='pair'||e.kind==='ultra'){const big=e.kind==='ultra';this.ring('ring',e,big?4:2.5,.75,1.7);this.spray('bonk',e,big?16:9,big?1.2:.8,4,.55);this.spray('star',e,big?16:6,.45,4,.7);if(big)this.sprite('ultraWord',e,2.6,.8,0,.6,0,1.5);}
  }
+ footfall(e:FXEvent,water:boolean,heavy:boolean){if(this.reduced)return;const f={...e,x:e.x-e.dx*.18,z:e.z-e.dz*.18};this.sprite(water?'splash':'dust',f,water?.52:heavy?.45:.30,.29,-e.dx*.6,.25,-e.dz*.6,.06);if(heavy)this.sprite('line',f,.45,.21,-e.dx*.9,.04,-e.dz*.9,.10);}
  update(dt:number){for(let i=this.active.length-1;i>=0;i--){const p=this.active[i];p.age+=dt;const t=p.age/p.life;if(t>=1){this.scene.remove(p.sprite);this.sprites.push(p.sprite);this.active.splice(i,1);continue;}p.sprite.position.x+=p.vx*dt;p.sprite.position.y+=p.vy*dt;p.sprite.position.z+=p.vz*dt;p.sprite.material.rotation+=p.spin*dt;p.sprite.material.opacity=Math.min(1,(1-t)*2.4);p.sprite.scale.setScalar(p.size*(.72+Math.min(1,t*6)*.28+(p.growth-1)*t));}for(let i=this.ground.length-1;i>=0;i--){const p=this.ground[i];p.age+=dt;const t=p.age/p.life;if(t>=1){this.scene.remove(p.mesh);this.planes.push(p.mesh);this.ground.splice(i,1);continue;}p.mesh.scale.set(p.size*(1+(p.growth-1)*t),p.size*(1+(p.growth-1)*t),1);p.mesh.material.opacity=(1-t)*.9;}}
  clear(){for(const a of this.active){this.scene.remove(a.sprite);this.sprites.push(a.sprite);}for(const g of this.ground){this.scene.remove(g.mesh);this.planes.push(g.mesh);}this.active=[];this.ground=[];}
 }
