@@ -19,3 +19,6 @@ The fixed T4 Princess replaces the geometric proxy in both team colors if asset 
 
 ## Credits and measured checks
 Nine Meshy image-to-3D tasks, smart topology and N1 textures, 20 credits each (180 credits by quoted prices): four landmarks, three alternate royals, T3 Princess rejected, T4 Princess. No further generation to correct hands: local mesh/rig repair. See asset task manifest. All 27 simulation tests pass, including three added for destructible collision, damage direction/impact, and one-shot area blast with friendly environmental damage. Isolated Meadow and royal-review TypeScript/Vite build passes (large chunk warning). Full legacy application, network multiplayer, and 32-player hardware performance are not tested.
+
+## Browser smoke check
+Headless Chromium/SwiftShader loaded the seven placed landmarks and two team royal meshes, confirmed four face morph targets and scowl state, exercised royal pickup/carry, destroyed a barrel and rendered its warning; simulation tests separately verify the delayed blast, and opened the royal gallery including the blocked King. No browser JavaScript or console errors reported; this is not a hardware frame-rate benchmark. [Actual runtime screenshots](MEADOW_ROUND2_RUNTIME.jpg).
