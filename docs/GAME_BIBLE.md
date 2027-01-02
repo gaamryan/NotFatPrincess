@@ -66,7 +66,7 @@ Six races x fifteen classes = 90 combinations and 450 move slots, not necessaril
 
 ## Map atlas and scale
 
-**APPROVED:** use the new concept atlas (not old levels); maps should feel expansive while offering multiple relevant routes, forward rally positions, reasonable reinforcement travel and multiple squad fights. Larger levels should not be barren walks. Infantry must reach every mandatory objective; one permanent route must allow the largest royal rescue, escort and intended mount. Fairness by travel time and opportunity, not exact decorative symmetry. Proposed scale below is *relative walkable area*, not a production-engine setting; verify via actual travel and 16v16.
+**APPROVED:** use the new concept atlas (not old levels); maps should feel expansive while offering multiple relevant routes, forward rally positions, reasonable reinforcement travel and multiple squad fights. Larger levels should not be barren walks. Infantry must reach every mandatory objective; one permanent route must allow the largest royal rescue, escort and intended mount. Fairness by travel time and opportunity, not exact decorative symmetry. **Playtest feedback, January 2:** Ryan is happy with the size/scale of the current Meadow and Harvest playtests and the direction of the art. Preserve these footprints as our working benchmarks; do not shrink or enlarge them without a gameplay reason and review. Individual asset density, travel pacing and final art remain iterative. Proposed scale below is *relative walkable area*, not a production-engine setting; verify via actual travel and 16v16.
 
 | ID | Arena | Relative area proposal | Signature mechanic |
 |---|---|---:|---|
@@ -137,7 +137,18 @@ Six races x fifteen classes = 90 combinations and 450 move slots, not necessaril
 4. Confirm actor timing vs VFX; test color-vision, reduced-motion, split-screen and user-customization UX.
 5. Actual 1/8/16/32-player hardware, bot/network and split-screen checks; 32-player benchmark explicitly deferred by Ryan. Do not claim performance validated from a software renderer. Test animation, occlusion, draw calls, mesh/particle overdraw, frame-time, latency and route parity.
 
-**Open:** complete royal hands and rigs; improve facial expression rigs and gameplay-scale animations (not just surface morphs); finish visual weapon trails and particles across all weapons/classes/elemental mechanics; approve Harvest art vs concept and tune area/travel; production castle/barn/wagon/foliage assets; moving claim rules and Pumpkinstein integration; full race/class 450-slot table, curated pairs/Ultra; mounted/summon/treasury/story systems; control/gamepad, network and target hardware; approved story beats, character names/dialogue and title.
+**Open:** complete royal hands and rigs; improve facial expression rigs and gameplay-scale animations (not just surface morphs); finish visual weapon trails and particles across all weapons/classes/elemental mechanics; continue Harvest art vs concept while preserving accepted map footprint; tune travel only with playtest evidence; production castle/barn/wagon/foliage assets; moving claim rules and Pumpkinstein integration; full race/class 450-slot table, curated pairs/Ultra; mounted/summon/treasury/story systems; control/gamepad, network and target hardware; approved story beats, character names/dialogue and title.
+
+### Next review rounds — animation and living world
+
+**APPROVED direction:** prioritize additional visual and animation refinement, especially walking, running, sprinting and doors/gates opening and closing. The existing playtest is positively received. Preserve the accepted map scales, art direction and core gameplay while refining feel.
+
+**Proposed implementation order (not yet implemented):**
+1. Warrior locomotion benchmark: distinct idle, walk, run, sprint, acceleration/deceleration, start/stop, direction changes, foot planting, weapon/shield stability, tap/charged jump, landing and recovery. Tune actual displacement against animation speed; blend states rather than snapping. Sprint controls, stamina and combat restrictions remain design proposals.
+2. Living castle and world props: synchronized visible gate/door states (closed, opening, open, closing, damaged/destroyed), anticipation, hinges/portcullis, audibly readable movement, collision changes at actual clearance, no crushing/trapping; wagon wheels, banners, water, trees and interactive stations. Test player/AI, carried royalty and obstacle clearance.
+3. Combat and reaction animation: weight, anticipation, recovery, hit-stop, directional flinches, blocking, knockback, comic KO and recovery, spell casting and element-specific trail timing. Keep approved near-black contours and five-finger anatomy. Reduced motion continues to preserve gameplay information.
+4. Apply movement benchmark to Ninja/Priest, then remaining classes/races with individually distinguishable gait, silhouette, size and gear. Add visual art polish and environment interactions incrementally, using Meadow and Harvest as contrasting benchmarks.
+5. Progression toward full Harvest objective match, mounts/summons and additional maps after foundational motion and interaction quality is accepted. Keep a playable build at each review milestone. Large-player hardware performance pass remains deferred.
 
 ## Design library and change log
 
@@ -148,8 +159,8 @@ When changing the game, update this file in the same commit, label decision stat
 | 2027-01-01 | Storybook Brawlers evolved to Scribble & Smash: gritty weighted contours, harder lights/shadows, large hands/brows and cute/absurd contrast; original roster, mounts, summons, 15 maps and enemy concepts. |
 | 2027-01-02 | Confirmed hazard/friendly-fire/destruction/anatomy rules; 3D Warrior benchmark; expanded Meadow, initial race/class systems, expressive poses, destructible props, royalty art and hand QA. |
 | 2027-01-02 | Approved original weapon-ribbon concept; eight style lab. Refined sharp point-to-broad sweep, near-black stroke, torn ink and particles; Harvest study established. Living bible created. |
-
 | 2027-01-02 | Harvest round 3 adds painted cobbles, ground layering, orchard crops/trees, stronger silhouette and rocky woodland perimeter; playable review menu added. Collision geometry and Meadow gameplay unchanged. |
+| 2027-01-02 | Ryan reviewed the playable build and accepted current level scale/size and overall art direction. Future passes prioritize character locomotion, sprinting, animated gates and doors, and environmental animation. |
 
 Authoritative reference index:
 - [Level atlas](concepts/LEVEL_ATLAS.md), [combat design notes](concepts/COMBAT_DESIGN.md), [objectives and bosses](concepts/OBJECTIVES_AND_BOSSES.md), [approved hazard standards](concepts/HAZARD_STANDARDS.md).
